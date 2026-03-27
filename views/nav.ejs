@@ -1,0 +1,12 @@
+<div class="game-nav">
+  <% const navVillageId = globalVillage ? globalVillage.id : null; %>
+  <% const navWorldId = globalVillage ? globalVillage.world_id : (typeof world !== 'undefined' ? world.id : (typeof sessionWorldId !== 'undefined' ? sessionWorldId : null)); %>
+  <a href="<%= navWorldId ? '/world/' + navWorldId + '/overview' : '/game' %>" class="<%= currentPage === 'overview' ? 'active' : '' %>">👁️ Náhled</a>
+  <% if (navVillageId) { %>
+  <a href="/village/<%= navVillageId %>" class="<%= currentPage === 'village' || currentPage === 'townhall' || currentPage === 'building' ? 'active' : '' %>">🏘️ <%= globalVillage.name %></a>
+  <% } %>
+  <a href="<%= navWorldId ? '/world/' + navWorldId + '/map' : '/game' %>" class="<%= currentPage === 'map' ? 'active' : '' %>">🗺️ Mapa</a>
+  <a href="<%= navWorldId ? '/world/' + navWorldId + '/ranking' : '/game' %>" class="<%= currentPage === 'ranking' ? 'active' : '' %>">🏆 Žebříček</a>
+  <a href="/messages" class="<%= currentPage === 'messages' ? 'active' : '' %>">✉️ Zprávy<% if (globalUnreadCount > 0) { %> <span class="nav-badge"><%= globalUnreadCount %></span><% } %></a>
+  <a href="/notifications" class="<%= currentPage === 'notifications' ? 'active' : '' %>">🔔 Oznámení</a>
+</div>

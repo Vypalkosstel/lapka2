@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png">
+<title>Kovárna – Divoké kmeny</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.smithy-wrap { max-width: 900px; margin: 142px auto 0; padding: 12px 16px; display: flex; gap: 16px; }
+.smithy-main { flex: 1; }
+.smithy-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
+.smithy-header { background: linear-gradient(180deg,#444,#222); color: #f5f5f5; padding: 8px 14px; font-family: Georgia,serif; font-size: 0.85rem; border-bottom: 1px solid #666; }
+.research-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid rgba(139,105,20,0.15); font-family: Georgia,serif; }
+.research-card:last-child { border-bottom: none; }
+.research-icon { font-size: 2rem; min-width: 44px; text-align: center; }
+.research-info { flex: 1; }
+.research-info h4 { color: #3d1f00; font-size: 0.9rem; margin-bottom: 4px; }
+.research-cost { display: flex; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.research-cost span { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; padding: 2px 8px; border-radius: 3px; font-size: 0.78rem; color: #3d1f00; }
+.research-cost span.lack { background: rgba(139,0,0,0.1); border-color: #c84040; color: #8b0000; }
+.research-status { min-width: 120px; text-align: center; }
+.status-done { background: rgba(42,106,42,0.15); border: 1px solid #4a8a4a; color: #2a6a2a; padding: 6px 12px; border-radius: 4px; font-size: 0.82rem; font-family: Georgia,serif; }
+.status-locked { background: rgba(139,0,0,0.08); border: 1px solid #c84040; color: #8b0000; padding: 6px 12px; border-radius: 4px; font-size: 0.78rem; font-family: Georgia,serif; }
+.btn-research { padding: 7px 16px; background: linear-gradient(180deg,#444,#222); color: #f5f5f5; border: 1px solid #666; border-radius: 4px; font-family: Georgia,serif; font-size: 0.82rem; cursor: pointer; }
+.btn-research:hover { background: linear-gradient(180deg,#555,#333); }
+.btn-research:disabled { background: #aaa; color: #ddd; border-color: #999; cursor: not-allowed; }
+.active-research { background: linear-gradient(180deg,#2a1a00,#1a0f00); border: 2px solid #c8961e; border-radius: 4px; padding: 12px 16px; margin-bottom: 12px; font-family: Georgia,serif; font-size: 0.88rem; color: #f5d78e; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+</style>
+</head>
+<body>
+<%- include('header') %>
+
+<div class="smithy-wrap">
+  <div class="smithy-main">
+    <div style="margin-bottom:10px;font-family:Georgia,serif;color:#f5d78e;font-size:0.9rem">
+      🔨 Kovárna – Úroveň <%= smithyLevel %>
+      <span style="font-size:0.78rem;color:#c8961e;margin-left:8px">Výzkum vylepšení jednotek</span>
+    </div>
+
+    <% const activeRes = activeResearch; %>
+    <% if (activeRes) { %>
+    <% const unitType = activeRes.unit_type; %>
+    <div class="active-research">
+      <span>🔬 Probíhá výzkum: <strong style="color:#ffd700"><%= RESEARCH[activeRes.unit_type]?.icon || '' %> <%= RESEARCH[activeRes.unit_type]?.name || activeRes.unit_type %></strong>
+      &nbsp;–&nbsp; Dokončení za: <strong style="color:#ffd700"><span class="timer" data-finish="<%= activeRes.finish_time %>"></span></strong></span>
+      <form method="POST" action="/village/<%= village.id %>/smithy/cancel" style="display:inline">
+        <button type="submit" style="padding:5px 14px;background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;border:1px solid #c84040;border-radius:4px;font-family:Georgia,serif;font-size:0.82rem;cursor:pointer" onclick="return confirm('Zrušit výzkum? Vrátí se 100% surovin.')">✕ Zrušit</button>
+      </form>
+    </div>
+    <% } %>
+
+    <% const doneResearch = research.filter(r => r.researched); %>
+    <% if (doneResearch.length > 0) { %>
+    <div class="smithy-section">
+      <div class="smithy-header">✅ Prozkoumané technologie (<%= doneResearch.length %>)</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px">
+        <% doneResearch.forEach(r => { %>
+        <div style="background:rgba(42,106,42,0.15);border:1px solid #4a8a4a;border-radius:4px;padding:4px 10px;font-family:Georgia,serif;font-size:0.8rem;color:#2a6a2a">
+          <%= RESEARCH[r.unit_type]?.icon %> <%= RESEARCH[r.unit_type]?.name %>
+        </div>
+        <% }) %>
+      </div>
+    </div>
+    <% } %>
+    <div class="smithy-section">
+      <div class="smithy-header">🔬 Dostupné výzkumy</div>
+      <% Object.keys(RESEARCH).forEach(utype => { %>
+      <% const r = RESEARCH[utype]; %>
+      <% const resRow = research.find(x => x.unit_type === utype); %>
+      <% const done = resRow?.researched === 1; %>
+      <% const stableLvlS = buildings.find(b=>b.type==='stable')?.level||0; %>
+      <% const stableLocked = (r.stable_req||0) > stableLvlS; %>
+      <% const locked = smithyLevel < r.smithy_req || stableLocked; %>
+      <% const isActive = activeRes && activeRes.unit_type === utype; %>
+      <% const canAfford = resources.wood >= r.wood && resources.clay >= r.clay && resources.iron >= r.iron; %>
+      <% if (!done) { %>
+      <div class="research-card" style="<%= locked ? 'opacity:0.5' : '' %>">
+        <div class="research-icon"><%= r.icon %></div>
+        <div class="research-info">
+          <h4><%= r.name %>
+            <% if (smithyLevel < r.smithy_req) { %><span style="font-size:0.72rem;color:#8b0000">(Kovárna úr. <%= r.smithy_req %>)</span><% } %>
+            <% if (stableLocked) { %><span style="font-size:0.72rem;color:#8b0000">(Stáj úr. <%= r.stable_req %>)</span><% } %>
+          </h4>
+          <div class="research-cost">
+            <span class="<%= resources.wood >= r.wood ? '' : 'lack' %>">🪵 <%= r.wood %></span>
+            <span class="<%= resources.clay >= r.clay ? '' : 'lack' %>">🧱 <%= r.clay %></span>
+            <span class="<%= resources.iron >= r.iron ? '' : 'lack' %>">⚙️ <%= r.iron %></span>
+            <span>⏱️ <%= Math.round(r.time/3600) %>h</span>
+          </div>
+        </div>
+        <div class="research-status">
+          <% if (done) { %>
+          <div class="status-done">✅ Prozkoumáno</div>
+          <% } else if (isActive) { %>
+          <div class="status-done" style="background:rgba(200,150,30,0.15);border-color:#c8961e;color:#8B4513">🔬 Probíhá...</div>
+          <% } else if (locked) { %>
+          <div class="status-locked">🔒 Kovárna úr. <%= r.smithy_req %></div>
+          <% } else { %>
+          <form method="POST" action="/village/<%= village.id %>/smithy/research">
+            <input type="hidden" name="unit_type" value="<%= utype %>">
+            <button class="btn-research" type="submit" <%= (canAfford && !activeRes) ? '' : 'disabled' %>>
+              <%= !canAfford ? 'Málo surovin' : activeRes ? 'Fronta plná' : '🔬 Zkoumat' %>
+            </button>
+          </form>
+          <% } %>
+        </div>
+      </div>
+      <% } %>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <h3>✅ Prozkoumáno</h3>
+      <% const doneCount = research.filter(r => r.researched).length; %>
+      <p><strong><%= doneCount %></strong> / <%= Object.keys(RESEARCH).length %> výzkumů</p>
+      <% research.filter(r => r.researched).forEach(r => { %>
+      <p><%= RESEARCH[r.unit_type]?.icon %> <%= RESEARCH[r.unit_type]?.name %></p>
+      <% }) %>
+      <% if (doneCount === 0) { %><p style="color:#888">Zatím nic</p><% } %>
+    </div>
+    <div class="sidebar-card">
+      <h3>📊 Suroviny</h3>
+      <p>🪵 <strong><%= Math.floor(resources.wood) %></strong></p>
+      <p>🧱 <strong><%= Math.floor(resources.clay) %></strong></p>
+      <p>⚙️ <strong><%= Math.floor(resources.iron) %></strong></p>
+    </div>
+  </div>
+</div>
+
+<script>
+function fmt(s){if(s<=0)return'Hotovo';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
+document.querySelectorAll('.timer').forEach(el=>{
+  const f=parseInt(el.dataset.finish);
+  setInterval(()=>{el.textContent=fmt(f-Math.floor(Date.now()/1000));if(f<=Math.floor(Date.now()/1000))location.reload();},1000);
+});
+</script>
+</body></html>

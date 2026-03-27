@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png">
+<title>Útok na barbara – Divoké kmeny</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.atk-wrap { max-width: 860px; margin: 140px auto 0; padding: 12px 16px; display: flex; gap: 16px; }
+.atk-main { flex: 1; }
+.atk-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
+.atk-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 7px 14px; font-size: 0.85rem; font-family: Georgia,serif; border-bottom: 1px solid #c8961e; }
+.atk-body { padding: 12px 14px; }
+.unit-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(139,105,20,0.15); font-family: Georgia,serif; font-size: 0.82rem; color: #3d1f00; }
+.unit-row:last-child { border-bottom: none; }
+.unit-row-icon { font-size: 1.2rem; min-width: 28px; }
+.unit-row-name { min-width: 160px; }
+.unit-row-available { min-width: 60px; color: #2a6a2a; font-weight: bold; }
+.unit-row-input { width: 70px; padding: 4px 6px; background: #fffbf0; border: 1px solid #8B6914; border-radius: 3px; font-family: Georgia,serif; font-size: 0.82rem; color: #3d1f00; text-align: center; }
+.unit-row-all { font-size: 0.72rem; color: #8B4513; cursor: pointer; text-decoration: underline; }
+.atk-btn { width: 100%; padding: 9px; background: linear-gradient(180deg,#8b2020,#5c1010); color: #f5d78e; border: 1px solid #c84040; border-radius: 3px; font-family: Georgia,serif; font-size: 0.9rem; cursor: pointer; font-weight: bold; }
+.atk-btn:hover { background: linear-gradient(180deg,#aa2828,#7a1515); }
+.barb-info { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; padding: 12px 16px; margin-bottom: 12px; font-family: Georgia,serif; }
+</style>
+</head>
+<body>
+<%- include('header') %>
+<div class="atk-wrap">
+  <div class="atk-main">
+
+    <div class="barb-info">
+      <div style="font-size:1rem;font-weight:bold;color:#3d1f00;margin-bottom:6px">🏚️ <%= barb.name %></div>
+      <div style="font-size:0.85rem;color:#5a3a1a;line-height:1.8">
+        <span>📍 Souřadnice: <strong>[<%= barb.x %>, <%= barb.y %>]</strong></span><br>
+        <span>🏰 Hradby: <strong>úroveň <%= barb.wall_level || 0 %></strong></span><br>
+        <span>⭐ Body vesnice: <strong><%= barb.points || 0 %></strong></span>
+      </div>
+    </div>
+
+    <div class="atk-section">
+      <div class="atk-header">⚔️ Vyber jednotky k útoku</div>
+      <div class="atk-body">
+        <form method="POST" action="/village/<%= village.id %>/attack/barbarian/<%= barb.id %>">
+          <%
+          const unitGroups = [
+            { label: '⚔️ Pěchota', types: ['spear','sword','axe','archer'] },
+            { label: '🐴 Jízda', types: ['spy','light_cav','archer_cav','heavy_cav'] },
+            { label: '🔧 Obléhací', types: ['ram','catapult'] }
+          ];
+          %>
+          <% unitGroups.forEach(group => { %>
+          <% const groupUnits = group.types.filter(t => (units[t]||0) > 0); %>
+          <% if (groupUnits.length > 0) { %>
+          <div style="margin-bottom:4px;font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;border-bottom:1px solid rgba(139,105,20,0.2);padding-bottom:2px"><%= group.label %></div>
+          <% groupUnits.forEach(utype => { %>
+          <div class="unit-row">
+            <span class="unit-row-icon"><%= UNITS[utype].icon %></span>
+            <span class="unit-row-name"><%= UNITS[utype].name %></span>
+            <span class="unit-row-available"><%= units[utype] %> k dispozici</span>
+            <input type="number" name="<%= utype %>" value="0" min="0" max="<%= units[utype] %>" class="unit-row-input" id="u_<%= utype %>">
+            <span class="unit-row-all" onclick="document.getElementById('u_<%= utype %>').value=<%= units[utype] %>">Vše</span>
+          </div>
+          <% }) %>
+          <% } %>
+          <% }) %>
+          <% const totalUnits = Object.keys(UNITS).reduce((s,t) => s+(units[t]||0), 0); %>
+          <% if (totalUnits === 0) { %>
+          <p style="color:#8b0000;font-family:Georgia,serif;font-size:0.85rem">Nemáš žádné jednotky k útoku. Jdi do kasáren a natrénuj vojáky!</p>
+          <% } %>
+          <button type="submit" class="atk-btn" style="margin-top:16px" <%= totalUnits===0?'disabled':'' %>>⚔️ Zaútočit na barbary!</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <h3>⚔️ Tvoje armáda</h3>
+      <% let total = 0; %>
+      <% Object.keys(UNITS).forEach(utype => { %>
+      <% if ((units[utype]||0) > 0) { total += units[utype]; %>
+      <p><%= UNITS[utype].icon %> <%= UNITS[utype].name %>: <strong><%= units[utype] %></strong></p>
+      <% } %>
+      <% }) %>
+      <% if (total === 0) { %><p style="color:#888;font-size:0.82rem">Žádné jednotky</p><% } %>
+    </div>
+    <div class="sidebar-card">
+      <h3>📊 Suroviny</h3>
+      <p>🪵 <strong><%= Math.floor(resources.wood) %></strong></p>
+      <p>🧱 <strong><%= Math.floor(resources.clay) %></strong></p>
+      <p>⚙️ <strong><%= Math.floor(resources.iron) %></strong></p>
+    </div>
+  </div>
+</div>
+</body></html>

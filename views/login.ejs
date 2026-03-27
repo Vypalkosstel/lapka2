@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head><meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png"><title>Přihlášení – Divoké kmeny</title><link rel="stylesheet" href="/styles.css"></head>
+<body>
+<div class="auth-box">
+<h1>⚔️ Divoké kmeny</h1>
+<h2>Přihlášení</h2>
+<% if (error) { %><div class="error"><%= error %></div><% } %>
+<form method="POST" action="/login">
+<input type="text" name="username" placeholder="Uživatelské jméno" required>
+<input type="password" name="password" placeholder="Heslo" required>
+<button type="submit">Přihlásit se</button>
+</form>
+<p>Nemáš účet? <a href="/register">Zaregistruj se</a></p>
+</div>
+</body></html>

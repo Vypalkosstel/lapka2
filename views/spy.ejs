@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png">
+<title>Špehování – Divoké kmeny</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.spy-wrap { max-width: 900px; margin: 200px auto 0; padding: 12px 16px; display: flex; gap: 16px; }
+.spy-main { flex: 1; }
+.spy-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
+.spy-header { background: linear-gradient(180deg,#2a2a4a,#1a1a3a); color: #e0e0ff; padding: 7px 14px; font-size: 0.85rem; font-family: Georgia,serif; }
+.spy-body { padding: 12px 14px; }
+.spy-report { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid rgba(139,105,20,0.15); font-size: 0.82rem; font-family: Georgia,serif; color: #3d1f00; cursor: pointer; transition: background 0.1s; }
+.spy-report:hover { background: rgba(200,150,30,0.08); }
+.spy-report:last-child { border-bottom: none; }
+.spy-success { color: #2a6a2a; font-weight: bold; }
+.spy-fail { color: #8b0000; font-weight: bold; }
+.spy-detail { background: rgba(42,42,74,0.05); border: 1px solid #8B6914; border-radius: 4px; padding: 12px; margin-top: 8px; display: none; font-family: Georgia,serif; font-size: 0.82rem; color: #3d1f00; }
+.spy-detail.show { display: block; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.detail-box { background: rgba(139,69,19,0.08); border: 1px solid #c8961e; border-radius: 4px; padding: 8px; }
+.detail-box h4 { color: #5C2E00; font-size: 0.82rem; margin-bottom: 6px; border-bottom: 1px solid #c8961e; padding-bottom: 4px; }
+.detail-box p { font-size: 0.78rem; margin-bottom: 3px; color: #3d1f00; }
+select.spy-select { width: 100%; padding: 8px; background: #fffbf0; border: 1px solid #8B6914; border-radius: 3px; font-family: Georgia,serif; font-size: 0.85rem; color: #3d1f00; margin-bottom: 10px; }
+.spy-btn { width: 100%; padding: 8px; background: linear-gradient(180deg,#2a2a6a,#1a1a4a); color: #e0e0ff; border: 1px solid #4a4a8a; border-radius: 3px; font-family: Georgia,serif; font-size: 0.85rem; cursor: pointer; font-weight: bold; }
+.spy-btn:hover { background: linear-gradient(180deg,#3a3a8a,#2a2a5a); }
+</style>
+</head>
+<body>
+<%- include('header') %>
+<div class="spy-wrap">
+  <div class="spy-main">
+
+    <div class="spy-section">
+      <div class="spy-header">🕵️ Vyslat špehy</div>
+      <div class="spy-body">
+        <p style="font-family:Georgia,serif;font-size:0.82rem;color:#3d1f00;margin-bottom:10px">
+          Máš k dispozici: <strong><%= units.spy || 0 %> špehů</strong>
+          <% if ((units.spy||0) === 0) { %> – <span style="color:#8b0000">Nejdřív vytrénuj špehy ve stáji!</span><% } %>
+        </p>
+        <form method="POST" action="/village/<%= village.id %>/spy">
+          <label style="color:#3d1f00;font-size:0.85rem;font-family:Georgia,serif"><strong>Cílová vesnice:</strong></label>
+          <select name="target_village_id" class="spy-select" required>
+            <option value="">-- Vyber cíl --</option>
+            <% targets.forEach(t => { %>
+            <option value="<%= t.id %>" <%= targetVillage && targetVillage.id == t.id ? 'selected' : '' %>>
+              <%= t.owner %> – <%= t.name %> [<%= t.x %>, <%= t.y %>]
+            </option>
+            <% }) %>
+          </select>
+          <label style="color:#3d1f00;font-size:0.85rem;font-family:Georgia,serif"><strong>Počet špehů:</strong></label>
+          <div style="display:flex;gap:8px;margin:8px 0">
+            <% [1,2,3,5,10].forEach(n => { %>
+            <% if ((units.spy||0) >= n) { %>
+            <button type="submit" name="spy_count" value="<%= n %>" class="spy-btn" style="width:auto;padding:6px 14px"><%= n %> špeh<%= n>1?'ů':'' %></button>
+            <% } %>
+            <% }) %>
+            <% if ((units.spy||0) > 10) { %>
+            <button type="submit" name="spy_count" value="<%= units.spy %>" class="spy-btn" style="width:auto;padding:6px 14px">Všichni (<%= units.spy %>)</button>
+            <% } %>
+          </div>
+          <p style="font-size:0.75rem;color:#8B4513;font-family:Georgia,serif;margin-top:4px">
+            💡 1 špeh = suroviny &nbsp;|&nbsp; 3+ špehové = jednotky &nbsp;|&nbsp; 5+ špehů = budovy
+          </p>
+        </form>
+      </div>
+    </div>
+
+    <div class="spy-section">
+      <div class="spy-header">📋 Zprávy ze špehování</div>
+      <% if (spyReports.length === 0) { %>
+      <div style="padding:16px;text-align:center;color:#888;font-family:Georgia,serif;font-size:0.85rem">Zatím žádné zprávy</div>
+      <% } %>
+      <% spyReports.forEach((r, idx) => { %>
+      <div class="spy-report" onclick="toggleDetail(<%= idx %>)">
+        <span style="font-size:1.2rem"><%= r.success ? '✅' : '❌' %></span>
+        <div style="flex:1">
+          <strong><%= r.defender_village_name %></strong>
+          <span class="<%= r.success ? 'spy-success' : 'spy-fail' %>"> – <%= r.success ? 'Úspěch' : 'Odhaleni!' %></span>
+          <span style="color:#888;font-size:0.75rem"> · <%= r.spies_sent %> špehů</span>
+        </div>
+        <span style="color:#888;font-size:0.75rem"><%= new Date(r.created_at*1000).toLocaleString('cs-CZ') %></span>
+      </div>
+      <div class="spy-detail" id="detail-<%= idx %>">
+        <% if (r.success && r.resources) { %>
+        <% const res = JSON.parse(r.resources); %>
+        <div class="detail-grid">
+          <div class="detail-box">
+            <h4>💰 Suroviny</h4>
+            <p>🪵 Dřevo: <strong><%= res.wood %></strong></p>
+            <p>🧱 Hlína: <strong><%= res.clay %></strong></p>
+            <p>⚙️ Železo: <strong><%= res.iron %></strong></p>
+          </div>
+          <% if (r.units) { %>
+          <% const u = JSON.parse(r.units); %>
+          <div class="detail-box">
+            <h4>⚔️ Jednotky</h4>
+            <% Object.keys(UNITS).forEach(t => { %>
+            <% if ((u[t]||0) > 0) { %>
+            <p><%= UNITS[t].icon %> <%= UNITS[t].name %>: <strong><%= u[t] %></strong></p>
+            <% } %>
+            <% }) %>
+            <% if (Object.keys(UNITS).every(t => !(u[t]||0))) { %><p style="color:#888">Žádné jednotky</p><% } %>
+          </div>
+          <% } %>
+          <% if (r.buildings) { %>
+          <% const blds = JSON.parse(r.buildings); %>
+          <div class="detail-box" style="grid-column:1/-1">
+            <h4>🏛️ Budovy</h4>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <% const bNames = {townhall:'Hlavní budova',wood_camp:'Dřevorubec',clay_pit:'Lom',iron_mine:'Důl',farm:'Selský dvůr',warehouse:'Skladiště',barracks:'Kasárna',smithy:'Kovárna',stable:'Stáj',workshop:'Dílna',wall:'Hradby',market:'Tržiště'}; %>
+              <% blds.filter(b=>b.level>0).forEach(b => { %>
+              <span style="background:rgba(139,69,19,0.1);border:1px solid #c8961e;border-radius:3px;padding:2px 7px;font-size:0.75rem"><%= bNames[b.type]||b.type %> úr.<%= b.level %></span>
+              <% }) %>
+            </div>
+          </div>
+          <% } %>
+        </div>
+        <% } else if (!r.success) { %>
+        <p style="color:#8b0000">Špehové byli odhaleni a zabiti obranými špehy!</p>
+        <% } %>
+      </div>
+      <% }) %>
+    </div>
+
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <h3>🕵️ Tvoji špehové</h3>
+      <p>K dispozici: <strong><%= units.spy || 0 %></strong></p>
+      <p style="font-size:0.78rem;color:#888;margin-top:6px">Špehové se vrátí pokud uspějí. Pokud jsou odhaleni, zemřou.</p>
+    </div>
+    <div class="sidebar-card">
+      <h3>💡 Jak špehovati</h3>
+      <p style="font-size:0.78rem">• 1 špeh zjistí suroviny</p>
+      <p style="font-size:0.78rem">• 3+ zjistí i jednotky</p>
+      <p style="font-size:0.78rem">• 5+ zjistí i budovy</p>
+      <p style="font-size:0.78rem">• Více špehů = vyšší šance</p>
+    </div>
+    <div class="sidebar-card">
+      <h3>⚔️ Rychlé akce</h3>
+      <p><a href="/village/<%= village.id %>/attack" style="color:#8B4513">⚔️ Útočit</a></p>
+      <p><a href="/village/<%= village.id %>/reports" style="color:#8B4513">📋 Reporty</a></p>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleDetail(idx) {
+  const el = document.getElementById('detail-' + idx);
+  el.classList.toggle('show');
+}
+</script>
+</body></html>

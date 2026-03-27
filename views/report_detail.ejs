@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png">
+<title>Report – Divoké kmeny</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.rep-detail-wrap { max-width: 760px; margin: 200px auto 0; padding: 12px 16px; }
+.rep-card { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 2px solid #8B6914; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
+.rep-card-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 8px 14px; font-family: Georgia,serif; }
+.rep-card-body { padding: 14px; font-family: Georgia,serif; font-size: 0.85rem; color: #3d1f00; }
+.rep-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.rep-table th { background: rgba(139,69,19,0.15); padding: 5px 10px; text-align: center; font-size: 0.78rem; color: #5C2E00; border-bottom: 1px solid rgba(139,105,20,0.3); }
+.rep-table td { padding: 5px 10px; text-align: center; font-size: 0.82rem; color: #3d1f00; border-bottom: 1px solid rgba(139,105,20,0.1); }
+.rep-table tr:last-child td { border-bottom: none; }
+.loss-red { color: #8b0000; font-weight: bold; }
+.loss-green { color: #2a6a2a; }
+.result-banner { text-align: center; padding: 14px; font-size: 1.1rem; font-weight: bold; font-family: Georgia,serif; }
+.result-win { background: rgba(42,106,42,0.15); border: 1px solid #4a8a4a; color: #2a6a2a; border-radius: 4px; }
+.result-loss { background: rgba(139,0,0,0.1); border: 1px solid #c84040; color: #8b0000; border-radius: 4px; }
+.stolen-box { display: flex; gap: 12px; margin-top: 8px; }
+.stolen-item { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; border-radius: 4px; padding: 6px 12px; font-size: 0.82rem; color: #3d1f00; }
+</style>
+</head>
+<body>
+<%- include('header') %>
+<div class="rep-detail-wrap">
+  <a href="/village/<%= village.id %>/reports" style="color:#f5d78e;text-decoration:none;font-size:0.82rem">← Zpět na reporty</a>
+  <br><br>
+
+  <%
+  const isAttacker = report.attacker_village_id == village.id;
+  const won = isAttacker ? report.attacker_wins : !report.attacker_wins;
+  const unitsSent = JSON.parse(report.attacker_units_sent);
+  const atkLosses = JSON.parse(report.attacker_losses);
+  const defLosses = JSON.parse(report.defender_losses);
+  %>
+
+  <div class="result-banner <%= won ? 'result-win' : 'result-loss' %>">
+    <%= won ? '🏆 VÍTĚZSTVÍ' : '💀 PORÁŽKA' %>
+  </div>
+  <br>
+
+  <div class="rep-card">
+    <div class="rep-card-header">
+      ⚔️ <%= report.attacker_name %> (<%= report.attacker_village_name %>) útočil na <%= report.defender_name %> (<%= report.defender_village_name %>)
+    </div>
+    <div class="rep-card-body">
+      <p>📅 <%= new Date(report.created_at*1000).toLocaleString('cs-CZ') %></p>
+      <p style="margin-top:6px">⚔️ Útočná síla: <strong><%= report.total_attack %></strong> &nbsp;|&nbsp; 🛡️ Obranná síla: <strong><%= report.total_defense %></strong></p>
+    </div>
+  </div>
+
+  <div class="rep-card">
+    <div class="rep-card-header">⚔️ Útočník – <%= report.attacker_name %></div>
+    <div class="rep-card-body">
+      <table class="rep-table">
+        <tr>
+          <th>Jednotka</th>
+          <% Object.keys(unitsSent).forEach(t => { %><th><%= UNITS[t]?.icon %> <%= UNITS[t]?.name %></th><% }) %>
+        </tr>
+        <tr>
+          <td><strong>Vysláno</strong></td>
+          <% Object.keys(unitsSent).forEach(t => { %><td><%= unitsSent[t] %></td><% }) %>
+        </tr>
+        <tr>
+          <td><strong>Ztráty</strong></td>
+          <% Object.keys(unitsSent).forEach(t => { %>
+          <td class="<%= (atkLosses[t]||0) > 0 ? 'loss-red' : 'loss-green' %>"><%= atkLosses[t] || 0 %></td>
+          <% }) %>
+        </tr>
+        <tr>
+          <td><strong>Přežilo</strong></td>
+          <% Object.keys(unitsSent).forEach(t => { %>
+          <td class="loss-green"><%= (unitsSent[t]||0) - (atkLosses[t]||0) %></td>
+          <% }) %>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="rep-card">
+    <div class="rep-card-header">🛡️ Obránce – <%= report.defender_name %></div>
+    <div class="rep-card-body">
+      <% const defKeys = Object.keys(defLosses).filter(t => defLosses[t] > 0); %>
+      <% if (defKeys.length === 0) { %>
+      <p style="color:#888">Žádné obranné jednotky</p>
+      <% } else { %>
+      <table class="rep-table">
+        <tr>
+          <th>Jednotka</th>
+          <% defKeys.forEach(t => { %><th><%= UNITS[t]?.icon %> <%= UNITS[t]?.name %></th><% }) %>
+        </tr>
+        <tr>
+          <td><strong>Ztráty</strong></td>
+          <% defKeys.forEach(t => { %><td class="loss-red"><%= defLosses[t] %></td><% }) %>
+        </tr>
+      </table>
+      <% } %>
+      <p style="margin-top:8px">🏰 Hradby: úr. <%= report.wall_before %> → úr. <%= report.wall_after %></p>
+    </div>
+  </div>
+
+  <% if (report.attacker_wins && (report.stolen_wood > 0 || report.stolen_clay > 0 || report.stolen_iron > 0)) { %>
+  <div class="rep-card">
+    <div class="rep-card-header">💰 Ukořistěné suroviny</div>
+    <div class="rep-card-body">
+      <div class="stolen-box">
+        <div class="stolen-item">🪵 Dřevo: <strong><%= report.stolen_wood %></strong></div>
+        <div class="stolen-item">🧱 Hlína: <strong><%= report.stolen_clay %></strong></div>
+        <div class="stolen-item">⚙️ Železo: <strong><%= report.stolen_iron %></strong></div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+</div>
+</body></html>

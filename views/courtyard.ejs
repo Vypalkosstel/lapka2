@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png">
+<title>Nádvoří – Divoké kmeny</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.cy-wrap { max-width: 960px; margin: 140px auto 0; padding: 12px 16px; display: flex; gap: 16px; }
+.cy-main { flex: 1; }
+.cy-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
+.cy-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 7px 14px; font-size: 0.88rem; font-family: Georgia,serif; border-bottom: 1px solid #c8961e; }
+.move-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-bottom: 1px solid rgba(139,105,20,0.12); font-size: 0.82rem; font-family: Georgia,serif; color: #3d1f00; }
+.move-row:last-child { border-bottom: none; }
+.move-timer { color: #8B4513; font-weight: bold; font-size: 0.82rem; }
+.move-timer.danger { color: #c84040; }
+.empty { padding: 12px 14px; color: #888; font-family: Georgia,serif; font-size: 0.82rem; text-align: center; }
+.attack-form { padding: 12px 14px; }
+.form-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+.form-label { font-size: 0.82rem; color: #3d1f00; font-family: Georgia,serif; min-width: 80px; }
+.form-input { padding: 5px 8px; background: #fffbf0; border: 1px solid #8B6914; border-radius: 3px; font-family: Georgia,serif; font-size: 0.82rem; color: #3d1f00; }
+.unit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.unit-box { background: rgba(139,69,19,0.08); border: 1px solid rgba(200,150,30,0.3); border-radius: 3px; padding: 6px; text-align: center; font-family: Georgia,serif; }
+.unit-box-icon { font-size: 1.2rem; display: block; }
+.unit-box-name { font-size: 0.65rem; color: #5a3a1a; display: block; }
+.unit-box-count { font-size: 0.72rem; color: #2a6a2a; font-weight: bold; display: block; }
+.unit-box input { width: 100%; padding: 2px 4px; background: #fffbf0; border: 1px solid #8B6914; border-radius: 2px; font-size: 0.72rem; text-align: center; margin-top: 3px; }
+.btn-attack { padding: 7px 20px; background: linear-gradient(180deg,#8b2020,#5c1010); color: #f5d78e; border: 1px solid #c84040; border-radius: 3px; font-family: Georgia,serif; font-size: 0.85rem; cursor: pointer; font-weight: bold; }
+.btn-support { padding: 7px 20px; background: linear-gradient(180deg,#1a4a1a,#0f2f0f); color: #90ee90; border: 1px solid #4a8a4a; border-radius: 3px; font-family: Georgia,serif; font-size: 0.85rem; cursor: pointer; font-weight: bold; }
+.tab-btn { padding: 6px 16px; font-family: Georgia,serif; font-size: 0.82rem; color: #5a3a1a; cursor: pointer; border: none; background: transparent; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+.tab-btn.active { color: #3d1f00; border-bottom-color: #c8961e; font-weight: bold; background: rgba(200,150,30,0.1); }
+</style>
+</head>
+<body>
+<%- include('header') %>
+<div class="cy-wrap">
+  <div class="cy-main">
+
+    <!-- Odchozí pohyby -->
+    <% const allOutgoing = [...outgoingPlayer, ...outgoingBarb].sort((a,b) => a.arrive_time - b.arrive_time); %>
+    <div class="cy-section">
+      <div class="cy-header">⚔️ Odchozí pohyby (<%= allOutgoing.length %>)</div>
+      <% if (allOutgoing.length === 0) { %>
+        <div class="empty">Žádné odchozí pohyby</div>
+      <% } %>
+      <% allOutgoing.forEach(a => { %>
+      <div class="move-row">
+        <span>⚔️ Útok na <strong><%= a.target_name %></strong> [<%= a.tx %>, <%= a.ty %>]</span>
+        <span class="move-timer">Dorazí za: <span class="timer" data-finish="<%= a.arrive_time %>"></span></span>
+      </div>
+      <% }) %>
+    </div>
+
+    <!-- Příchozí útoky -->
+    <div class="cy-section" style="<%= incoming.length > 0 ? 'border-color:#c84040' : '' %>">
+      <div class="cy-header" style="<%= incoming.length > 0 ? 'background:linear-gradient(180deg,#8b2020,#5c1010)' : '' %>">
+        🛡️ Příchozí útoky (<%= incoming.length %>)
+      </div>
+      <% if (incoming.length === 0) { %>
+        <div class="empty">Žádné příchozí útoky</div>
+      <% } %>
+      <% incoming.forEach(a => { %>
+      <div class="move-row">
+        <span>⚠️ Útok od <strong><%= a.attacker_name %></strong> [<%= a.ax %>, <%= a.ay %>]</span>
+        <span class="move-timer danger">Dorazí za: <span class="timer" data-finish="<%= a.arrive_time %>"></span></span>
+      </div>
+      <% }) %>
+    </div>
+
+    <!-- Odchozí podpory -->
+    <% if (outgoingSupport && outgoingSupport.length > 0) { %>
+    <div class="cy-section">
+      <div class="cy-header">🛡️ Odchozí podpory (<%= outgoingSupport.length %>)</div>
+      <% outgoingSupport.forEach(s => { %>
+      <div class="move-row">
+        <span>🛡️ Podpora pro <strong><%= s.target_name %></strong>
+          — <%= Object.entries(JSON.parse(s.units)).map(([t,v])=>UNITS[t]?.icon+' '+v).join(' ') %>
+        </span>
+        <div style="display:flex;align-items:center;gap:10px">
+          <% if (s.status === 'traveling') { %>
+          <span class="move-timer">Dorazí za: <span class="timer" data-finish="<%= s.arrive_time %>"></span></span>
+          <% } else { %>
+          <span style="color:#2a6a2a;font-size:0.78rem;font-family:Georgia,serif">✅ Aktivní</span>
+          <form method="POST" action="/village/<%= village.id %>/support/<%= s.id %>/recall" style="display:inline">
+            <button type="submit" style="padding:2px 8px;background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;border:1px solid #c84040;border-radius:3px;font-family:Georgia,serif;font-size:0.7rem;cursor:pointer">↩ Stáhnout</button>
+          </form>
+          <% } %>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <% } %>
+
+    <!-- Příchozí podpory -->
+    <% if (incomingSupport && incomingSupport.length > 0) { %>
+    <div class="cy-section">
+      <div class="cy-header" style="background:linear-gradient(180deg,#1a4a1a,#0f2f0f)">🛡️ Příchozí podpory (<%= incomingSupport.length %>)</div>
+      <% incomingSupport.forEach(s => { %>
+      <div class="move-row">
+        <span>🛡️ Podpora od <strong><%= s.from_name %></strong>
+          — <%= Object.entries(JSON.parse(s.units)).map(([t,v])=>UNITS[t]?.icon+' '+v).join(' ') %>
+        </span>
+        <% if (s.status === 'traveling') { %>
+        <span class="move-timer">Dorazí za: <span class="timer" data-finish="<%= s.arrive_time %>"></span></span>
+        <% } else { %>
+        <span style="color:#2a6a2a;font-size:0.78rem;font-family:Georgia,serif">✅ Aktivní obrana</span>
+        <% } %>
+      </div>
+      <% }) %>
+    </div>
+    <% } %>
+
+    <!-- Formulář pro útok/podporu -->
+    <div class="cy-section">
+      <div class="cy-header">
+        <div class="tab-btn active" onclick="showTab('attack',this)" style="display:inline-block">⚔️ Útok</div>
+        <div class="tab-btn" onclick="showTab('support',this)" style="display:inline-block">🛡️ Podpora</div>
+      </div>
+      <div id="attack" class="attack-form">
+        <form method="POST" action="/village/<%= village.id %>/attack" id="attack-form">
+          <input type="hidden" name="type" value="attack">
+          <div class="form-row">
+            <span class="form-label">Cíl:</span>
+            <select name="target_village_id" class="form-input" style="min-width:200px" id="target-select">
+              <optgroup label="Hráčské vesnice">
+                <% worldVillages.forEach(v => { %>
+                <option value="<%= v.id %>"><%= v.name %> (<%= v.username %>) [<%= v.x %>,<%= v.y %>]</option>
+                <% }) %>
+              </optgroup>
+              <optgroup label="Barbarské vesnice">
+                <% barbVillages.forEach(b => { %>
+                <option value="barb_<%= b.id %>"><%= b.name %> [<%= b.x %>,<%= b.y %>]</option>
+                <% }) %>
+              </optgroup>
+            </select>
+          </div>
+          <div style="margin-bottom:8px;font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;font-weight:bold">Pěchota</div>
+          <div class="unit-grid">
+            <% ['spear','sword','axe','archer'].forEach(utype => { %>
+            <div class="unit-box">
+              <span class="unit-box-icon"><%= UNITS[utype].icon %></span>
+              <span class="unit-box-name"><%= UNITS[utype].name %></span>
+              <span class="unit-box-count"><%= units[utype]||0 %></span>
+              <input type="number" name="<%= utype %>" value="0" min="0" max="<%= units[utype]||0 %>" id="atk_<%= utype %>" style="<%= (units[utype]||0)===0?'opacity:0.4':'' %>">
+              <% if ((units[utype]||0) > 0) { %><span onclick="document.getElementById('atk_<%= utype %>').value=<%= units[utype]||0 %>" style="font-size:0.62rem;color:#8B4513;cursor:pointer;text-decoration:underline">max</span><% } %>
+            </div>
+            <% }) %>
+          </div>
+          <div style="margin:8px 0 4px;font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;font-weight:bold">Jízda</div>
+          <div class="unit-grid">
+            <% ['spy','light_cav','archer_cav','heavy_cav'].forEach(utype => { %>
+            <div class="unit-box">
+              <span class="unit-box-icon"><%= UNITS[utype].icon %></span>
+              <span class="unit-box-name"><%= UNITS[utype].name %></span>
+              <span class="unit-box-count"><%= units[utype]||0 %></span>
+              <input type="number" name="<%= utype %>" value="0" min="0" max="<%= units[utype]||0 %>" id="atk_<%= utype %>" style="<%= (units[utype]||0)===0?'opacity:0.4':'' %>">
+              <% if ((units[utype]||0) > 0) { %><span onclick="document.getElementById('atk_<%= utype %>').value=<%= units[utype]||0 %>" style="font-size:0.62rem;color:#8B4513;cursor:pointer;text-decoration:underline">max</span><% } %>
+            </div>
+            <% }) %>
+          </div>
+          <div style="margin:8px 0 4px;font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;font-weight:bold">Obléhací & Speciální</div>
+          <div class="unit-grid">
+            <% ['ram','catapult','paladin','noble'].forEach(utype => { %>
+            <% if (UNITS[utype]) { %>
+            <div class="unit-box">
+              <span class="unit-box-icon"><%= UNITS[utype].icon %></span>
+              <span class="unit-box-name"><%= UNITS[utype].name %></span>
+              <span class="unit-box-count"><%= units[utype]||0 %></span>
+              <input type="number" name="<%= utype %>" value="0" min="0" max="<%= units[utype]||0 %>" id="atk_<%= utype %>" style="<%= (units[utype]||0)===0?'opacity:0.4':'' %>">
+            </div>
+            <% } %>
+            <% }) %>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button type="button" onclick="fillAll()" style="padding:5px 12px;background:linear-gradient(180deg,#a0622a,#6b3a10);color:#f5d78e;border:1px solid #c8961e;border-radius:3px;font-family:Georgia,serif;font-size:0.78rem;cursor:pointer">Vše</button>
+            <button type="button" onclick="clearAll()" style="padding:5px 12px;background:linear-gradient(180deg,#666,#444);color:#f5d78e;border:1px solid #888;border-radius:3px;font-family:Georgia,serif;font-size:0.78rem;cursor:pointer">Vymazat</button>
+            <button type="submit" class="btn-attack" onclick="return handleAttack()" style="flex:1">⚔️ Zaútočit</button>
+          </div>
+        </form>
+      </div>
+      <div id="support" class="attack-form" style="display:none">
+        <form method="POST" action="/village/<%= village.id %>/support" id="support-form">
+          <div class="form-row">
+            <span class="form-label">Cíl:</span>
+            <select name="target_village_id" class="form-input" style="min-width:200px" id="support-target">
+              <% worldVillages.forEach(sv => { %>
+              <option value="<%= sv.id %>"><%= sv.name %> (<%= sv.username %>) [<%= sv.x %>,<%= sv.y %>]</option>
+              <% }) %>
+            </select>
+          </div>
+          <div style="margin-bottom:8px;font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;font-weight:bold">Pěchota</div>
+          <div class="unit-grid">
+            <% ['spear','sword','axe','archer'].forEach(utype => { %>
+            <div class="unit-box">
+              <span class="unit-box-icon"><%= UNITS[utype].icon %></span>
+              <span class="unit-box-name"><%= UNITS[utype].name %></span>
+              <span class="unit-box-count"><%= units[utype]||0 %></span>
+              <input type="number" name="<%= utype %>" value="0" min="0" max="<%= units[utype]||0 %>" style="<%= (units[utype]||0)===0?'opacity:0.4':'' %>">
+            </div>
+            <% }) %>
+          </div>
+          <div style="margin:8px 0 4px;font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;font-weight:bold">Jízda</div>
+          <div class="unit-grid">
+            <% ['spy','light_cav','archer_cav','heavy_cav'].forEach(utype => { %>
+            <div class="unit-box">
+              <span class="unit-box-icon"><%= UNITS[utype].icon %></span>
+              <span class="unit-box-name"><%= UNITS[utype].name %></span>
+              <span class="unit-box-count"><%= units[utype]||0 %></span>
+              <input type="number" name="<%= utype %>" value="0" min="0" max="<%= units[utype]||0 %>" style="<%= (units[utype]||0)===0?'opacity:0.4':'' %>">
+            </div>
+            <% }) %>
+          </div>
+          <div style="margin:8px 0 4px;font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;font-weight:bold">Obléhací & Speciální</div>
+          <div class="unit-grid">
+            <% ['ram','catapult','paladin','noble'].forEach(utype => { %>
+            <% if (UNITS[utype]) { %>
+            <div class="unit-box">
+              <span class="unit-box-icon"><%= UNITS[utype].icon %></span>
+              <span class="unit-box-name"><%= UNITS[utype].name %></span>
+              <span class="unit-box-count"><%= units[utype]||0 %></span>
+              <input type="number" name="<%= utype %>" value="0" min="0" max="<%= units[utype]||0 %>" style="<%= (units[utype]||0)===0?'opacity:0.4':'' %>">
+            </div>
+            <% } %>
+            <% }) %>
+          </div>
+          <button type="submit" class="btn-support" style="width:100%;margin-top:10px">🛡️ Poslat podporu</button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <h3>⚔️ Jednotky</h3>
+      <% let total = 0; %>
+      <% Object.keys(UNITS).forEach(utype => { %>
+      <% if ((units[utype]||0) > 0) { total += units[utype]; %>
+      <p><%= UNITS[utype].icon %> <%= UNITS[utype].name %>: <strong><%= units[utype] %></strong></p>
+      <% } }) %>
+      <% if (total === 0) { %><p style="color:#888;font-size:0.82rem">Žádné jednotky</p><% } %>
+    </div>
+    <div class="sidebar-card">
+      <h3>📊 Suroviny</h3>
+      <p>🪵 <strong><%= Math.floor(resources.wood) %></strong></p>
+      <p>🧱 <strong><%= Math.floor(resources.clay) %></strong></p>
+      <p>⚙️ <strong><%= Math.floor(resources.iron) %></strong></p>
+    </div>
+  </div>
+</div>
+
+<script>
+function fmt(s){if(s<=0){location.reload();return'Dorazilo!';}const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
+document.querySelectorAll('.timer').forEach(el=>{
+  const f=parseInt(el.dataset.finish);
+  setInterval(()=>{el.textContent=fmt(f-Math.floor(Date.now()/1000));},1000);
+});
+// Předvyplň cíl z URL parametru
+const urlParams = new URLSearchParams(window.location.search);
+const supportTarget = urlParams.get('support');
+const attackTarget = urlParams.get('target');
+const barbTarget = urlParams.get('barb');
+
+if (supportTarget) {
+  showTab('support', document.querySelectorAll('.tab-btn')[1]);
+  const sel = document.getElementById('support-target');
+  if (sel) sel.value = supportTarget;
+}
+if (attackTarget) {
+  showTab('attack', document.querySelectorAll('.tab-btn')[0]);
+  const sel = document.getElementById('target-select');
+  if (sel) sel.value = attackTarget;
+}
+if (barbTarget) {
+  showTab('attack', document.querySelectorAll('.tab-btn')[0]);
+  const sel = document.getElementById('target-select');
+  if (sel) sel.value = 'barb_' + barbTarget;
+}
+function showTab(id, btn) {
+  document.getElementById('attack').style.display = id==='attack' ? 'block' : 'none';
+  document.getElementById('support').style.display = id==='support' ? 'block' : 'none';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function fillAll() {
+  document.querySelectorAll('#attack-form input[type=number]').forEach(inp => {
+    inp.value = inp.max;
+  });
+}
+function clearAll() {
+  document.querySelectorAll('#attack-form input[type=number]').forEach(inp => {
+    inp.value = 0;
+  });
+}
+function handleAttack() {
+  const sel = document.getElementById('target-select').value;
+  if (sel.startsWith('barb_')) {
+    const barbId = sel.replace('barb_', '');
+    const form = document.getElementById('attack-form');
+    form.action = '/village/<%= village.id %>/attack/barbarian/' + barbId;
+  }
+  return true;
+}
+</script>
+</body></html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head><meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png"><title>Výběr světa – Divoké kmeny</title><link rel="stylesheet" href="/styles.css"></head>
+<body>
+<div class="auth-box">
+<h1>⚔️ Divoké kmeny</h1>
+<h2>Připojit se ke světu</h2>
+<% if (error) { %><div class="error"><%= error %></div><% } %>
+<form method="POST" action="/join">
+<select name="world_id" required>
+<option value="">-- Vyber svět --</option>
+<% worlds.forEach(w => { %>
+<option value="<%= w.id %>"><%= w.name %> (rychlost <%= w.speed %>x)</option>
+<% }) %>
+</select>
+<button type="submit">Vstoupit do světa</button>
+</form>
+<p><a href="/game">← Zpět</a></p>
+</div>
+</body></html>

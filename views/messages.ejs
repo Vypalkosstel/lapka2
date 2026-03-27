@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png">
+<title>Zprávy – Divoké kmeny</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.msg-wrap { max-width: 900px; margin: 200px auto 0; padding: 16px; display: flex; gap: 16px; }
+.msg-list { flex: 1; }
+.msg-compose { width: 280px; }
+.msg-tabs { display: flex; margin-bottom: 12px; border-bottom: 2px solid #8B6914; }
+.msg-tab { padding: 7px 16px; color: #f5d78e; cursor: pointer; font-size: 0.82rem; font-family: Georgia,serif; }
+.msg-tab.active { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); color: #3d1f00; border-radius: 4px 4px 0 0; }
+.msg-item { display: flex; gap: 10px; background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; padding: 9px 12px; margin-bottom: 6px; text-decoration: none; color: #3d1f00; transition: border-color 0.15s; }
+.msg-item:hover { border-color: #c8961e; }
+.msg-item.unread { border-left: 3px solid #c8961e; background: linear-gradient(180deg,#fff8e0,#f5e8b0); }
+.msg-from { font-weight: bold; font-size: 0.82rem; min-width: 100px; }
+.msg-subject { font-size: 0.82rem; flex: 1; }
+.msg-date { font-size: 0.75rem; color: #888; white-space: nowrap; }
+.msg-unread-dot { width: 8px; height: 8px; background: #c8961e; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.compose-card { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 2px solid #8B6914; border-radius: 4px; overflow: hidden; }
+.compose-card .panel-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 7px 12px; font-size: 0.85rem; font-family: Georgia,serif; border-bottom: 1px solid #c8961e; }
+.compose-card form { padding: 12px; }
+.compose-card select, .compose-card input, .compose-card textarea { width: 100%; margin-bottom: 8px; padding: 7px; background: #fffbf0; border: 1px solid #8B6914; border-radius: 3px; font-family: Georgia,serif; font-size: 0.82rem; color: #3d1f00; }
+.compose-card textarea { height: 100px; resize: vertical; }
+.compose-card button { width: 100%; padding: 7px; background: linear-gradient(180deg,#a0622a,#6b3a10); color: #f5d78e; border: 1px solid #c8961e; border-radius: 3px; font-family: Georgia,serif; cursor: pointer; font-size: 0.82rem; }
+.empty-msg { color: #888; font-size: 0.85rem; font-family: Georgia,serif; padding: 20px; text-align: center; background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; }
+</style>
+</head>
+<body>
+<%- include('header') %>
+<div class="msg-wrap">
+  <div class="msg-list">
+    <div class="msg-tabs">
+      <% const unreadInbox = inbox.filter(m => !m.read).length; %>
+      <div class="msg-tab active" onclick="showTab('inbox',this)">📥 Doručené <%= unreadInbox > 0 ? '(' + unreadInbox + ')' : '' %></div>
+      <div class="msg-tab" onclick="showTab('sent',this)">📤 Odeslané</div>
+    </div>
+    <div id="inbox">
+      <% if (inbox.length === 0) { %>
+      <div class="empty-msg">📭 Žádné zprávy</div>
+      <% } %>
+      <% inbox.forEach(m => { %>
+      <a href="/messages/<%= m.id %>" class="msg-item <%= m.read ? '' : 'unread' %>">
+        <% if (!m.read) { %><div class="msg-unread-dot"></div><% } %>
+        <div class="msg-from">👤 <%= m.from_name %></div>
+        <div class="msg-subject"><%= m.subject %></div>
+        <div class="msg-date"><%= new Date(m.created_at*1000).toLocaleDateString('cs-CZ') %></div>
+      </a>
+      <% }) %>
+    </div>
+    <div id="sent" style="display:none">
+      <% if (sent.length === 0) { %>
+      <div class="empty-msg">📭 Žádné odeslané zprávy</div>
+      <% } %>
+      <% sent.forEach(m => { %>
+      <a href="/messages/<%= m.id %>" class="msg-item">
+        <div class="msg-from">➡️ <%= m.to_name %></div>
+        <div class="msg-subject"><%= m.subject %></div>
+        <div class="msg-date"><%= new Date(m.created_at*1000).toLocaleDateString('cs-CZ') %></div>
+      </a>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="msg-compose">
+    <div class="compose-card">
+      <div class="panel-header">✉️ Napsat zprávu</div>
+      <form method="POST" action="/messages/send">
+        <select name="to_user_id" required>
+          <option value="">-- Vyber hráče --</option>
+          <% users.forEach(u => { %>
+          <option value="<%= u.id %>" <%= newUserId == u.id ? 'selected' : '' %>><%= u.username %></option>
+          <% }) %>
+        </select>
+        <input type="text" name="subject" placeholder="Předmět">
+        <textarea name="body" placeholder="Text zprávy..." required></textarea>
+        <button type="submit">📨 Odeslat</button>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+function showTab(id, el) {
+  document.getElementById('inbox').style.display = 'none';
+  document.getElementById('sent').style.display = 'none';
+  document.getElementById(id).style.display = 'block';
+  document.querySelectorAll('.msg-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+</script>
+</body></html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png">
+<title>Útok – Divoké kmeny</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.atk-wrap { max-width: 860px; margin: 200px auto 0; padding: 12px 16px; display: flex; gap: 16px; }
+.atk-main { flex: 1; }
+.atk-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
+.atk-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 7px 14px; font-size: 0.85rem; font-family: Georgia,serif; }
+.atk-body { padding: 12px 14px; }
+.unit-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(139,105,20,0.15); font-family: Georgia,serif; font-size: 0.82rem; color: #3d1f00; }
+.unit-row:last-child { border-bottom: none; }
+.unit-row-icon { font-size: 1.2rem; min-width: 28px; }
+.unit-row-name { min-width: 160px; }
+.unit-row-available { min-width: 60px; color: #2a6a2a; font-weight: bold; }
+.unit-row-input { width: 70px; padding: 4px 6px; background: #fffbf0; border: 1px solid #8B6914; border-radius: 3px; font-family: Georgia,serif; font-size: 0.82rem; color: #3d1f00; text-align: center; }
+.unit-row-all { font-size: 0.72rem; color: #8B4513; cursor: pointer; text-decoration: underline; }
+.target-select { width: 100%; padding: 8px; background: #fffbf0; border: 1px solid #8B6914; border-radius: 3px; font-family: Georgia,serif; font-size: 0.85rem; color: #3d1f00; margin-bottom: 10px; }
+.atk-btn { width: 100%; padding: 9px; background: linear-gradient(180deg,#8b2020,#5c1010); color: #f5d78e; border: 1px solid #c84040; border-radius: 3px; font-family: Georgia,serif; font-size: 0.9rem; cursor: pointer; font-weight: bold; }
+.atk-btn:hover { background: linear-gradient(180deg,#aa2828,#7a1515); }
+.target-info { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; border-radius: 4px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.82rem; color: #3d1f00; font-family: Georgia,serif; }
+</style>
+</head>
+<body>
+<%- include('header') %>
+<div class="atk-wrap">
+  <div class="atk-main">
+    <div class="atk-section">
+      <div class="atk-header">⚔️ Vyslat útok</div>
+      <div class="atk-body">
+        <form method="POST" action="/village/<%= village.id %>/attack">
+          
+          <label style="color:#3d1f00;font-size:0.85rem;font-family:Georgia,serif"><strong>Cílová vesnice:</strong></label>
+          <select name="target_village_id" class="target-select" onchange="updateTarget(this)">
+            <option value="">-- Vyber cíl --</option>
+            <% targets.forEach(t => { %>
+            <option value="<%= t.id %>" <%= targetVillage && targetVillage.id == t.id ? 'selected' : '' %>>
+              <%= t.owner %> – <%= t.name %> [<%= t.x %>, <%= t.y %>]
+            </option>
+            <% }) %>
+          </select>
+
+          <% if (targetVillage) { %>
+          <div class="target-info">
+            🎯 Útočíš na: <strong><%= targetVillage.name %></strong> hráče <strong><%= targetVillage.owner %></strong> na pozici [<%= targetVillage.x %>, <%= targetVillage.y %>]
+          </div>
+          <% } %>
+
+          <div style="margin-bottom:8px;font-size:0.85rem;color:#3d1f00;font-family:Georgia,serif"><strong>Vyber jednotky:</strong></div>
+          
+          <%
+          const unitGroups = [
+            { label: '⚔️ Pěchota', types: ['spear','sword','axe','archer'] },
+            { label: '🐴 Jízda', types: ['spy','light_cav','archer_cav','heavy_cav'] },
+            { label: '🔧 Obléhací stroje', types: ['ram','catapult'] },
+            { label: '✨ Speciální', types: ['paladin','noble'] }
+          ];
+          %>
+          <% unitGroups.forEach(group => { %>
+          <% const groupUnits = group.types.filter(t => (units[t]||0) > 0); %>
+          <% if (groupUnits.length > 0) { %>
+          <div style="margin-bottom:4px;font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;border-bottom:1px solid rgba(139,105,20,0.2);padding-bottom:2px"><%= group.label %></div>
+          <% groupUnits.forEach(utype => { %>
+          <% const available = units[utype] || 0; %>
+          <div class="unit-row">
+            <span class="unit-row-icon"><%= UNITS[utype].icon %></span>
+            <span class="unit-row-name"><%= UNITS[utype].name %></span>
+            <span class="unit-row-available"><%= available %> k dispozici</span>
+            <input type="number" name="<%= utype %>" value="0" min="0" max="<%= available %>" class="unit-row-input" id="unit_<%= utype %>">
+            <span class="unit-row-all" onclick="document.getElementById('unit_<%= utype %>').value=<%= available %>">Vše</span>
+          </div>
+          <% }) %>
+          <% } %>
+          <% }) %>
+
+          <% const totalAvailable = Object.keys(UNITS).reduce((s,t) => s+(units[t]||0), 0); %>
+          <% if (totalAvailable === 0) { %>
+          <div style="color:#8b0000;padding:12px;text-align:center;font-family:Georgia,serif">⚠️ Nemáš žádné jednotky k útoku!</div>
+          <% } else { %>
+          <button type="submit" class="atk-btn" style="margin-top:16px">⚔️ Vyslat útok!</button>
+          <% } %>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <h3>⚔️ Tvoje armáda</h3>
+      <% Object.keys(UNITS).forEach(utype => { %>
+      <% if ((units[utype]||0) > 0) { %>
+      <p><%= UNITS[utype].icon %> <%= UNITS[utype].name %>: <strong><%= units[utype] %></strong></p>
+      <% } %>
+      <% }) %>
+      <% if (Object.keys(UNITS).every(t => !(units[t]||0)) ) { %><p style="color:#888">Žádné jednotky</p><% } %>
+    </div>
+    <div class="sidebar-card">
+      <h3>📋 Rychlé akce</h3>
+      <p><a href="/village/<%= village.id %>/barracks" style="color:#8B4513">⚔️ Trénovat vojáky</a></p>
+      <p><a href="/village/<%= village.id %>/reports" style="color:#8B4513">📋 Bojové reporty</a></p>
+      <p><a href="/world/<%= village.world_id %>/map" style="color:#8B4513">🗺️ Mapa světa</a></p>
+    </div>
+  </div>
+</div>
+<script>
+function updateTarget(sel) {
+  const val = sel.value;
+  if (val) window.location.href = window.location.pathname + '?target=' + val;
+}
+</script>
+</body></html>

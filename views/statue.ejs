@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png">
+<title>Socha – Divoké kmeny</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.stat-wrap { max-width: 860px; margin: 140px auto 0; padding: 12px 16px; display: flex; gap: 16px; }
+.stat-main { flex: 1; }
+.bar-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
+.bar-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 7px 14px; font-size: 0.85rem; font-family: Georgia,serif; border-bottom: 1px solid #c8961e; }
+.unit-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; font-family: Georgia,serif; }
+.unit-card-icon { font-size: 3rem; min-width: 60px; text-align: center; }
+.unit-card-info { flex: 1; }
+.unit-card-info h4 { color: #3d1f00; font-size: 1rem; margin-bottom: 6px; }
+.unit-stats { display: flex; gap: 10px; font-size: 0.75rem; color: #5a3a1a; margin-bottom: 8px; flex-wrap: wrap; }
+.unit-stat { background: rgba(139,69,19,0.08); padding: 2px 8px; border-radius: 3px; border: 1px solid rgba(139,105,20,0.2); }
+.unit-cost { display: flex; gap: 8px; font-size: 0.78rem; color: #3d1f00; margin-bottom: 8px; flex-wrap: wrap; }
+.unit-cost span { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; padding: 2px 8px; border-radius: 3px; }
+.unit-cost span.lack { background: rgba(139,0,0,0.1); border-color: #c84040; color: #8b0000; }
+.unit-train-row { display: flex; align-items: center; gap: 8px; }
+.train-inp { width: 65px; padding: 5px 8px; background: #fffbf0; border: 1px solid #8B6914; border-radius: 3px; font-family: Georgia,serif; font-size: 0.85rem; color: #3d1f00; text-align: center; }
+.btn-train { padding: 6px 20px; background: linear-gradient(180deg,#a0622a,#6b3a10); color: #f5d78e; border: 1px solid #c8961e; border-radius: 3px; font-family: Georgia,serif; font-size: 0.85rem; cursor: pointer; }
+.btn-train:hover { background: linear-gradient(180deg,#c07a35,#8b4a15); }
+.btn-train:disabled { background: #aaa; color: #ddd; border-color: #999; cursor: not-allowed; }
+.unit-count { min-width: 80px; text-align: center; }
+.unit-count strong { font-size: 1.4rem; color: #2a6a2a; }
+.unit-count small { display: block; font-size: 0.7rem; color: #888; }
+.queue-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 14px; border-bottom: 1px solid rgba(139,105,20,0.15); font-size: 0.82rem; font-family: Georgia,serif; color: #3d1f00; }
+.queue-timer { color: #8B4513; font-weight: bold; }
+.paladin-lore { background: rgba(139,69,19,0.08); border-left: 3px solid #c8961e; padding: 10px 14px; margin: 0 14px 10px; font-size: 0.82rem; color: #5a3a1a; font-family: Georgia,serif; font-style: italic; border-radius: 0 4px 4px 0; }
+</style>
+</head>
+<body>
+<%- include('header') %>
+<div class="stat-wrap">
+  <div class="stat-main">
+
+    <% const statueLvl = buildings.find(b=>b.type==='statue')?.level||0; %>
+    <% const hasPaladin = (units.paladin||0) >= 1; %>
+    <% const u = UNITS['paladin']; %>
+    <% const canAfford = resources.wood >= u.wood && resources.clay >= u.clay && resources.iron >= u.iron; %>
+
+    <% if (queue) { %>
+    <div class="bar-section">
+      <div class="bar-header">⏳ Fronta tréninku</div>
+      <div class="queue-item">
+        <span>✨ <strong>Paladin</strong> × 1</span>
+        <span class="queue-timer">▶ <span class="timer" data-finish="<%= queue.finish_time %>"></span></span>
+      </div>
+    </div>
+    <% } %>
+
+    <div class="bar-section">
+      <div class="bar-header">✨ Socha — Výcvik Paladina</div>
+      <div class="paladin-lore">
+        Paladin je legendární bojovník vázaný k vesnici magií sochy. Každá vesnice může mít najednou pouze jednoho Paladina.
+      </div>
+      <div class="unit-card">
+        <div class="unit-card-icon">✨</div>
+        <div class="unit-card-info">
+          <h4>Paladin <span style="font-size:0.78rem;color:#8B4513">(max. 1 na vesnici)</span></h4>
+          <div class="unit-stats">
+            <span class="unit-stat">⚔️ Útok: <%= u.attack %></span>
+            <span class="unit-stat">🛡️ Obrana: <%= u.defense %></span>
+            <span class="unit-stat">🐎 Obrana vs jízda: <%= u.defense_cav %></span>
+            <span class="unit-stat">🏃 Rychlost: <%= u.speed %> min</span>
+            <span class="unit-stat">👝 Nosnost: <%= u.carry %></span>
+            <span class="unit-stat">👥 Populace: <%= u.pop %></span>
+            <span class="unit-stat">⏱️ <%= Math.round(14400 / (worldSpeed||1) / 60) %> min</span>
+          </div>
+          <div class="unit-cost">
+            <span class="<%= resources.wood >= u.wood ? '' : 'lack' %>">🪵 <%= u.wood %></span>
+            <span class="<%= resources.clay >= u.clay ? '' : 'lack' %>">🧱 <%= u.clay %></span>
+            <span class="<%= resources.iron >= u.iron ? '' : 'lack' %>">⚙️ <%= u.iron %></span>
+          </div>
+          <% if (hasPaladin) { %>
+            <span style="color:#2a6a2a;font-size:0.85rem;font-family:Georgia">✅ Paladin je připraven k boji</span>
+          <% } else if (queue) { %>
+            <span style="color:#8B4513;font-size:0.85rem;font-family:Georgia">⏳ Paladin se trénuje...</span>
+          <% } else { %>
+          <form method="POST" action="/village/<%= village.id %>/train">
+            <input type="hidden" name="unit_type" value="paladin">
+            <input type="hidden" name="amount" value="1">
+            <div class="unit-train-row">
+              <button type="submit" class="btn-train" <%= !canAfford ? 'disabled' : '' %>>✨ Povolat Paladina</button>
+              <% if (!canAfford) { %><span style="font-size:0.75rem;color:#8b0000;font-family:Georgia">Nedostatek surovin</span><% } %>
+            </div>
+          </form>
+          <% } %>
+        </div>
+        <div class="unit-count">
+          <strong><%= units.paladin||0 %></strong>
+          <small>v armádě</small>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <h3>🗿 Socha</h3>
+      <p>Úroveň: <strong><%= statueLvl %></strong></p>
+      <p style="font-size:0.78rem;color:#5a3a1a;margin-top:4px">Socha umožňuje povolat mocného Paladina — ochránce vesnice.</p>
+    </div>
+    <div class="sidebar-card">
+      <h3>📊 Suroviny</h3>
+      <p>🪵 <strong><%= Math.floor(resources.wood) %></strong></p>
+      <p>🧱 <strong><%= Math.floor(resources.clay) %></strong></p>
+      <p>⚙️ <strong><%= Math.floor(resources.iron) %></strong></p>
+    </div>
+    <div class="sidebar-card">
+      <h3>⚔️ Armáda</h3>
+      <% Object.keys(UNITS).forEach(utype => { %>
+      <% if ((units[utype]||0) > 0) { %>
+      <p><%= UNITS[utype].icon %> <%= UNITS[utype].name %>: <strong><%= units[utype] %></strong></p>
+      <% } }) %>
+    </div>
+  </div>
+</div>
+
+<script>
+function fmt(s){if(s<=0){location.reload();return'Hotovo';}const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
+document.querySelectorAll('.timer').forEach(el=>{
+  const f=parseInt(el.dataset.finish);
+  setInterval(()=>{el.textContent=fmt(f-Math.floor(Date.now()/1000));},1000);
+});
+</script>
+</body></html>

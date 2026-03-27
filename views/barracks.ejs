@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png">
+<title>Kasárna – Divoké kmeny</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.bar-wrap { max-width: 960px; margin: 200px auto 0; padding: 12px 16px; display: flex; gap: 16px; }
+.bar-main { flex: 1; }
+.bar-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
+.bar-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 7px 14px; font-size: 0.85rem; font-family: Georgia,serif; border-bottom: 1px solid #c8961e; }
+.unit-card { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid rgba(139,105,20,0.15); font-family: Georgia,serif; }
+.unit-card:last-child { border-bottom: none; }
+.unit-card-icon { font-size: 2rem; min-width: 44px; text-align: center; }
+.unit-card-info { flex: 1; }
+.unit-card-info h4 { color: #3d1f00; font-size: 0.88rem; margin-bottom: 3px; }
+.unit-stats { display: flex; gap: 10px; font-size: 0.72rem; color: #5a3a1a; margin-bottom: 5px; flex-wrap: wrap; }
+.unit-stat { background: rgba(139,69,19,0.08); padding: 1px 6px; border-radius: 3px; border: 1px solid rgba(139,105,20,0.2); }
+.unit-cost { display: flex; gap: 8px; font-size: 0.75rem; color: #3d1f00; margin-bottom: 6px; flex-wrap: wrap; }
+.unit-cost span { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; padding: 2px 7px; border-radius: 3px; }
+.unit-cost span.lack { background: rgba(139,0,0,0.1); border-color: #c84040; color: #8b0000; }
+.unit-train-row { display: flex; align-items: center; gap: 8px; }
+.train-inp { width: 65px; padding: 5px 8px; background: #fffbf0; border: 1px solid #8B6914; border-radius: 3px; font-family: Georgia,serif; font-size: 0.82rem; color: #3d1f00; text-align: center; }
+.train-inp:focus { outline: none; border-color: #c8961e; }
+.train-max { font-size: 0.72rem; color: #8B4513; cursor: pointer; text-decoration: underline; }
+.train-time { font-size: 0.75rem; color: #666; }
+.btn-train { padding: 5px 16px; background: linear-gradient(180deg,#a0622a,#6b3a10); color: #f5d78e; border: 1px solid #c8961e; border-radius: 3px; font-family: Georgia,serif; font-size: 0.82rem; cursor: pointer; }
+.btn-train:hover { background: linear-gradient(180deg,#c07a35,#8b4a15); }
+.btn-train:disabled { background: #aaa; color: #ddd; border-color: #999; cursor: not-allowed; }
+.unit-count { min-width: 60px; text-align: center; }
+.unit-count strong { font-size: 1.1rem; color: #2a6a2a; }
+.unit-count small { display: block; font-size: 0.68rem; color: #888; }
+.locked-notice { padding: 8px 14px; font-size: 0.78rem; color: #8b0000; font-family: Georgia,serif; background: rgba(139,0,0,0.05); }
+.queue-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 14px; border-bottom: 1px solid rgba(139,105,20,0.15); font-size: 0.82rem; font-family: Georgia,serif; color: #3d1f00; }
+.queue-timer { color: #8B4513; font-weight: bold; font-size: 0.82rem; }
+.tab-nav { display: flex; border-bottom: 2px solid #8B6914; margin-bottom: 0; }
+.tab-btn { padding: 7px 18px; font-family: Georgia,serif; font-size: 0.82rem; color: #5a3a1a; cursor: pointer; border: none; background: transparent; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+.tab-btn.active { color: #3d1f00; border-bottom-color: #c8961e; font-weight: bold; background: rgba(200,150,30,0.1); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+</style>
+</head>
+<body>
+<%- include('header') %>
+<div class="bar-wrap">
+  <div class="bar-main">
+
+    <%
+    function renderQueue(q, label) {
+      if (!q || q.length === 0) return '';
+      let html = '<div class="bar-section"><div class="bar-header">⏳ ' + label + ' (' + q.length + ')</div>';
+      q.forEach((item, i) => {
+        html += '<div class="queue-item">';
+        html += '<span>' + (UNITS[item.unit_type]?.icon||'') + ' <strong>' + (UNITS[item.unit_type]?.name||item.unit_type) + '</strong> × ' + item.amount + '</span>';
+        html += '<div style="display:flex;align-items:center;gap:10px">';
+        html += '<span class="queue-timer">' + (i===0?'▶ ':'⏸ ') + '<span class="timer" data-finish="' + item.finish_time + '"></span></span>';
+        html += '<form method="POST" action="/village/' + village.id + '/cancel-train" style="display:inline"><input type="hidden" name="queue_id" value="' + item.id + '"><button type="submit" style="padding:2px 8px;background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;border:1px solid #c84040;border-radius:3px;font-family:Georgia,serif;font-size:0.7rem;cursor:pointer" onclick="return confirm(`Zrusit? Vrati se 90 procent surovin.`)">✕</button></form>';
+        html += '</div></div>';
+      });
+      html += '</div>';
+      return html;
+    }
+    %>
+
+
+    <div class="bar-section">
+      <div class="tab-nav">
+        <button class="tab-btn active" onclick="showTab('infantry',this)">⚔️ Pěchota</button>
+        <button class="tab-btn" onclick="showTab('cavalry',this)">🐴 Jízda</button>
+        <button class="tab-btn" onclick="showTab('siege',this)">🔧 Obléhací</button>
+        <button class="tab-btn" onclick="showTab('special',this)">✨ Speciální</button>
+      </div>
+
+      <%
+      const barrackLvl = buildings.find(b=>b.type==='barracks')?.level||0;
+      const stableLvl = buildings.find(b=>b.type==='stable')?.level||0;
+      const workshopLvl = buildings.find(b=>b.type==='workshop')?.level||0;
+      const statueLvl = buildings.find(b=>b.type==='statue')?.level||0;
+      const manorLvl = buildings.find(b=>b.type==='manor')?.level||0;
+
+      function canAffordOne(u) {
+        return resources.wood >= u.wood && resources.clay >= u.clay && resources.iron >= u.iron;
+      }
+      function maxTrainable(u) {
+        if (u.wood===0&&u.clay===0&&u.iron===0) return 99;
+        return Math.min(
+          u.wood>0 ? Math.floor(resources.wood/u.wood) : 999,
+          u.clay>0 ? Math.floor(resources.clay/u.clay) : 999,
+          u.iron>0 ? Math.floor(resources.iron/u.iron) : 999
+        );
+      }
+      %>
+
+      <!-- PĚCHOTA -->
+      <div id="infantry" class="tab-content active">
+        <% if (queue && queue.length > 0) { %>
+        <div style="background:rgba(200,150,30,0.1);border:1px solid #c8961e;border-radius:4px;margin:8px 14px;overflow:hidden">
+          <div style="background:linear-gradient(180deg,#8B4513,#5C2E00);color:#f5d78e;padding:5px 12px;font-size:0.82rem;font-family:Georgia,serif">⏳ Fronta kasáren (<%= queue.length %>)</div>
+          <% queue.forEach((q,i) => { %>
+          <div class="queue-item">
+            <span><%= UNITS[q.unit_type]?.icon %> <strong><%= UNITS[q.unit_type]?.name %></strong> × <span class="remaining-<%= q.id %>"><%= q.amount - (q.given||0) %></span> / <%= q.amount %></span>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="queue-timer"><%= i===0?'▶ ':'⏸ ' %><span class="timer" data-finish="<%= q.finish_time %>"></span></span>
+              <form method="POST" action="/village/<%= village.id %>/cancel-train" style="display:inline">
+                <input type="hidden" name="queue_id" value="<%= q.id %>">
+                <button type="submit" style="padding:2px 8px;background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;border:1px solid #c84040;border-radius:3px;font-family:Georgia,serif;font-size:0.7rem;cursor:pointer" onclick="return confirm('Zrusit? Vrati se 90% surovin.')">✕</button>
+              </form>
+            </div>
+          </div>
+          <% }) %>
+        </div>
+        <% } %>
+        <% if (barrackLvl === 0) { %>
+        <div class="locked-notice">🔒 Postav kasárna pro trénink pěchoty</div>
+        <% } %>
+        <% ['spear','sword','axe','archer'].forEach(utype => { %>
+        <% const u = UNITS[utype]; %>
+        <% const needsResearch = RESEARCH[utype] && !researchDone.includes(utype); %>
+        <% const locked = barrackLvl < u.req_level || needsResearch; %>
+        <% const maxT = maxTrainable(u); %>
+        <div class="unit-card" style="<%= locked ? 'opacity:0.5' : '' %>">
+          <div class="unit-card-icon"><%= u.icon %></div>
+          <div class="unit-card-info">
+            <h4><%= u.name %> <% if(barrackLvl < u.req_level){%><span style="font-size:0.72rem;color:#8b0000">(Kasárna úr. <%= u.req_level %>)</span><%} else if(needsResearch){%><span style="font-size:0.72rem;color:#8b0000">🔬 Vyžaduje výzkum v kovárně</span><%}%></h4>
+            <div class="unit-stats">
+              <span class="unit-stat">⚔️ Útok: <%= u.attack %></span>
+              <span class="unit-stat">🛡️ Obrana: <%= u.defense %></span>
+              <span class="unit-stat">🏃 Rychlost: <%= u.speed %> min</span>
+              <span class="unit-stat">👝 Nosnost: <%= u.carry %></span>
+              <span class="unit-stat">👥 Pop: <%= u.pop %></span>
+              <span class="unit-stat">⏱️ <%= Math.round(getTrainTime(utype,barrackLvl,worldSpeed)/60) %> min/ks</span>
+            </div>
+
+            <div class="unit-cost">
+              <span class="<%= resources.wood>=u.wood?'':'lack' %>">🪵 <%= u.wood %></span>
+              <span class="<%= resources.clay>=u.clay?'':'lack' %>">🧱 <%= u.clay %></span>
+              <span class="<%= resources.iron>=u.iron?'':'lack' %>">⚙️ <%= u.iron %></span>
+            </div>
+            <% if (!locked) { %>
+            <%
+              const freePopX = Math.max(0, (typeof farmCap!=='undefined'?farmCap:999) - (typeof usedPop!=='undefined'?usedPop:0));
+              const maxByPopX = Math.floor(freePopX / (u.pop||1));
+              const realMax = Math.min(maxT, maxByPopX);
+            %>
+            <% if (maxByPopX <= 0) { %>
+              <div style="color:#8b0000;font-size:0.82rem;font-family:Georgia,serif;padding:4px 0">🌾 Máš plnej selák voe! Max: 0 jednotek</div>
+            <% } else { %>
+            <form method="POST" action="/village/<%= village.id %>/train" style="display:inline">
+              <input type="hidden" name="unit_type" value="<%= utype %>">
+              <div class="unit-train-row">
+                <input type="number" name="amount" value="1" min="1" max="<%= realMax %>" class="train-inp" id="inp_<%= utype %>">
+                <span class="train-max" onclick="document.getElementById('inp_<%= utype %>').value=<%= realMax %>">Max (<%= realMax %>)</span>
+                <button type="submit" class="btn-train" <%= realMax===0?'disabled':'' %>>Trénovat</button>
+              </div>
+            </form>
+            <% } %>
+            <% } %>
+          </div>
+          <div class="unit-count">
+            <strong><%= units[utype]||0 %></strong>
+            <small>v armádě</small>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+
+      <!-- JÍZDA -->
+      <div id="cavalry" class="tab-content">
+        <% if (queueStable && queueStable.length > 0) { %>
+        <div style="background:rgba(200,150,30,0.1);border:1px solid #c8961e;border-radius:4px;margin:8px 14px;overflow:hidden">
+          <div style="background:linear-gradient(180deg,#8B4513,#5C2E00);color:#f5d78e;padding:5px 12px;font-size:0.82rem;font-family:Georgia,serif">⏳ Fronta stáje (<%= queueStable.length %>)</div>
+          <% queueStable.forEach((q,i) => { %>
+          <div class="queue-item">
+            <span><%= UNITS[q.unit_type]?.icon %> <strong><%= UNITS[q.unit_type]?.name %></strong> × <span class="remaining-<%= q.id %>"><%= q.amount - (q.given||0) %></span> / <%= q.amount %></span>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="queue-timer"><%= i===0?'▶ ':'⏸ ' %><span class="timer" data-finish="<%= q.finish_time %>"></span></span>
+              <form method="POST" action="/village/<%= village.id %>/cancel-train" style="display:inline">
+                <input type="hidden" name="queue_id" value="<%= q.id %>">
+                <button type="submit" style="padding:2px 8px;background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;border:1px solid #c84040;border-radius:3px;font-family:Georgia,serif;font-size:0.7rem;cursor:pointer" onclick="return confirm('Zrusit? Vrati se 90% surovin.')">✕</button>
+              </form>
+            </div>
+          </div>
+          <% }) %>
+        </div>
+        <% } %>
+        <% if (stableLvl === 0) { %>
+        <div class="locked-notice">🔒 Postav stáj pro trénink jízdy (Kasárna 5 + Kovárna 5)</div>
+        <% } %>
+        <% ['spy','light_cav','archer_cav','heavy_cav'].forEach(utype => { %>
+        <% const u = UNITS[utype]; %>
+        <% const needsResearch = RESEARCH[utype] && !researchDone.includes(utype); %>
+        <% const locked = stableLvl < u.req_level || needsResearch; %>
+        <% const maxT = maxTrainable(u); %>
+        <div class="unit-card" style="<%= locked ? 'opacity:0.5' : '' %>">
+          <div class="unit-card-icon"><%= u.icon %></div>
+          <div class="unit-card-info">
+            <h4><%= u.name %> <% if(stableLvl < u.req_level){%><span style="font-size:0.72rem;color:#8b0000">(Stáj úr. <%= u.req_level %>)</span><%} else if(needsResearch){%><span style="font-size:0.72rem;color:#8b0000">🔬 Vyžaduje výzkum v kovárně</span><%}%></h4>
+            <div class="unit-stats">
+              <span class="unit-stat">⚔️ Útok: <%= u.attack %></span>
+              <span class="unit-stat">🛡️ Obrana: <%= u.defense %></span>
+              <span class="unit-stat">🏃 Rychlost: <%= u.speed %> min</span>
+              <span class="unit-stat">👝 Nosnost: <%= u.carry %></span>
+              <span class="unit-stat">👥 Pop: <%= u.pop %></span>
+              <span class="unit-stat">⏱️ <%= Math.round(getTrainTime(utype,stableLvl,worldSpeed)/60) %> min/ks</span>
+            </div>
+            <div class="unit-cost">
+              <span class="<%= resources.wood>=u.wood?'':'lack' %>">🪵 <%= u.wood %></span>
+              <span class="<%= resources.clay>=u.clay?'':'lack' %>">🧱 <%= u.clay %></span>
+              <span class="<%= resources.iron>=u.iron?'':'lack' %>">⚙️ <%= u.iron %></span>
+            </div>
+            <% if (!locked) { %>
+            <%
+              const freePopX = Math.max(0, (typeof farmCap!=='undefined'?farmCap:999) - (typeof usedPop!=='undefined'?usedPop:0));
+              const maxByPopX = Math.floor(freePopX / (u.pop||1));
+              const realMax = Math.min(maxT, maxByPopX);
+            %>
+            <% if (maxByPopX <= 0) { %>
+              <div style="color:#8b0000;font-size:0.82rem;font-family:Georgia,serif;padding:4px 0">🌾 Máš plnej selák voe! Max: 0 jednotek</div>
+            <% } else { %>
+            <form method="POST" action="/village/<%= village.id %>/train" style="display:inline">
+              <input type="hidden" name="unit_type" value="<%= utype %>">
+              <div class="unit-train-row">
+                <input type="number" name="amount" value="1" min="1" max="<%= realMax %>" class="train-inp" id="inp_<%= utype %>">
+                <span class="train-max" onclick="document.getElementById('inp_<%= utype %>').value=<%= realMax %>">Max (<%= realMax %>)</span>
+                <button type="submit" class="btn-train" <%= realMax===0?'disabled':'' %>>Trénovat</button>
+              </div>
+            </form>
+            <% } %>
+            <% } %>
+          </div>
+          <div class="unit-count">
+            <strong><%= units[utype]||0 %></strong>
+            <small>v armádě</small>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+
+      <!-- OBLÉHACÍ -->
+      <div id="siege" class="tab-content">
+        <% if (queueWorkshop && queueWorkshop.length > 0) { %>
+        <div style="background:rgba(200,150,30,0.1);border:1px solid #c8961e;border-radius:4px;margin:8px 14px;overflow:hidden">
+          <div style="background:linear-gradient(180deg,#8B4513,#5C2E00);color:#f5d78e;padding:5px 12px;font-size:0.82rem;font-family:Georgia,serif">⏳ Fronta dílny (<%= queueWorkshop.length %>)</div>
+          <% queueWorkshop.forEach((q,i) => { %>
+          <div class="queue-item">
+            <span><%= UNITS[q.unit_type]?.icon %> <strong><%= UNITS[q.unit_type]?.name %></strong> × <span class="remaining-<%= q.id %>"><%= q.amount - (q.given||0) %></span> / <%= q.amount %></span>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="queue-timer"><%= i===0?'▶ ':'⏸ ' %><span class="timer" data-finish="<%= q.finish_time %>"></span></span>
+              <form method="POST" action="/village/<%= village.id %>/cancel-train" style="display:inline">
+                <input type="hidden" name="queue_id" value="<%= q.id %>">
+                <button type="submit" style="padding:2px 8px;background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;border:1px solid #c84040;border-radius:3px;font-family:Georgia,serif;font-size:0.7rem;cursor:pointer" onclick="return confirm('Zrusit? Vrati se 90% surovin.')">✕</button>
+              </form>
+            </div>
+          </div>
+          <% }) %>
+        </div>
+        <% } %>
+        <% if (workshopLvl === 0) { %>
+        <div class="locked-notice">🔒 Postav dílnu pro výrobu obléhacích strojů (Hlavní budova 12 + Kovárna 10)</div>
+        <% } %>
+        <% ['ram','catapult'].forEach(utype => { %>
+        <% const u = UNITS[utype]; %>
+        <% const locked = workshopLvl < u.req_level; %>
+        <% const maxT = maxTrainable(u); %>
+        <div class="unit-card" style="<%= locked ? 'opacity:0.5' : '' %>">
+          <div class="unit-card-icon"><%= u.icon %></div>
+          <div class="unit-card-info">
+            <h4><%= u.name %></h4>
+            <div class="unit-stats">
+              <span class="unit-stat">⚔️ Útok: <%= u.attack %></span>
+              <span class="unit-stat">🛡️ Obrana: <%= u.defense %></span>
+              <span class="unit-stat">👥 Pop: <%= u.pop %></span>
+              <span class="unit-stat">⏱️ <%= Math.round(getTrainTime(utype,workshopLvl,worldSpeed)/60) %> min/ks</span>
+            </div>
+            <div class="unit-cost">
+              <span class="<%= resources.wood>=u.wood?'':'lack' %>">🪵 <%= u.wood %></span>
+              <span class="<%= resources.clay>=u.clay?'':'lack' %>">🧱 <%= u.clay %></span>
+              <span class="<%= resources.iron>=u.iron?'':'lack' %>">⚙️ <%= u.iron %></span>
+            </div>
+            <% if (!locked) { %>
+            <form method="POST" action="/village/<%= village.id %>/train" style="display:inline">
+              <input type="hidden" name="unit_type" value="<%= utype %>">
+              <div class="unit-train-row">
+                <input type="number" name="amount" value="1" min="1" max="<%= maxT %>" class="train-inp" id="inp_<%= utype %>">
+                <span class="train-max" onclick="document.getElementById('inp_<%= utype %>').value=<%= maxT %>">Max (<%= maxT %>)</span>
+                <button type="submit" class="btn-train" <%= maxT===0?'disabled':'' %>>Vyrobit</button>
+              </div>
+            </form>
+            <% } %>
+          </div>
+          <div class="unit-count">
+            <strong><%= units[utype]||0 %></strong>
+            <small>v armádě</small>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+
+      <!-- SPECIÁLNÍ -->
+      <div id="special" class="tab-content">
+        <% [['paladin','statue',statueLvl,'Socha'],['noble','manor',manorLvl,'Panský dvůr']].forEach(([utype,btype,blvl,bname]) => { %>
+        <% const u = UNITS[utype]; %>
+        <% const locked = blvl < 1; %>
+        <% const maxT = utype==='paladin' ? Math.min(1-(units.paladin||0), maxTrainable(u)) : maxTrainable(u); %>
+        <div class="unit-card" style="<%= locked ? 'opacity:0.5' : '' %>">
+          <div class="unit-card-icon"><%= u.icon %></div>
+          <div class="unit-card-info">
+            <h4><%= u.name %> <% if(locked){%><span style="font-size:0.72rem;color:#8b0000">(Postav <%= bname %>)</span><%}%></h4>
+            <div class="unit-stats">
+              <span class="unit-stat">⚔️ Útok: <%= u.attack %></span>
+              <span class="unit-stat">🛡️ Obrana: <%= u.defense %></span>
+              <span class="unit-stat">👥 Pop: <%= u.pop %></span>
+            </div>
+            <div class="unit-cost">
+              <span class="<%= resources.wood>=u.wood?'':'lack' %>">🪵 <%= u.wood.toLocaleString() %></span>
+              <span class="<%= resources.clay>=u.clay?'':'lack' %>">🧱 <%= u.clay.toLocaleString() %></span>
+              <span class="<%= resources.iron>=u.iron?'':'lack' %>">⚙️ <%= u.iron.toLocaleString() %></span>
+            </div>
+            <% if (!locked && maxT > 0) { %>
+            <form method="POST" action="/village/<%= village.id %>/train" style="display:inline">
+              <input type="hidden" name="unit_type" value="<%= utype %>">
+              <div class="unit-train-row">
+                <input type="number" name="amount" value="1" min="1" max="<%= maxT %>" class="train-inp" id="inp_<%= utype %>">
+                <button type="submit" class="btn-train">Trénovat</button>
+              </div>
+            </form>
+            <% } else if (!locked) { %>
+            <span style="color:#888;font-size:0.78rem">Již máš maximální počet</span>
+            <% } %>
+          </div>
+          <div class="unit-count">
+            <strong><%= units[utype]||0 %></strong>
+            <small>v armádě</small>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <h3>⚔️ Celková armáda</h3>
+      <% let totalUnits = 0; %>
+      <% Object.keys(UNITS).forEach(utype => { %>
+      <% if ((units[utype]||0) > 0) { totalUnits += units[utype]; %>
+      <p><%= UNITS[utype].icon %> <%= UNITS[utype].name %>: <strong><%= units[utype] %></strong></p>
+      <% } %>
+      <% }) %>
+      <% if (totalUnits === 0) { %><p style="color:#888">Žádné jednotky</p><% } %>
+      <p style="border-top:1px solid #c8961e;margin-top:8px;padding-top:8px">Celkem: <strong><%= totalUnits %></strong></p>
+    </div>
+    <div class="sidebar-card">
+      <h3>📊 Suroviny</h3>
+      <p>🪵 <strong><%= Math.floor(resources.wood) %></strong></p>
+      <p>🧱 <strong><%= Math.floor(resources.clay) %></strong></p>
+      <p>⚙️ <strong><%= Math.floor(resources.iron) %></strong></p>
+    </div>
+    <div class="sidebar-card">
+      <h3>🏰 Budovy</h3>
+      <p>Kasárna: úr. <%= buildings.find(b=>b.type==='barracks')?.level||0 %></p>
+      <p>Stáj: úr. <%= buildings.find(b=>b.type==='stable')?.level||0 %></p>
+      <p>Dílna: úr. <%= buildings.find(b=>b.type==='workshop')?.level||0 %></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const production=<%- JSON.stringify(production) %>;
+let wood=<%= resources.wood %>,clay=<%= resources.clay %>,iron=<%= resources.iron %>;
+const cap=<%= cap %>;
+setInterval(()=>{
+  wood=Math.min(wood+production.wood/3600,cap);
+  clay=Math.min(clay+production.clay/3600,cap);
+  iron=Math.min(iron+production.iron/3600,cap);
+  document.getElementById('wood').textContent=Math.floor(wood);
+  document.getElementById('clay').textContent=Math.floor(clay);
+  document.getElementById('iron').textContent=Math.floor(iron);
+},1000);
+function fmt(s){if(s<=0)return'Hotovo';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
+document.querySelectorAll('.timer').forEach(el=>{
+  const f=parseInt(el.dataset.finish);
+  setInterval(()=>{el.textContent=fmt(f-Math.floor(Date.now()/1000));if(f<=Math.floor(Date.now()/1000))location.reload();},1000);
+});
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+window.addEventListener('load', () => {
+  const hash = window.location.hash;
+  if (hash === '#cavalry') showTab('cavalry', document.querySelectorAll('.tab-btn')[1]);
+  else if (hash === '#siege') showTab('siege', document.querySelectorAll('.tab-btn')[2]);
+  else if (hash === '#special') showTab('special', document.querySelectorAll('.tab-btn')[3]);
+});
+</script>
+</body></html>

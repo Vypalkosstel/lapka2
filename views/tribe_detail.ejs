@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="/favicon.png">
+<title>[<%= tribe.tag %>] <%= tribe.name %> – Divoké kmeny</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.tribe-wrap { max-width: 960px; margin: 142px auto 0; padding: 12px 16px; display: flex; gap: 16px; }
+.tribe-main { flex: 1; }
+.t-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
+.t-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 8px 14px; font-family: Georgia,serif; font-size: 0.88rem; border-bottom: 1px solid #c8961e; display:flex; justify-content:space-between; align-items:center; }
+.t-body { padding: 12px 14px; font-family: Georgia,serif; color: #3d1f00; }
+.member-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(139,105,20,0.15); font-family: Georgia,serif; font-size: 0.85rem; }
+.member-row:last-child { border-bottom: none; }
+.btn-sm { padding: 3px 10px; background: linear-gradient(180deg,#8b2020,#5c1010); color: #f5d78e; border: 1px solid #c84040; border-radius: 3px; font-family: Georgia,serif; font-size: 0.72rem; cursor: pointer; }
+.btn-primary { padding: 6px 16px; background: linear-gradient(180deg,#a0622a,#6b3a10); color: #f5d78e; border: 1px solid #c8961e; border-radius: 3px; font-family: Georgia,serif; font-size: 0.82rem; cursor: pointer; }
+.chat-msg { padding: 6px 0; border-bottom: 1px solid rgba(139,105,20,0.15); font-family: Georgia,serif; font-size: 0.82rem; }
+.chat-msg:last-child { border-bottom: none; }
+.chat-user { color: #8B4513; font-weight: bold; }
+.chat-time { color: #aaa; font-size: 0.72rem; }
+.diplo-badge { display:inline-block; padding: 2px 8px; border-radius: 3px; font-size: 0.75rem; font-family: Georgia,serif; font-weight: bold; }
+.diplo-ally { background: rgba(42,106,42,0.2); border: 1px solid #4a8a4a; color: #2a6a2a; }
+.diplo-nap { background: rgba(200,150,30,0.2); border: 1px solid #c8961e; color: #8B4513; }
+.diplo-war { background: rgba(139,0,0,0.15); border: 1px solid #c84040; color: #8b0000; }
+.tab-nav { display: flex; border-bottom: 2px solid #8B6914; }
+.tab-btn { padding: 7px 16px; font-family: Georgia,serif; font-size: 0.82rem; color: #5a3a1a; cursor: pointer; border: none; background: transparent; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+.tab-btn.active { color: #3d1f00; border-bottom-color: #c8961e; font-weight: bold; background: rgba(200,150,30,0.1); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+input[type=text], textarea, select { width: 100%; padding: 7px; background: #fffbf0; border: 1px solid #8B6914; border-radius: 3px; font-family: Georgia,serif; font-size: 0.85rem; color: #3d1f00; margin-bottom: 8px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<%- include('header') %>
+<div class="tribe-wrap">
+  <div class="tribe-main">
+
+    <div style="margin-bottom:10px;font-family:Georgia,serif;color:#f5d78e">
+      <a href="/world/<%= world.id %>/tribes" style="color:#c8961e;text-decoration:none;font-size:0.82rem">← Zpět na kmeny</a>
+    </div>
+
+    <div class="t-section">
+      <div class="t-header">
+        <span>⚔️ [<%= tribe.tag %>] <%= tribe.name %></span>
+        <span style="font-size:0.78rem">👑 Vůdce: <%= tribe.leader_name %></span>
+      </div>
+      <div class="t-body">
+        <p style="white-space:pre-wrap;margin:0"><%= tribe.description || '(Bez popisu)' %></p>
+        <% if (isLeader) { %>
+        <details style="margin-top:10px">
+          <summary style="cursor:pointer;color:#8B4513;font-size:0.82rem">✏️ Upravit popis</summary>
+          <form method="POST" action="/world/<%= world.id %>/tribes/<%= tribe.id %>/edit" style="margin-top:8px">
+            <textarea name="description" rows="3" maxlength="500"><%= tribe.description||'' %></textarea>
+            <button type="submit" class="btn-primary">💾 Uložit</button>
+          </form>
+        </details>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="t-section">
+      <div class="t-header" style="padding:0">
+        <div class="tab-nav" style="border:none;width:100%">
+          <button class="tab-btn active" onclick="showTab('members',this)">👥 Členové (<%= members.length %>)</button>
+          <button class="tab-btn" onclick="showTab('chat',this)">💬 Chat</button>
+          <button class="tab-btn" onclick="showTab('diplomacy',this)">🤝 Diplomacie</button>
+          <% if (myMembership) { %>
+          <button class="tab-btn" onclick="showTab('invite',this)">➕ Pozvat</button>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- ČLENOVÉ -->
+      <div id="members" class="tab-content active" style="padding:12px 14px">
+        <% members.forEach(m => { %>
+        <div class="member-row">
+          <span style="font-size:0.85rem"><%= m.role==='leader'?'👑':'⚔️' %></span>
+          <span style="flex:1"><a href="/profile/<%= m.user_id %>" style="color:#3d1f00;text-decoration:none;font-weight:bold"><%= m.username %></a></span>
+          <span style="color:#8B4513;font-size:0.78rem">🏆 <%= m.points %> bodů</span>
+          <span style="color:#888;font-size:0.72rem"><%= m.role==='leader'?'Vůdce':'Člen' %></span>
+          <% if (isLeader && m.user_id !== tribe.leader_id) { %>
+          <form method="POST" action="/world/<%= world.id %>/tribes/<%= tribe.id %>/kick" style="display:inline">
+            <input type="hidden" name="user_id" value="<%= m.user_id %>">
+            <button type="submit" class="btn-sm" onclick="return confirm('Vyhodit <%= m.username %>?')">✕ Vyhodit</button>
+          </form>
+          <% } %>
+        </div>
+        <% }) %>
+        <% if (myMembership) { %>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(139,105,20,0.2)">
+          <form method="POST" action="/world/<%= world.id %>/tribes/<%= tribe.id %>/leave" onsubmit="return confirm('Opravdu chceš opustit kmen?')">
+            <button type="submit" style="padding:5px 14px;background:linear-gradient(180deg,#666,#444);color:#f5d78e;border:1px solid #888;border-radius:3px;font-family:Georgia,serif;font-size:0.78rem;cursor:pointer">🚪 Opustit kmen</button>
+          </form>
+        </div>
+        <% } %>
+      </div>
+
+      <!-- CHAT -->
+      <div id="chat" class="tab-content" style="padding:12px 14px">
+        <% if (myMembership) { %>
+        <form method="POST" action="/world/<%= world.id %>/tribes/<%= tribe.id %>/chat" style="margin-bottom:12px;display:flex;gap:8px">
+          <input type="text" name="message" placeholder="Napiš zprávu kmeni..." maxlength="500" style="margin:0;flex:1">
+          <button type="submit" class="btn-primary" style="white-space:nowrap">📨 Odeslat</button>
+        </form>
+        <% } %>
+        <% if (chat.length === 0) { %>
+        <p style="color:#888;text-align:center">Zatím žádné zprávy</p>
+        <% } %>
+        <% chat.forEach(m => { %>
+        <div class="chat-msg">
+          <span class="chat-user"><%= m.username %></span>
+          <span class="chat-time"> <%= new Date(m.created_at*1000).toLocaleString('cs-CZ',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) %></span>
+          <div style="margin-top:2px"><%= m.message %></div>
+        </div>
+        <% }) %>
+      </div>
+
+      <!-- DIPLOMACIE -->
+      <div id="diplomacy" class="tab-content" style="padding:12px 14px">
+        <% if (diplomacy.length === 0) { %>
+        <p style="color:#888;text-align:center">Žádné diplomatické vztahy</p>
+        <% } %>
+        <% diplomacy.forEach(d => { %>
+        <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(139,105,20,0.15);font-family:Georgia,serif;font-size:0.85rem">
+          <span class="diplo-badge <%= d.type==='ally'?'diplo-ally':d.type==='nap'?'diplo-nap':'diplo-war' %>"><%= d.type==='ally'?'🤝 Spojenec':d.type==='nap'?'☮️ NAP':'⚔️ Válka' %></span>
+          <span style="flex:1">[<%= d.target_tag %>] <%= d.target_name %></span>
+        </div>
+        <% }) %>
+        <% if (isLeader && otherTribes.length > 0) { %>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(139,105,20,0.2)">
+          <form method="POST" action="/world/<%= world.id %>/tribes/<%= tribe.id %>/diplomacy" style="display:flex;gap:8px">
+            <select name="target_tribe_id" style="margin:0;flex:1">
+              <% otherTribes.forEach(t => { %>
+              <option value="<%= t.id %>">[<%= t.tag %>] <%= t.name %></option>
+              <% }) %>
+            </select>
+            <select name="type" style="margin:0;width:140px">
+              <option value="ally">🤝 Spojenec</option>
+              <option value="nap">☮️ NAP</option>
+              <option value="war">⚔️ Válka</option>
+              <option value="none">❌ Zrušit</option>
+            </select>
+            <button type="submit" class="btn-primary" style="white-space:nowrap">Nastavit</button>
+          </form>
+        </div>
+        <% } %>
+      </div>
+
+      <!-- POZVAT -->
+      <% if (myMembership) { %>
+      <div id="invite" class="tab-content" style="padding:12px 14px">
+        <% if (queryError === 'user_not_found') { %>
+        <div style="color:#8b0000;margin-bottom:8px;font-size:0.82rem">❌ Hráč nenalezen</div>
+        <% } else if (queryError === 'already_member') { %>
+        <div style="color:#8b0000;margin-bottom:8px;font-size:0.82rem">❌ Hráč již je členem kmene</div>
+        <% } %>
+        <form method="POST" action="/world/<%= world.id %>/tribes/<%= tribe.id %>/invite" style="display:flex;gap:8px">
+          <input type="text" name="username" placeholder="Uživatelské jméno hráče..." style="margin:0;flex:1">
+          <button type="submit" class="btn-primary" style="white-space:nowrap">➕ Pozvat</button>
+        </form>
+      </div>
+      <% } %>
+
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <h3>⚔️ [<%= tribe.tag %>]</h3>
+      <p><%= tribe.name %></p>
+      <p>Členů: <strong><%= members.length %></strong></p>
+      <p>Vůdce: <strong><%= tribe.leader_name %></strong></p>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png">
+<title>Budova – Divoké kmeny</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.bldg-wrap { max-width: 860px; margin: 52px auto 0; padding: 12px 16px; display: flex; gap: 16px; align-items: flex-start; }
+.bldg-main { flex: 1; }
+.bldg-header { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 2px solid #8B6914; border-radius: 4px; padding: 16px; margin-bottom: 12px; display: flex; gap: 16px; align-items: flex-start; }
+.bldg-header-icon { font-size: 4rem; min-width: 80px; text-align: center; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3)); }
+.bldg-header-info h2 { color: #3d1f00; font-size: 1.1rem; margin-bottom: 4px; }
+.bldg-header-info .bldg-lvl-badge { display: inline-block; background: #8B4513; color: #f5d78e; padding: 2px 10px; border-radius: 12px; font-size: 0.8rem; margin-bottom: 8px; }
+.bldg-header-info p { color: #5a3a1a; font-size: 0.85rem; line-height: 1.5; }
+.bldg-table { width: 100%; background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; border-collapse: collapse; overflow: hidden; }
+.bldg-table th { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 8px 12px; text-align: left; font-size: 0.82rem; font-family: Georgia,serif; }
+.bldg-table td { padding: 7px 12px; font-size: 0.82rem; color: #3d1f00; border-bottom: 1px solid rgba(139,105,20,0.2); font-family: Georgia,serif; }
+.bldg-table tr:last-child td { border-bottom: none; }
+.bldg-table tr.current-row td { background: rgba(200,150,30,0.15); font-weight: bold; }
+.bldg-table tr:hover td { background: rgba(200,150,30,0.08); }
+.prod-value { color: #2a6a2a; font-weight: bold; }
+.prod-next { color: #888; }
+.upgrade-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; padding: 14px; margin-top: 12px; }
+.upgrade-section h3 { color: #3d1f00; font-size: 0.9rem; margin-bottom: 10px; border-bottom: 1px solid #c8961e; padding-bottom: 6px; }
+.upgrade-costs { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.upgrade-cost-box { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; border-radius: 4px; padding: 6px 12px; font-size: 0.82rem; color: #3d1f00; }
+.upgrade-cost-box.lack { background: rgba(139,0,0,0.1); border-color: #c84040; color: #8b0000; }
+.upgrade-btn { background: linear-gradient(180deg,#a0622a,#6b3a10); color: #f5d78e; border: 1px solid #c8961e; border-radius: 3px; padding: 7px 20px; font-size: 0.85rem; font-family: Georgia,serif; cursor: pointer; }
+.upgrade-btn:hover { background: linear-gradient(180deg,#c07a35,#8b4a15); }
+.upgrade-btn:disabled { background: #aaa; color: #ddd; border-color: #999; cursor: not-allowed; }
+.section-title { color: #f5d78e; font-size: 0.85rem; text-shadow: 1px 1px 2px #000; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="game-header">
+  <a href="/village/<%= village.id %>" class="header-logo">⚔️ Divoké kmeny</a>
+  <a href="/village/<%= village.id %>" class="header-nav-btn">🏘️ Vesnice</a>
+  <a href="/village/<%= village.id %>/townhall" class="header-nav-btn">🏛️ Hlavní budova</a>
+  <a href="/village/<%= village.id %>/barracks" class="header-nav-btn">⚔️ Kasárna</a>
+  <div class="header-resources">
+    <div class="res-box">🪵 <span id="wood"><%= Math.floor(resources.wood) %></span>/<%= cap %></div>
+    <div class="res-box">🧱 <span id="clay"><%= Math.floor(resources.clay) %></span>/<%= cap %></div>
+    <div class="res-box">⚙️ <span id="iron"><%= Math.floor(resources.iron) %></span>/<%= cap %></div>
+  </div>
+  <div class="header-right">
+    <% const activeBuilding = buildings.find(b => b.upgrade_finish > now); %>
+    <% if (activeBuilding) { %>
+    <div class="build-queue">🏗️ <span id="countdown" data-finish="<%= activeBuilding.upgrade_finish %>"></span></div>
+    <% } %>
+    <span style="color:#f5d78e;font-size:0.8rem"><%= village.name %> | <%= username %></span>
+    <a href="/logout" class="logout-btn">Odhlásit se</a>
+  </div>
+</div>
+
+<%
+const bInfo = {
+  townhall:  { name: 'Hlavní budova', icon: '🏛️', desc: 'Centrum vesnice. Čím vyšší stupeň, tím rychleji se staví ostatní budovy.' },
+  wood_camp: { name: 'Dřevorubec', icon: '🪵', desc: 'Tví dřevorubci kácejí v hustém lese masivní stromy. Dřevo je potřeba při výstavbě vesnice i výrobě zbraní. Čím vyšší stupeň, tím rychlejší je těžba.' },
+  clay_pit:  { name: 'Lom na těžbu hlíny', icon: '🧱', desc: 'Hlína se těží v lomu a používá při stavbě budov. Vyšší stupeň zvyšuje produkci hlíny.' },
+  iron_mine: { name: 'Železný důl', icon: '⚙️', desc: 'Železo se těží hluboko v zemi. Je nezbytné pro výrobu zbraní a zbroje. Vyšší stupeň zvyšuje produkci.' },
+  farm:      { name: 'Selský dvůr', icon: '🌾', desc: 'Selský dvůr živí obyvatele vesnice. Čím vyšší stupeň, tím více obyvatel může vesnice mít.' },
+  warehouse: { name: 'Skladiště', icon: '🏚️', desc: 'Ve skladišti se uchovávají suroviny. Vyšší stupeň zvyšuje maximální kapacitu zásob.' },
+  market:    { name: 'Tržiště', icon: '🏪', desc: 'Na tržišti můžeš obchodovat s ostatními hráči a vyměňovat suroviny.' },
+  barracks:  { name: 'Kasárna', icon: '⚔️', desc: 'V kasárnách se trénují pěší vojáci. Vyšší stupeň zkracuje dobu tréninku.' },
+  smithy:    { name: 'Kovárna', icon: '🔨', desc: 'V kovárně se vyrábějí a vylepšují zbraně a zbroje pro tvoje vojáky.' },
+  stable:    { name: 'Stáj', icon: '🐴', desc: 'Ve stáji se trénují jízdní jednotky. Vyšší stupeň zkracuje dobu tréninku.' },
+  workshop:  { name: 'Dílna', icon: '🔧', desc: 'V dílně se vyrábějí obléhací stroje jako berany a katapulty.' },
+  manor:     { name: 'Panský dvůr', icon: '🏯', desc: 'Na panském dvoře se nabírají šlechtici, kteří slouží k dobývání cizích vesnic.' },
+  wall:      { name: 'Hradby', icon: '🏰', desc: 'Hradby chrání vesnici před útoky nepřátel. Vyšší stupeň zvyšuje obranu.' }
+};
+const info = bInfo[building.type] || { name: building.type, icon: '🏗️', desc: '' };
+
+// Produkční budovy
+const isProducer = ['wood_camp','clay_pit','iron_mine'].includes(building.type);
+const isStorage = building.type === 'warehouse';
+const isFarm = building.type === 'farm';
+%>
+
+<div class="bldg-wrap">
+  <div class="bldg-main">
+    <div style="margin-bottom:10px">
+      <a href="/village/<%= village.id %>/townhall" style="color:#f5d78e;text-decoration:none;font-size:0.82rem">← Zpět do hlavní budovy</a>
+    </div>
+
+    <div class="bldg-header">
+      <div class="bldg-header-icon"><%= info.icon %></div>
+      <div class="bldg-header-info">
+        <h2><%= info.name %> (Stupeň <%= building.level %>)</h2>
+        <span class="bldg-lvl-badge">Úroveň <%= building.level %></span>
+        <p><%= info.desc %></p>
+      </div>
+    </div>
+
+    <% if (isProducer) { %>
+    <p class="section-title">📊 Produkce</p>
+    <table class="bldg-table">
+      <tr>
+        <th>Stupeň</th>
+        <th>Produkce za hodinu</th>
+        <th>Čas stavby</th>
+        <th>Cena (🪵/🧱/⚙️)</th>
+      </tr>
+      <% for(let i = Math.max(0, building.level - 1); i <= building.level + 5; i++) { %>
+      <tr class="<%= i === building.level ? 'current-row' : '' %>">
+        <td><%= i === building.level ? '▶ ' : '' %><%= i %></td>
+        <td class="<%= i === building.level ? 'prod-value' : 'prod-next' %>"><%= getProduction(i) %> / hod</td>
+        <td><% if(i===0){ %>–<% } else { const bt=getBuildTime(i),bh=Math.floor(bt/3600),bm=Math.floor((bt%3600)/60),bs=bt%60; %><%= bh>0?bh+'h ':'' %><%= bm>0?bm+'m ':'' %><%= bs>0?bs+'s':'' %><% } %></td>
+        <td><% if(i===0){ %>–<% } else {
+    const bc2={'townhall':{w:90,c:80,i:70,f:1.26},'wood_camp':{w:50,c:60,i:40,f:1.25},'clay_pit':{w:65,c:50,i:40,f:1.27},'iron_mine':{w:75,c:65,i:70,f:1.27},'farm':{w:45,c:40,i:30,f:1.20},'warehouse':{w:60,c:50,i:40,f:1.26},'market':{w:100,c:100,i:100,f:1.26},'barracks':{w:200,c:170,i:90,f:1.26},'smithy':{w:220,c:180,i:240,f:1.26},'stable':{w:270,c:240,i:260,f:1.26},'workshop':{w:300,c:240,i:260,f:1.26},'statue':{w:220,c:220,i:220,f:1.26},'manor':{w:580,c:460,i:420,f:1.26},'wall':{w:50,c:100,i:20,f:1.26}};
+    const bcc=bc2[building.type]||{w:50,c:50,i:30,f:1.26};
+    %><%= Math.round(bcc.w*Math.pow(bcc.f,i-1)) %> / <%= Math.round(bcc.c*Math.pow(bcc.f,i-1)) %> / <%= Math.round(bcc.i*Math.pow(bcc.f,i-1)) %><% } %></td>
+      </tr>
+      <% } %>
+    </table>
+    <% } else if (isStorage) { %>
+    <p class="section-title">📦 Kapacita skladiště</p>
+    <table class="bldg-table">
+      <tr><th>Stupeň</th><th>Kapacita</th><th>Čas stavby</th><th>Cena (🪵/🧱/⚙️)</th></tr>
+      <% for(let i = Math.max(0, building.level - 1); i <= building.level + 5; i++) { %>
+      <tr class="<%= i === building.level ? 'current-row' : '' %>">
+        <td><%= i === building.level ? '▶ ' : '' %><%= i %></td>
+        <td class="<%= i === building.level ? 'prod-value' : 'prod-next' %>"><%= getCapacity(i).toLocaleString() %></td>
+        <td><% if(i===0){ %>–<% } else { const bt=getBuildTime(i),bh=Math.floor(bt/3600),bm=Math.floor((bt%3600)/60),bs=bt%60; %><%= bh>0?bh+'h ':'' %><%= bm>0?bm+'m ':'' %><%= bs>0?bs+'s':'' %><% } %></td>
+        <td><% if(i===0){ %>–<% } else {
+    const bc2={'townhall':{w:90,c:80,i:70,f:1.26},'wood_camp':{w:50,c:60,i:40,f:1.25},'clay_pit':{w:65,c:50,i:40,f:1.27},'iron_mine':{w:75,c:65,i:70,f:1.27},'farm':{w:45,c:40,i:30,f:1.20},'warehouse':{w:60,c:50,i:40,f:1.26},'market':{w:100,c:100,i:100,f:1.26},'barracks':{w:200,c:170,i:90,f:1.26},'smithy':{w:220,c:180,i:240,f:1.26},'stable':{w:270,c:240,i:260,f:1.26},'workshop':{w:300,c:240,i:260,f:1.26},'statue':{w:220,c:220,i:220,f:1.26},'manor':{w:580,c:460,i:420,f:1.26},'wall':{w:50,c:100,i:20,f:1.26}};
+    const bcc=bc2[building.type]||{w:50,c:50,i:30,f:1.26};
+    %><%= Math.round(bcc.w*Math.pow(bcc.f,i-1)) %> / <%= Math.round(bcc.c*Math.pow(bcc.f,i-1)) %> / <%= Math.round(bcc.i*Math.pow(bcc.f,i-1)) %><% } %></td>
+      </tr>
+      <% } %>
+    </table>
+    <% } else if (isFarm) { %>
+    <p class="section-title">👨‍🌾 Kapacita obyvatel</p>
+    <table class="bldg-table">
+      <tr><th>Stupeň</th><th>Max. obyvatel</th><th>Čas stavby</th><th>Cena (🪵/🧱/⚙️)</th></tr>
+      <% for(let i = Math.max(0, building.level - 1); i <= building.level + 5; i++) { %>
+      <tr class="<%= i === building.level ? 'current-row' : '' %>">
+        <td><%= i === building.level ? '▶ ' : '' %><%= i %></td>
+        <td class="<%= i === building.level ? 'prod-value' : 'prod-next' %>"><%= Math.round(240 * Math.pow(1.17, i)) %></td>
+        <td><% if(i===0){ %>–<% } else { const bt=getBuildTime(i),bh=Math.floor(bt/3600),bm=Math.floor((bt%3600)/60),bs=bt%60; %><%= bh>0?bh+'h ':'' %><%= bm>0?bm+'m ':'' %><%= bs>0?bs+'s':'' %><% } %></td>
+        <td><% if(i===0){ %>–<% } else {
+    const bc2={'townhall':{w:90,c:80,i:70,f:1.26},'wood_camp':{w:50,c:60,i:40,f:1.25},'clay_pit':{w:65,c:50,i:40,f:1.27},'iron_mine':{w:75,c:65,i:70,f:1.27},'farm':{w:45,c:40,i:30,f:1.20},'warehouse':{w:60,c:50,i:40,f:1.26},'market':{w:100,c:100,i:100,f:1.26},'barracks':{w:200,c:170,i:90,f:1.26},'smithy':{w:220,c:180,i:240,f:1.26},'stable':{w:270,c:240,i:260,f:1.26},'workshop':{w:300,c:240,i:260,f:1.26},'statue':{w:220,c:220,i:220,f:1.26},'manor':{w:580,c:460,i:420,f:1.26},'wall':{w:50,c:100,i:20,f:1.26}};
+    const bcc=bc2[building.type]||{w:50,c:50,i:30,f:1.26};
+    %><%= Math.round(bcc.w*Math.pow(bcc.f,i-1)) %> / <%= Math.round(bcc.c*Math.pow(bcc.f,i-1)) %> / <%= Math.round(bcc.i*Math.pow(bcc.f,i-1)) %><% } %></td>
+      </tr>
+      <% } %>
+    </table>
+    <% } else if (building.type === 'hiding_place') { %>
+    <p class="section-title">🛡️ Chráněné suroviny před rabováním</p>
+    <div style="background:rgba(139,69,19,0.08);border:1px solid #c8961e;border-radius:4px;padding:10px 14px;margin-bottom:10px;font-size:0.82rem;color:#5a3a1a;font-family:Georgia,serif">
+      Skrýš chrání část surovin před nepřátelským rabováním. Útočník nemůže ukrást suroviny uložené v skrýši, i když vyhraje bitvu.
+      Aktuálně chráněno: <strong style="color:#2a6a2a"><%= [0,100,200,400,700,1000,1400,1900,2500,3200,4000][Math.min(building.level,10)] %> od každé suroviny</strong>.
+    </div>
+    <table class="bldg-table">
+      <tr><th>Stupeň</th><th>Chráněno (každá surovina)</th><th>Čas stavby</th><th>Cena (🪵/🧱/⚙️)</th></tr>
+      <% const hidingCaps = [0,100,200,400,700,1000,1400,1900,2500,3200,4000]; %>
+      <% for(let i = Math.max(0, building.level - 1); i <= Math.min(building.level + 5, 10); i++) { %>
+      <tr class="<%= i === building.level ? 'current-row' : '' %>">
+        <td><%= i === building.level ? '▶ ' : '' %><%= i %></td>
+        <td class="<%= i === building.level ? 'prod-value' : 'prod-next' %>"><%= hidingCaps[i] %> surovin</td>
+        <td><% if(i===0){ %>–<% } else { const bt=getBuildTime(i),bh=Math.floor(bt/3600),bm=Math.floor((bt%3600)/60),bs=bt%60; %><%= bh>0?bh+'h ':'' %><%= bm>0?bm+'m ':'' %><%= bs>0?bs+'s':'' %><% } %></td>
+        <td><% if(i===0){ %>–<% } else { %><%= Math.round(50*Math.pow(1.26,i-1)) %> / <%= Math.round(50*Math.pow(1.26,i-1)) %> / <%= Math.round(30*Math.pow(1.26,i-1)) %><% } %></td>
+      </tr>
+      <% } %>
+    </table>
+    <% } else { %>
+    <p class="section-title">🏗️ Přehled stavby</p>
+    <table class="bldg-table">
+      <tr><th>Stupeň</th><th>Čas stavby</th><th>Cena (🪵/🧱/⚙️)</th></tr>
+      <% for(let i = Math.max(0, building.level - 1); i <= building.level + 5; i++) { %>
+      <tr class="<%= i === building.level ? 'current-row' : '' %>">
+        <td><%= i === building.level ? '▶ ' : '' %><%= i %></td>
+        <td><% if(i===0){ %>–<% } else { const bt=getBuildTime(i),bh=Math.floor(bt/3600),bm=Math.floor((bt%3600)/60),bs=bt%60; %><%= bh>0?bh+'h ':'' %><%= bm>0?bm+'m ':'' %><%= bs>0?bs+'s':'' %><% } %></td>
+        <td><% if(i===0){ %>–<% } else {
+    const bc2={'townhall':{w:90,c:80,i:70,f:1.26},'wood_camp':{w:50,c:60,i:40,f:1.25},'clay_pit':{w:65,c:50,i:40,f:1.27},'iron_mine':{w:75,c:65,i:70,f:1.27},'farm':{w:45,c:40,i:30,f:1.20},'warehouse':{w:60,c:50,i:40,f:1.26},'market':{w:100,c:100,i:100,f:1.26},'barracks':{w:200,c:170,i:90,f:1.26},'smithy':{w:220,c:180,i:240,f:1.26},'stable':{w:270,c:240,i:260,f:1.26},'workshop':{w:300,c:240,i:260,f:1.26},'statue':{w:220,c:220,i:220,f:1.26},'manor':{w:580,c:460,i:420,f:1.26},'wall':{w:50,c:100,i:20,f:1.26}};
+    const bcc=bc2[building.type]||{w:50,c:50,i:30,f:1.26};
+    %><%= Math.round(bcc.w*Math.pow(bcc.f,i-1)) %> / <%= Math.round(bcc.c*Math.pow(bcc.f,i-1)) %> / <%= Math.round(bcc.i*Math.pow(bcc.f,i-1)) %><% } %></td>
+      </tr>
+      <% } %>
+    </table>
+    <% } %>
+
+    <% const nl = building.level + 1; %>
+    <% const bc3={'townhall':{w:90,c:80,i:70,f:1.26},'wood_camp':{w:50,c:60,i:40,f:1.25},'clay_pit':{w:65,c:50,i:40,f:1.27},'iron_mine':{w:75,c:65,i:70,f:1.27},'farm':{w:45,c:40,i:30,f:1.20},'warehouse':{w:60,c:50,i:40,f:1.26},'market':{w:100,c:100,i:100,f:1.26},'barracks':{w:200,c:170,i:90,f:1.26},'smithy':{w:220,c:180,i:240,f:1.26},'stable':{w:270,c:240,i:260,f:1.26},'workshop':{w:300,c:240,i:260,f:1.26},'statue':{w:220,c:220,i:220,f:1.26},'manor':{w:580,c:460,i:420,f:1.26},'wall':{w:50,c:100,i:20,f:1.26}}; %>
+    <% const bcu=bc3[building.type]||{w:50,c:50,i:30,f:1.26}; %>
+    <% const cw=Math.round(bcu.w*Math.pow(bcu.f,nl-1)), cc=Math.round(bcu.c*Math.pow(bcu.f,nl-1)), ci=Math.round(bcu.i*Math.pow(bcu.f,nl-1)); %>
+    <% const canAfford = resources.wood>=cw && resources.clay>=cc && resources.iron>=ci; %>
+    <% const isActive = building.upgrade_finish > now; %>
+
+    <div class="upgrade-section">
+      <h3>⬆️ Upgrade na stupeň <%= nl %></h3>
+      <% if (isActive) { %>
+      <div class="th-notice" style="background:rgba(200,150,30,0.15);border:1px solid #c8961e;border-radius:4px;padding:8px;color:#5C2E00;font-size:0.85rem">
+        ⏳ Stavba probíhá... dokončení za <strong><span class="timer" data-finish="<%= building.upgrade_finish %>"></span></strong>
+      </div>
+      <% } else { %>
+      <div class="upgrade-costs">
+        <div class="upgrade-cost-box <%= resources.wood>=cw?'':'lack' %>">🪵 Dřevo: <strong><%= cw %></strong></div>
+        <div class="upgrade-cost-box <%= resources.clay>=cc?'':'lack' %>">🧱 Hlína: <strong><%= cc %></strong></div>
+        <div class="upgrade-cost-box <%= resources.iron>=ci?'':'lack' %>">⚙️ Železo: <strong><%= ci %></strong></div>
+        <div class="upgrade-cost-box">⏱ Čas: <strong><% const ubt=getBuildTime(nl-1),ubh=Math.floor(ubt/3600),ubm=Math.floor((ubt%3600)/60),ubs=ubt%60; %><%= ubh>0?ubh+'h ':'' %><%= ubm>0?ubm+'m ':'' %><%= ubs>0?ubs+'s':'' %></strong></div>
+      </div>
+      <form method="POST" action="/village/<%= village.id %>/upgrade">
+        <input type="hidden" name="building_type" value="<%= building.type %>">
+        <button class="upgrade-btn" type="submit" <%= (canAfford && !isBuilding) ? '' : 'disabled' %>>
+          <%= !canAfford ? '❌ Nedostatek surovin' : isBuilding ? '⏳ Fronta obsazena' : '⬆️ Upgradovat na stupeň ' + nl %>
+        </button>
+      </form>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <h3>📊 Produkce/hod</h3>
+      <p>🪵 Dřevo: <strong><%= production.wood %></strong></p>
+      <p>🧱 Hlína: <strong><%= production.clay %></strong></p>
+      <p>⚙️ Železo: <strong><%= production.iron %></strong></p>
+    </div>
+    <div class="sidebar-card">
+      <h3>🗺️ Informace</h3>
+      <p>Vesnice: <strong><%= village.name %></strong></p>
+      <p>Svět: <strong><%= village.world_name %></strong></p>
+      <p>Pozice: <strong>[<%= village.x %>, <%= village.y %>]</strong></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const production=<%- JSON.stringify(production) %>;
+let wood=<%= resources.wood %>,clay=<%= resources.clay %>,iron=<%= resources.iron %>;
+const cap=<%= cap %>;
+setInterval(()=>{
+  wood=Math.min(wood+production.wood/3600,cap);
+  clay=Math.min(clay+production.clay/3600,cap);
+  iron=Math.min(iron+production.iron/3600,cap);
+  document.getElementById('wood').textContent=Math.floor(wood);
+  document.getElementById('clay').textContent=Math.floor(clay);
+  document.getElementById('iron').textContent=Math.floor(iron);
+},1000);
+function fmt(s){if(s<=0)return'Hotovo';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
+document.querySelectorAll('.timer').forEach(el=>{const f=parseInt(el.dataset.finish);setInterval(()=>{el.textContent=fmt(f-Math.floor(Date.now()/1000));if(f<=Math.floor(Date.now()/1000))location.reload();},1000);});
+const cd=document.getElementById('countdown');
+if(cd){const f=parseInt(cd.dataset.finish);setInterval(()=>{cd.textContent=fmt(f-Math.floor(Date.now()/1000));},1000);}
+</script>
+</body></html>

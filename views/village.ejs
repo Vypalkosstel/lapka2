@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/jpeg" href="/favicon.png">
+<title><%= village.name %> – Divoké kmeny</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+.main-area { display: flex; justify-content: center; align-items: flex-start; gap: 16px; padding: 12px 16px; }
+.village-wrap { display: flex; flex-direction: column; align-items: center; }
+.village-scene {
+  position: relative;
+  width: 1020px; height: 760px;
+  border: 3px solid #8B6914;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+  background: #4a7a2a;
+}
+.scene-name {
+  position: absolute; top: 8px; left: 12px; color: #fff; font-size: 0.85rem;
+  font-family: Georgia; text-shadow: 1px 1px 3px #000; font-weight: bold;
+  background: rgba(0,0,0,0.4); padding: 2px 8px; border-radius: 4px; z-index: 20;
+}
+.bldg {
+  position: absolute; text-align: center; cursor: pointer;
+  transition: transform 0.15s, filter 0.15s; transform: translate(-50%, -50%);
+  z-index: 10;
+}
+.bldg:hover { transform: translate(-50%, -50%) scale(1.12); filter: brightness(1.15); }
+.bldg svg { display: block; margin: 0 auto; filter: drop-shadow(2px 4px 5px rgba(0,0,0,0.5)); }
+.bldg-label { font-size: 0.82rem; color: #fff; text-shadow: 1px 1px 3px #000, -1px -1px 3px #000, 0 0 6px #000; font-family: Georgia; font-weight: bold; display: block; margin-top: 3px; white-space: nowrap; }
+.bldg-lvl { font-size: 0.78rem; color: #f5d78e; text-shadow: 1px 1px 3px #000, 0 0 5px #000; display: block; font-weight: bold; }
+.bldg.building .bldg-label::after { content: ' 🔨'; }
+</style>
+</head>
+<body>
+<%- include('header') %>
+<div class="main-area" style="margin-top:140px">
+  <div class="village-wrap">
+    <div class="village-scene">
+      <div class="scene-name"><%= village.name %> (<%= village.x %>|<%= village.y %>)</div>
+
+      <%
+      const wallBuilding = buildings.find(b => b.type === 'wall');
+      const wallLevel = wallBuilding ? wallBuilding.level : 0;
+      const hasWall = wallLevel > 0;
+      const cx = 510, cy = 390, rx = 270, ry = 210;
+      %>
+
+      <svg width="1020" height="760" viewBox="0 0 1020 760" style="position:absolute;top:0;left:0;z-index:1">
+        <defs>
+          <radialGradient id="groundGrad" cx="50%" cy="55%" r="55%">
+            <stop offset="0%" stop-color="#7ab84a"/>
+            <stop offset="100%" stop-color="#3a6a1a"/>
+          </radialGradient>
+          <radialGradient id="innerGrad" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#d4aa6a"/>
+            <stop offset="60%" stop-color="#b89050"/>
+            <stop offset="100%" stop-color="#8B6914"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Louka -->
+        <rect width="1020" height="760" fill="url(#groundGrad)"/>
+
+        <!-- Detaily louky -->
+        <ellipse cx="120" cy="140" rx="75" ry="34" fill="#5a9a2a" opacity="0.3"/>
+        <ellipse cx="890" cy="160" rx="80" ry="36" fill="#5a9a2a" opacity="0.28"/>
+        <ellipse cx="100" cy="620" rx="65" ry="30" fill="#4a8a1a" opacity="0.28"/>
+        <ellipse cx="910" cy="630" rx="72" ry="32" fill="#4a8a1a" opacity="0.26"/>
+
+        <!-- Stromy LH -->
+        <circle cx="70" cy="230" r="40" fill="#2d7a1a"/><circle cx="54" cy="213" r="28" fill="#3a8a2a"/><circle cx="88" cy="218" r="32" fill="#359a22"/><rect x="64" y="265" width="12" height="24" fill="#6B3A0F"/>
+        <circle cx="110" cy="170" r="30" fill="#2d7a1a"/><circle cx="97" cy="158" r="22" fill="#3a8a2a"/><rect x="105" y="196" width="10" height="18" fill="#6B3A0F"/>
+        <!-- Stromy LP -->
+        <circle cx="65" cy="520" r="36" fill="#2d7a1a"/><circle cx="50" cy="506" r="26" fill="#3a8a2a"/><rect x="59" y="551" width="12" height="22" fill="#6B3A0F"/>
+        <circle cx="110" cy="580" r="28" fill="#2d7a1a"/><circle cx="98" cy="568" r="20" fill="#3a8a2a"/><rect x="105" y="604" width="10" height="18" fill="#6B3A0F"/>
+        <!-- Stromy PH -->
+        <circle cx="950" cy="220" r="38" fill="#2d7a1a"/><circle cx="968" cy="206" r="27" fill="#3a8a2a"/><circle cx="936" cy="208" r="30" fill="#359a22"/><rect x="944" y="253" width="12" height="24" fill="#6B3A0F"/>
+        <circle cx="908" cy="165" r="28" fill="#2d7a1a"/><circle cx="922" cy="153" r="20" fill="#3a8a2a"/><rect x="903" y="189" width="10" height="18" fill="#6B3A0F"/>
+        <!-- Stromy PP -->
+        <circle cx="955" cy="530" r="34" fill="#2d7a1a"/><circle cx="970" cy="516" r="24" fill="#3a8a2a"/><rect x="949" y="559" width="12" height="22" fill="#6B3A0F"/>
+        <circle cx="910" cy="590" r="26" fill="#2d7a1a"/><circle cx="898" cy="578" r="19" fill="#3a8a2a"/><rect x="905" y="612" width="10" height="18" fill="#6B3A0F"/>
+        <!-- Stromy nahoře -->
+        <circle cx="320" cy="55" rx="28" r="28" fill="#2d7a1a"/><circle cx="306" cy="43" r="20" fill="#3a8a2a"/><rect x="315" y="79" width="10" height="18" fill="#6B3A0F"/>
+        <circle cx="720" cy="50" r="30" fill="#2d7a1a"/><circle cx="736" cy="38" r="22" fill="#3a8a2a"/><rect x="715" y="76" width="10" height="18" fill="#6B3A0F"/>
+
+        <!-- Centrální nádvoří u sochy -->
+        <ellipse cx="<%= cx %>" cy="<%= cy+15 %>" rx="55" ry="38" fill="#c8a060" opacity="0.5"/>
+        <ellipse cx="<%= cx %>" cy="<%= cy+15 %>" rx="50" ry="34" fill="#c09850" opacity="0.4"/>
+
+        <!-- 4 cesty z nádvoří přes bránu ven k budovám -->
+        <!-- LH - k železnému dolu (140,185) -->
+        <polygon points="<%= cx-18 %>,<%= cy-18 %> <%= cx-6 %>,<%= cy-6 %>
+                         <%= cx-rx+20 %>,<%= cy-ry+20 %> <%= cx-rx+8 %>,<%= cy-ry+8 %>
+                         150,192 138,180" fill="#b89050" opacity="0.75"/>
+
+        <!-- LD - k lomu na hlínu (140,570) -->
+        <polygon points="<%= cx-18 %>,<%= cy+28 %> <%= cx-6 %>,<%= cy+16 %>
+                         <%= cx-rx+20 %>,<%= cy+ry-20 %> <%= cx-rx+8 %>,<%= cy+ry-8 %>
+                         150,562 138,574" fill="#b89050" opacity="0.75"/>
+
+        <!-- PH - k selskému dvoru (870,185) -->
+        <polygon points="<%= cx+6 %>,<%= cy-6 %> <%= cx+18 %>,<%= cy-18 %>
+                         <%= cx+rx-8 %>,<%= cy-ry+8 %> <%= cx+rx-20 %>,<%= cy-ry+20 %>
+                         860,180 872,192" fill="#b89050" opacity="0.75"/>
+
+        <!-- PD - k dřevorubci (870,570) -->
+        <polygon points="<%= cx+6 %>,<%= cy+16 %> <%= cx+18 %>,<%= cy+28 %>
+                         <%= cx+rx-8 %>,<%= cy+ry-8 %> <%= cx+rx-20 %>,<%= cy+ry-20 %>
+                         860,574 872,562" fill="#b89050" opacity="0.75"/>
+
+        <!-- Vnitřní půda -->
+        <ellipse cx="<%= cx %>" cy="<%= cy %>" rx="<%= rx %>" ry="<%= ry %>" fill="url(#innerGrad)"/>
+
+        <!-- Centrální písčité náměstí -->
+        <ellipse cx="<%= cx %>" cy="<%= cy+15 %>" rx="100" ry="70" fill="#c8984a" opacity="0.5"/>
+
+        <!-- Studna uprostřed -->
+        <ellipse cx="<%= cx %>" cy="<%= cy+25 %>" rx="16" ry="10" fill="#444"/>
+        <rect x="<%= cx-10 %>" y="<%= cy+8 %>" width="20" height="18" fill="#777" rx="2"/>
+        <ellipse cx="<%= cx %>" cy="<%= cy+8 %>" rx="16" ry="6" fill="#555"/>
+        <rect x="<%= cx-2 %>" y="<%= cy-12 %>" width="4" height="22" fill="#8B5E3C"/>
+        <rect x="<%= cx-13 %>" y="<%= cy-14 %>" width="26" height="5" fill="#5C2E00" rx="2"/>
+
+        <% if (hasWall) { %>
+        <ellipse cx="<%= cx %>" cy="<%= cy %>" rx="<%= rx+36 %>" ry="<%= ry+36 %>" fill="#5C3A1A" opacity="0.5"/>
+        <ellipse cx="<%= cx %>" cy="<%= cy %>" rx="<%= rx+32 %>" ry="<%= ry+32 %>" fill="#3a2010" opacity="0.4"/>
+        <% for(let i=0; i<100; i++) { %>
+          <% const angle = (i/100)*2*Math.PI; %>
+          <% const wx = cx + (rx+30)*Math.cos(angle); %>
+          <% const wy = cy + (ry+30)*Math.sin(angle); %>
+          <% const kh = 26 + (i%3)*4; %>
+          <rect x="<%= wx-4 %>" y="<%= wy-kh %>" width="8" height="<%= kh+10 %>" fill="#7a4a28" rx="1" stroke="#3a1a08" stroke-width="1"/>
+          <polygon points="<%= wx-4 %>,<%= wy-kh %> <%= wx+4 %>,<%= wy-kh %> <%= wx %>,<%= wy-kh-10 %>" fill="#5a3018"/>
+          <rect x="<%= wx-4 %>" y="<%= wy-kh+4 %>" width="8" height="3" fill="#9a6a3a" opacity="0.6"/>
+        <% } %>
+        <ellipse cx="<%= cx %>" cy="<%= cy %>" rx="<%= rx+30 %>" ry="<%= ry+30 %>" fill="none" stroke="#8B5E3C" stroke-width="3" opacity="0.5" stroke-dasharray="6 2"/>
+        <% [0,60,120,180,240,300].forEach(deg => { %>
+          <% const rad2 = (deg-90)*Math.PI/180; %>
+          <% const tx = cx + (rx+30)*Math.cos(rad2); %>
+          <% const ty = cy + (ry+30)*Math.sin(rad2); %>
+          <rect x="<%= tx-10 %>" y="<%= ty-28 %>" width="20" height="30" fill="#6B4020" stroke="#3a1a08" stroke-width="1.5" rx="1"/>
+          <rect x="<%= tx-12 %>" y="<%= ty-34 %>" width="7" height="10" fill="#8B5030" stroke="#3a1a08" stroke-width="1"/>
+          <rect x="<%= tx-3 %>" y="<%= ty-34 %>" width="7" height="10" fill="#8B5030" stroke="#3a1a08" stroke-width="1"/>
+          <rect x="<%= tx+5 %>" y="<%= ty-34 %>" width="7" height="10" fill="#8B5030" stroke="#3a1a08" stroke-width="1"/>
+        <% }) %>
+        <% const gateY = cy + ry + 30; %>
+        <rect x="<%= cx-34 %>" y="<%= gateY-14 %>" width="68" height="38" fill="#5C3010" stroke="#3a1a08" stroke-width="2.5" rx="3"/>
+        <ellipse cx="<%= cx %>" cy="<%= gateY-14 %>" rx="30" ry="14" fill="#3a1800" stroke="#3a1a08" stroke-width="2"/>
+        <rect x="<%= cx-16 %>" y="<%= gateY-26 %>" width="32" height="24" fill="#2a1000"/>
+        <rect x="<%= cx-30 %>" y="<%= gateY-36 %>" width="18" height="28" fill="#7a4a20" stroke="#3a1a08" stroke-width="1.5" rx="1"/>
+        <rect x="<%= cx+12 %>" y="<%= gateY-36 %>" width="18" height="28" fill="#7a4a20" stroke="#3a1a08" stroke-width="1.5" rx="1"/>
+        <rect x="<%= cx-32 %>" y="<%= gateY-40 %>" width="8" height="10" fill="#8B5030"/>
+        <rect x="<%= cx-21 %>" y="<%= gateY-40 %>" width="8" height="10" fill="#8B5030"/>
+        <rect x="<%= cx+13 %>" y="<%= gateY-40 %>" width="8" height="10" fill="#8B5030"/>
+        <rect x="<%= cx+24 %>" y="<%= gateY-40 %>" width="8" height="10" fill="#8B5030"/>
+        <rect x="<%= cx-36 %>" y="<%= gateY+18 %>" width="72" height="22" fill="rgba(0,0,0,0.65)" rx="4"/>
+        <text x="<%= cx %>" y="<%= gateY+33 %>" text-anchor="middle" fill="#f5d78e" font-size="13" font-family="Georgia" font-weight="bold">Hradby úr. <%= wallLevel %></text>
+        <% } %>
+
+        <!-- Vlajka na hlavní budově -->
+        <line x1="<%= cx %>" y1="<%= cy-80 %>" x2="<%= cx %>" y2="<%= cy-120 %>" stroke="#8B5E3C" stroke-width="3"/>
+        <polygon points="<%= cx %>,<%= cy-120 %> <%= cx+32 %>,<%= cy-105 %> <%= cx %>,<%= cy-90 %>" fill="#c84040"/>
+      </svg>
+
+      <%
+      const bPos = {
+        townhall:     { x: 540, y: 250 },
+        barracks:     { x: 630, y: 380 },
+        smithy:       { x: 580, y: 540 },
+        stable:       { x: 500, y: 515 },
+        workshop:     { x: 440, y: 530 },
+        warehouse:    { x: 330, y: 330 },   // víc vlevo
+        statue:       { x: 400, y: 390 },
+        market:       { x: 430, y: 290 },   // blíže hlavní budově
+        hiding_place: { x: 360, y: 240 },   // víc do rohu nahoru
+        courtyard:    { x: 510, y: 390 },   // doprostřed
+        // Vně hradeb
+        iron_mine:    { x: 140, y: 185 },
+        clay_pit:     { x: 140, y: 570 },
+        farm:         { x: 870, y: 185 },
+        wood_camp:    { x: 870, y: 570 },
+        wall:         null,
+      };
+
+      const bSvg = {
+        townhall: `<svg width="120" height="120" viewBox="0 0 64 64">
+          <rect x="8" y="28" width="48" height="30" fill="#c8a060" stroke="#8B6914" stroke-width="2"/>
+          <polygon points="32,6 4,28 60,28" fill="#8B4513"/>
+          <rect x="13" y="10" width="4" height="18" fill="#8B5E3C"/>
+          <rect x="47" y="10" width="4" height="18" fill="#8B5E3C"/>
+          <rect x="24" y="38" width="16" height="20" fill="#5C2E00"/>
+          <rect x="10" y="32" width="10" height="10" fill="#f5d78e" stroke="#8B6914"/>
+          <rect x="44" y="32" width="10" height="10" fill="#f5d78e" stroke="#8B6914"/>
+          <rect x="28" y="0" width="8" height="4" fill="#c84040"/>
+        </svg>`,
+        wood_camp: `<svg width="160" height="160" viewBox="0 0 56 56">
+          <circle cx="22" cy="22" r="18" fill="#2d7a2d"/>
+          <circle cx="35" cy="19" r="14" fill="#3a8a3a"/>
+          <circle cx="28" cy="14" r="12" fill="#4a9a4a"/>
+          <rect x="24" y="36" width="8" height="16" fill="#8B5E3C"/>
+          <rect x="8" y="42" width="14" height="8" fill="#c8a060" rx="1"/>
+          <rect x="24" y="42" width="14" height="8" fill="#c8a060" rx="1"/>
+          <rect x="10" y="50" width="36" height="4" fill="#b08840" rx="1"/>
+        </svg>`,
+        clay_pit: `<svg width="160" height="160" viewBox="0 0 56 56">
+          <ellipse cx="28" cy="40" rx="24" ry="11" fill="#8B6914"/>
+          <ellipse cx="28" cy="36" rx="20" ry="9" fill="#c8a060"/>
+          <ellipse cx="28" cy="33" rx="14" ry="6" fill="#b08840"/>
+          <rect x="20" y="18" width="16" height="18" fill="#b89050" stroke="#8B6914" stroke-width="1.5"/>
+          <polygon points="28,4 14,18 42,18" fill="#8B4513"/>
+          <rect x="24" y="22" width="8" height="10" fill="#5C2E00"/>
+        </svg>`,
+        iron_mine: `<svg width="160" height="160" viewBox="0 0 56 56">
+          <rect x="8" y="30" width="40" height="22" fill="#777" stroke="#555" stroke-width="1.5" rx="2"/>
+          <polygon points="28,8 6,30 50,30" fill="#666"/>
+          <rect x="20" y="38" width="16" height="14" fill="#444"/>
+          <line x1="28" y1="30" x2="28" y2="8" stroke="#999" stroke-width="2.5"/>
+          <rect x="24" y="6" width="8" height="4" fill="#888" rx="1"/>
+        </svg>`,
+        farm: `<svg width="168" height="160" viewBox="0 0 60 56">
+          <rect x="8" y="24" width="44" height="26" fill="#c8a060" stroke="#8B6914" stroke-width="1.5"/>
+          <polygon points="30,4 4,24 56,24" fill="#c84040"/>
+          <rect x="8" y="24" width="44" height="4" fill="#a03030"/>
+          <rect x="22" y="34" width="16" height="16" fill="#8B5E3C"/>
+          <rect x="4" y="40" width="14" height="3" fill="#4a8a2a"/>
+          <rect x="42" y="40" width="14" height="3" fill="#5a9a2a"/>
+          <circle cx="8" cy="36" r="5" fill="#5aaa3a"/>
+          <circle cx="52" cy="36" r="5" fill="#5aaa3a"/>
+        </svg>`,
+        warehouse: `<svg width="68" height="65" viewBox="0 0 60 56">
+          <rect x="4" y="22" width="52" height="28" fill="#b89050" stroke="#8B6914" stroke-width="2"/>
+          <polygon points="30,4 2,22 58,22" fill="#8B4513"/>
+          <rect x="8" y="22" width="52" height="5" fill="#6B3A0F"/>
+          <rect x="20" y="34" width="20" height="16" fill="#5C2E00"/>
+          <rect x="8" y="28" width="10" height="10" fill="#f5d78e" stroke="#8B6914"/>
+          <rect x="42" y="28" width="10" height="10" fill="#f5d78e" stroke="#8B6914"/>
+        </svg>`,
+        barracks: `<svg width="88" height="84" viewBox="0 0 60 56">
+          <rect x="6" y="24" width="48" height="26" fill="#8a8a8a" stroke="#555" stroke-width="2"/>
+          <polygon points="30,6 4,24 56,24" fill="#666"/>
+          <rect x="6" y="24" width="48" height="5" fill="#444"/>
+          <rect x="22" y="34" width="16" height="16" fill="#444"/>
+          <rect x="8" y="28" width="10" height="10" fill="#b0b0b0" stroke="#666"/>
+          <rect x="42" y="28" width="10" height="10" fill="#b0b0b0" stroke="#666"/>
+          <line x1="14" y1="16" x2="14" y2="6" stroke="#999" stroke-width="3"/>
+          <line x1="46" y1="16" x2="46" y2="6" stroke="#999" stroke-width="3"/>
+          <rect x="10" y="4" width="8" height="5" fill="#c84040"/>
+          <rect x="42" y="4" width="8" height="5" fill="#c84040"/>
+        </svg>`,
+        smithy: `<svg width="84" height="84" viewBox="0 0 56 56">
+          <rect x="8" y="24" width="40" height="26" fill="#777" stroke="#555" stroke-width="2"/>
+          <polygon points="28,6 6,24 50,24" fill="#555"/>
+          <rect x="18" y="34" width="20" height="16" fill="#333"/>
+          <rect x="10" y="28" width="8" height="8" fill="#888" stroke="#555"/>
+          <rect x="38" y="28" width="8" height="8" fill="#888" stroke="#555"/>
+          <line x1="22" y1="12" x2="22" y2="6" stroke="#666" stroke-width="2"/>
+          <line x1="34" y1="12" x2="34" y2="6" stroke="#666" stroke-width="2"/>
+          <ellipse cx="22" cy="5" rx="4" ry="3" fill="#888" opacity="0.6"/>
+          <ellipse cx="34" cy="5" rx="4" ry="3" fill="#888" opacity="0.6"/>
+          <ellipse cx="28" cy="18" rx="6" ry="4" fill="#c84040" opacity="0.7"/>
+        </svg>`,
+        stable: `<svg width="92" height="84" viewBox="0 0 64 56">
+          <rect x="4" y="22" width="56" height="28" fill="#c8a060" stroke="#8B6914" stroke-width="1.5"/>
+          <polygon points="32,4 2,22 62,22" fill="#8B4513"/>
+          <rect x="4" y="22" width="56" height="4" fill="#6B3A0F"/>
+          <rect x="10" y="30" width="14" height="16" fill="#8B5E3C"/>
+          <rect x="40" y="30" width="14" height="16" fill="#8B5E3C"/>
+          <rect x="26" y="34" width="12" height="12" fill="#5C2E00"/>
+          <line x1="18" y1="30" x2="18" y2="46" stroke="#6B3A0F" stroke-width="2"/>
+          <line x1="46" y1="30" x2="46" y2="46" stroke="#6B3A0F" stroke-width="2"/>
+        </svg>`,
+        workshop: `<svg width="88" height="84" viewBox="0 0 60 56">
+          <rect x="6" y="22" width="48" height="28" fill="#a09070" stroke="#6B5030" stroke-width="2"/>
+          <polygon points="30,4 4,22 56,22" fill="#6B5030"/>
+          <rect x="10" y="30" width="12" height="16" fill="#5C4020"/>
+          <rect x="38" y="30" width="12" height="16" fill="#5C4020"/>
+          <rect x="24" y="26" width="12" height="12" fill="#888" rx="6"/>
+          <circle cx="30" cy="32" r="4" fill="#666"/>
+        </svg>`,
+        market: `<svg width="50" height="46" viewBox="0 0 64 56">
+          <rect x="4" y="22" width="56" height="28" fill="#f0c070" stroke="#c8961e" stroke-width="2"/>
+          <polygon points="32,4 2,22 62,22" fill="#c8961e"/>
+          <rect x="8" y="28" width="12" height="18" fill="#e8b050"/>
+          <rect x="22" y="28" width="20" height="18" fill="#d8a040"/>
+          <rect x="44" y="28" width="12" height="18" fill="#e8b050"/>
+          <rect x="6" y="22" width="16" height="8" fill="#f8d080" opacity="0.6"/>
+          <rect x="42" y="22" width="16" height="8" fill="#f8d080" opacity="0.6"/>
+        </svg>`,
+        statue: `<svg width="60" height="80" viewBox="0 0 44 56">
+          <rect x="14" y="42" width="16" height="10" fill="#a09080"/>
+          <rect x="10" y="38" width="24" height="6" fill="#b0a090"/>
+          <rect x="18" y="10" width="8" height="32" fill="#c0b0a0"/>
+          <ellipse cx="22" cy="10" rx="8" ry="9" fill="#c0b0a0"/>
+          <ellipse cx="22" cy="8" rx="5" ry="6" fill="#d0c0b0"/>
+        </svg>`,
+        hiding_place: `<svg width="72" height="68" viewBox="0 0 48 48">
+          <ellipse cx="24" cy="30" rx="20" ry="12" fill="#8B6914"/>
+          <ellipse cx="24" cy="26" rx="16" ry="10" fill="#a08030"/>
+          <rect x="16" y="18" width="16" height="14" fill="#6B5020" rx="2"/>
+          <ellipse cx="24" cy="18" rx="8" ry="4" fill="#8B6914"/>
+        </svg>`,
+        courtyard: `<svg width="70" height="70" viewBox="0 0 56 56">
+          <rect x="8" y="8" width="40" height="40" fill="#c8a060" stroke="#8B6914" stroke-width="2" rx="2"/>
+          <rect x="14" y="14" width="28" height="28" fill="#b08840" stroke="#8B6914" stroke-width="1"/>
+          <rect x="20" y="20" width="16" height="16" fill="#8B6914" rx="2"/>
+          <line x1="28" y1="14" x2="28" y2="42" stroke="#6B4A1A" stroke-width="1.5"/>
+          <line x1="14" y1="28" x2="42" y2="28" stroke="#6B4A1A" stroke-width="1.5"/>
+          <rect x="4" y="4" width="8" height="8" fill="#c8a060" stroke="#8B6914" stroke-width="1.5" rx="1"/>
+          <rect x="44" y="4" width="8" height="8" fill="#c8a060" stroke="#8B6914" stroke-width="1.5" rx="1"/>
+          <rect x="4" y="44" width="8" height="8" fill="#c8a060" stroke="#8B6914" stroke-width="1.5" rx="1"/>
+          <rect x="44" y="44" width="8" height="8" fill="#c8a060" stroke="#8B6914" stroke-width="1.5" rx="1"/>
+        </svg>`,
+        wall: null,
+      };
+      %>
+
+      <% buildings.filter(b => b.level > 0 && bPos[b.type] !== undefined && bPos[b.type] !== null).forEach(b => { %>
+      <% const pos = bPos[b.type]; if (!pos) return; %>
+      <% const isActive = b.upgrade_finish > now; %>
+      <a href="/village/<%= village.id %>/<%= b.type === 'townhall' ? 'townhall' : b.type === 'barracks' ? 'barracks' : b.type === 'stable' ? 'barracks#cavalry' : b.type === 'workshop' ? 'barracks#siege' : b.type === 'smithy' ? 'smithy' : b.type === 'statue' ? 'statue' : b.type === 'courtyard' ? 'courtyard' : 'building/' + b.type %>" style="text-decoration:none">
+        <div class="bldg <%= isActive ? 'building' : '' %>" style="left:<%= pos.x %>px;top:<%= pos.y %>px;z-index:<%= Math.floor(pos.y) %>">
+          <%- bSvg[b.type] || '' %>
+          <span class="bldg-label"><%= ({townhall:'Hlavní budova',wood_camp:'Dřevorubec',clay_pit:'Lom na hlínu',iron_mine:'Železný důl',farm:'Selský dvůr',warehouse:'Skladiště',barracks:'Kasárna',smithy:'Kovárna',stable:'Stáj',workshop:'Dílna',market:'Tržiště',statue:'Socha',hiding_place:'Skrýš',courtyard:'Nádvoří'})[b.type] || b.type %></span>
+          <span class="bldg-lvl">Úr. <%= b.level %></span>
+        </div>
+      </a>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <h3>📊 Produkce za hodinu</h3>
+      <p>🪵 Dřevo: <strong><%= production.wood %>/h</strong></p>
+      <p>🧱 Hlína: <strong><%= production.clay %>/h</strong></p>
+      <p>⚙️ Železo: <strong><%= production.iron %>/h</strong></p>
+    </div>
+    <div class="sidebar-card">
+      <h3>⚔️ Jednotky</h3>
+      <% if (units) { %>
+      <% if (units.spear > 0) { %><p>🗡️ Kopiníci: <strong><%= units.spear %></strong></p><% } %>
+      <% if (units.sword > 0) { %><p>⚔️ Šermíři: <strong><%= units.sword %></strong></p><% } %>
+      <% if (units.axe > 0) { %><p>🪓 Sekerníci: <strong><%= units.axe %></strong></p><% } %>
+      <% if (units.archer > 0) { %><p>🏹 Lučištníci: <strong><%= units.archer %></strong></p><% } %>
+      <% if (units.scout > 0) { %><p>🔍 Zvědové: <strong><%= units.scout %></strong></p><% } %>
+      <% if (units.light_cav > 0) { %><p>🐎 Lehká jízda: <strong><%= units.light_cav %></strong></p><% } %>
+      <% if (units.heavy_cav > 0) { %><p>🛡️ Těžká jízda: <strong><%= units.heavy_cav %></strong></p><% } %>
+      <% if (units.ram > 0) { %><p>🪵 Beranidlo: <strong><%= units.ram %></strong></p><% } %>
+      <% if (units.catapult > 0) { %><p>💣 Katapult: <strong><%= units.catapult %></strong></p><% } %>
+      <% const totalU = Object.values(units).reduce((s,v) => s+(typeof v==='number'?v:0),0); %>
+      <% if (totalU === 0) { %><p style="color:#888;font-style:italic">Žádné jednotky</p><% } %>
+      <% } else { %><p style="color:#888;font-style:italic">Žádné jednotky</p><% } %>
+    </div>
+    <div class="sidebar-card">
+      <h3>🗺️ Informace</h3>
+      <p>Vesnice: <strong><%= village.name %></strong></p>
+      <p>Svět: <strong><%= village.world_name %></strong></p>
+      <p>Pozice: <strong>[<%= village.x %>, <%= village.y %>]</strong></p>
+        <p>❤️ Oddanost: <strong><%= Math.round(village.loyalty || 100) %>/100</strong></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const production = <%- JSON.stringify(production) %>;
+let wood=<%= resources.wood %>, clay=<%= resources.clay %>, iron=<%= resources.iron %>;
+const cap=<%= cap %>;
+setInterval(()=>{
+  wood=Math.min(wood+production.wood/3600,cap);
+  clay=Math.min(clay+production.clay/3600,cap);
+  iron=Math.min(iron+production.iron/3600,cap);
+  const ew=document.getElementById('wood'), ec=document.getElementById('clay'), ei=document.getElementById('iron');
+  if(ew) ew.textContent=Math.floor(wood);
+  if(ec) ec.textContent=Math.floor(clay);
+  if(ei) ei.textContent=Math.floor(iron);
+},1000);
+function fmt(s){if(s<=0)return'Hotovo';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
+const cd=document.getElementById('countdown');
+if(cd){const f=parseInt(cd.dataset.finish);setInterval(()=>{const l=f-Math.floor(Date.now()/1000);cd.textContent=fmt(l);if(l<=0)location.reload();},1000);}
+</script>
+</body></html>
