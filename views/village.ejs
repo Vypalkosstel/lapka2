@@ -183,6 +183,7 @@
         farm:         { x: 870, y: 185 },
         wood_camp:    { x: 870, y: 570 },
         wall:         null,
+        manor:        { x: 660, y: 250 },
       };
 
       const bSvg = {
@@ -302,6 +303,19 @@
           <rect x="16" y="18" width="16" height="14" fill="#6B5020" rx="2"/>
           <ellipse cx="24" cy="18" rx="8" ry="4" fill="#8B6914"/>
         </svg>`,
+        manor: `<svg width="90" height="90" viewBox="0 0 60 60">
+          <rect x="10" y="25" width="40" height="30" fill="#8B7355" rx="2"/>
+          <rect x="15" y="15" width="10" height="20" fill="#7a6548" rx="1"/>
+          <rect x="35" y="15" width="10" height="20" fill="#7a6548" rx="1"/>
+          <rect x="13" y="12" width="4" height="6" fill="#8B7355"/>
+          <rect x="19" y="12" width="4" height="6" fill="#8B7355"/>
+          <rect x="33" y="12" width="4" height="6" fill="#8B7355"/>
+          <rect x="39" y="12" width="4" height="6" fill="#8B7355"/>
+          <rect x="23" y="35" width="14" height="20" fill="#6b5a3a" rx="1"/>
+          <rect x="27" y="38" width="6" height="8" fill="#4a3a2a" rx="1"/>
+          <rect x="8" y="30" width="8" height="15" fill="#7a6548" rx="1"/>
+          <rect x="44" y="30" width="8" height="15" fill="#7a6548" rx="1"/>
+        </svg>`,
         courtyard: `<svg width="70" height="70" viewBox="0 0 56 56">
           <rect x="8" y="8" width="40" height="40" fill="#c8a060" stroke="#8B6914" stroke-width="2" rx="2"/>
           <rect x="14" y="14" width="28" height="28" fill="#b08840" stroke="#8B6914" stroke-width="1"/>
@@ -320,10 +334,10 @@
       <% buildings.filter(b => b.level > 0 && bPos[b.type] !== undefined && bPos[b.type] !== null).forEach(b => { %>
       <% const pos = bPos[b.type]; if (!pos) return; %>
       <% const isActive = b.upgrade_finish > now; %>
-      <a href="/village/<%= village.id %>/<%= b.type === 'townhall' ? 'townhall' : b.type === 'barracks' ? 'barracks' : b.type === 'stable' ? 'barracks#cavalry' : b.type === 'workshop' ? 'barracks#siege' : b.type === 'smithy' ? 'smithy' : b.type === 'statue' ? 'statue' : b.type === 'courtyard' ? 'courtyard' : 'building/' + b.type %>" style="text-decoration:none">
+      <a href="/village/<%= village.id %>/<%= b.type === 'townhall' ? 'townhall' : b.type === 'barracks' ? 'barracks' : b.type === 'stable' ? 'barracks#cavalry' : b.type === 'workshop' ? 'barracks#siege' : b.type === 'smithy' ? 'smithy' : b.type === 'statue' ? 'statue' : b.type === 'courtyard' ? 'courtyard' : b.type === 'manor' ? 'manor' : 'building/' + b.type %>" style="text-decoration:none">
         <div class="bldg <%= isActive ? 'building' : '' %>" style="left:<%= pos.x %>px;top:<%= pos.y %>px;z-index:<%= Math.floor(pos.y) %>">
           <%- bSvg[b.type] || '' %>
-          <span class="bldg-label"><%= ({townhall:'Hlavní budova',wood_camp:'Dřevorubec',clay_pit:'Lom na hlínu',iron_mine:'Železný důl',farm:'Selský dvůr',warehouse:'Skladiště',barracks:'Kasárna',smithy:'Kovárna',stable:'Stáj',workshop:'Dílna',market:'Tržiště',statue:'Socha',hiding_place:'Skrýš',courtyard:'Nádvoří'})[b.type] || b.type %></span>
+          <span class="bldg-label"><%= ({townhall:'Hlavní budova',wood_camp:'Dřevorubec',clay_pit:'Lom na hlínu',iron_mine:'Železný důl',farm:'Selský dvůr',warehouse:'Skladiště',barracks:'Kasárna',smithy:'Kovárna',stable:'Stáj',workshop:'Dílna',market:'Tržiště',statue:'Socha',hiding_place:'Skrýš',courtyard:'Nádvoří',manor:'Panský dvůr'})[b.type] || b.type %></span>
           <span class="bldg-lvl">Úr. <%= b.level %></span>
         </div>
       </a>
@@ -345,11 +359,14 @@
       <% if (units.sword > 0) { %><p>⚔️ Šermíři: <strong><%= units.sword %></strong></p><% } %>
       <% if (units.axe > 0) { %><p>🪓 Sekerníci: <strong><%= units.axe %></strong></p><% } %>
       <% if (units.archer > 0) { %><p>🏹 Lučištníci: <strong><%= units.archer %></strong></p><% } %>
-      <% if (units.scout > 0) { %><p>🔍 Zvědové: <strong><%= units.scout %></strong></p><% } %>
-      <% if (units.light_cav > 0) { %><p>🐎 Lehká jízda: <strong><%= units.light_cav %></strong></p><% } %>
-      <% if (units.heavy_cav > 0) { %><p>🛡️ Těžká jízda: <strong><%= units.heavy_cav %></strong></p><% } %>
-      <% if (units.ram > 0) { %><p>🪵 Beranidlo: <strong><%= units.ram %></strong></p><% } %>
+      <% if (units.spy > 0) { %><p>🕵️ Špehové: <strong><%= units.spy %></strong></p><% } %>
+      <% if (units.light_cav > 0) { %><p>🐴 Lehká kavalérie: <strong><%= units.light_cav %></strong></p><% } %>
+      <% if (units.archer_cav > 0) { %><p>🏇 Lučištník na koni: <strong><%= units.archer_cav %></strong></p><% } %>
+      <% if (units.heavy_cav > 0) { %><p>🛡️ Těžká kavalérie: <strong><%= units.heavy_cav %></strong></p><% } %>
+      <% if (units.ram > 0) { %><p>🔨 Beranidlo: <strong><%= units.ram %></strong></p><% } %>
       <% if (units.catapult > 0) { %><p>💣 Katapult: <strong><%= units.catapult %></strong></p><% } %>
+      <% if (units.paladin > 0) { %><p>⚔️ Paladin: <strong><%= units.paladin %></strong></p><% } %>
+      <% if (units.noble > 0) { %><p>👑 Šlechtic: <strong><%= units.noble %></strong></p><% } %>
       <% const totalU = Object.values(units).reduce((s,v) => s+(typeof v==='number'?v:0),0); %>
       <% if (totalU === 0) { %><p style="color:#888;font-style:italic">Žádné jednotky</p><% } %>
       <% } else { %><p style="color:#888;font-style:italic">Žádné jednotky</p><% } %>

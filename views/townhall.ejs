@@ -107,7 +107,31 @@
       manor:    [{type:'townhall',level:20},{type:'smithy',level:20},{type:'market',level:10}]
     };
     var bnames = {townhall:'Hlavní budova',barracks:'Kasárna',farm:'Selský dvůr',stable:'Stáj',workshop:'Dílna',smithy:'Kovárna',market:'Tržiště',manor:'Panský dvůr',warehouse:'Skladiště',wall:'Hradby',statue:'Socha',hiding_place:'Skrýš'};
-    var bpopMap = {townhall:5,wood_camp:5,clay_pit:5,iron_mine:5,farm:0,warehouse:0,market:0,barracks:7,smithy:20,stable:20,workshop:30,statue:10,manor:30,wall:5,hiding_place:2,courtyard:0};
+    var POP_TABLE = {
+      townhall:     [5,1,1,1,1,2,2,2,3,3,3,5,5,5,7,8,9,10,12,15,17,19,23,27,31,37,43,51,59,69],
+      barracks:     [7,7,8,8,8,9,9,9,11,12,14,16,18,22,26,31,36,42,49,57,67,79,92,107,126],
+      smithy:       [8,8,8,8,8,9,9,9,10,12,14,16,20,22,26,31,36,42,49,57],
+      stable:       [8,8,8,8,8,9,9,9,10,12,14,16,20,22,26,31,36,42,49,57],
+      workshop:     [10,10,10,10,10,12,12,12,14,16,18,21,24,28,33],
+      market:       [20,14,16,18,20,22,24,26,28,31,34,38,42,47,52,58,65,73,82,92],
+      wood_camp:    [5,1,1,1,1,2,2,2,3,3,3,4,4,5,5,6,7,8,9,10,12,14,16,19,21,24,28,33,38,43],
+      clay_pit:     [5,1,1,1,1,2,2,2,3,3,3,4,4,5,5,6,7,8,9,10,12,14,16,19,21,24,28,33,38,43],
+      iron_mine:    [10,1,2,2,2,3,3,3,4,4,5,5,6,7,8,9,11,12,14,16,18,21,24,27,31],
+      warehouse:    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      farm:         [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      hiding_place: [2,1,1,1,1,1,1,1,1,1],
+      wall:         [5,1,1,2,2,2,3,3,4,4,5,5,6,7,8,9,10,11,13,15],
+      courtyard:    [0],
+      statue:       [10],
+      manor:        [30]
+    };
+    var MAX_LEVELS = {
+      townhall:30, barracks:25, smithy:20, stable:20, workshop:15,
+      manor:1, statue:1, market:25, wood_camp:30, clay_pit:30,
+      iron_mine:30, warehouse:30, farm:30, hiding_place:10,
+      wall:20, courtyard:1
+    };
+    var bpopMap = {townhall:5,wood_camp:5,clay_pit:5,iron_mine:10,farm:0,warehouse:0,market:20,barracks:8,smithy:20,stable:20,workshop:30,statue:10,manor:30,wall:10,hiding_place:8,courtyard:0};
     %>
 
     <div class="brow-header">
@@ -134,8 +158,9 @@
     <% var thLvl = (buildings.find(function(b2){return b2.type==='townhall'})||{}).level||1; %>
     <% var ws = village.world_speed||1; %>
     <% var bt=Math.round(getBuildTime(nl-1,thLvl)/ws),bh=Math.floor(bt/3600),bm=Math.floor((bt%3600)/60),bs=bt%60; %>
-    <% var popCost = (bpopMap[b.type]!==undefined ? bpopMap[b.type] : 5)*nl; %>
+    <% var popTable = POP_TABLE[b.type] || []; var popCost = popTable[nl-1] || 0; %>
     <% var popFull = usedPop + popCost > farmCap; %>
+    <% var isMaxLevel = b.level >= (MAX_LEVELS[b.type] || 30); %>
 
     <div class="brow <%= active?'inprogress':'' %> <%= !reqsMet?'locked':'' %>">
       <div class="brow-icon"><%= info.icon %></div>
@@ -148,7 +173,9 @@
         <span class="brow-lvl-bar">Úr. <%= b.level %><% if(queuedLevels&&queuedLevels[b.type]&&queuedLevels[b.type]>b.level){ %> → <%= queuedLevels[b.type] %><% } %></span>
       </div>
       <div class="brow-costs">
-        <% if (active) { %>
+        <% if (isMaxLevel) { %>
+          <span style="font-size:0.72rem;color:#2a6a2a;font-family:Georgia,serif"></span>
+        <% } else if (active) { %>
           <span style="color:#8B4513;font-size:0.75rem;font-family:Georgia,serif">⏳ <span class="timer" data-finish="<%= b.upgrade_finish %>"></span></span>
         <% } else if (!reqsMet) { %>
           <span style="font-size:0.72rem;color:#8b0000;font-family:Georgia,serif">🔒 <% bReqs.forEach(function(r){ %><%= bnames[r.type]||r.type %> úr.<%= r.level %> <% }); %></span>
@@ -163,7 +190,9 @@
         <%= popCost %>
       </div>
       <div class="brow-action">
-        <% if (active) { %>
+        <% if (isMaxLevel) { %>
+          <span style="font-size:0.68rem;color:#2a6a2a;font-family:Georgia,serif;display:block;text-align:left;padding-left:4px">✅ Maximální stupeň</span>
+        <% } else if (active) { %>
           <span style="font-size:0.72rem;color:#8B4513;font-family:Georgia,serif">Probíhá</span>
         <% } else if (!reqsMet) { %>
           <button class="brow-btn" disabled>🔒 Zamčeno</button>

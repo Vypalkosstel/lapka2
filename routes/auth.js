@@ -1,18 +1,41 @@
 
 function calculateBattle(attackerUnits, defenderUnits, defenderBuildings) {
-  let totalAttack = 0;
-  let totalDefense = 0;
-  let totalDefenseCav = 0;
+  // Špehové bojují jen proti špehům - ostatní jednotky je nemohou zabít
+  const attackerSpies = attackerUnits.spy || 0;
+  const defenderSpies = defenderUnits.spy || 0;
+  let attackerSpyLoss = 0, defenderSpyLoss = 0;
+  if (attackerSpies > 0 && defenderSpies > 0) {
+    attackerSpyLoss = Math.min(attackerSpies, Math.round(attackerSpies * (defenderSpies / (attackerSpies + defenderSpies)) * (0.8 + Math.random() * 0.4)));
+    defenderSpyLoss = Math.min(defenderSpies, Math.round(defenderSpies * (attackerSpies / (attackerSpies + defenderSpies)) * (0.8 + Math.random() * 0.4)));
+  }
+  // Pokud útočník poslal POUZE špehy - není to bojový útok
+  const onlySpies = Object.keys(attackerUnits).every(t => t === 'spy' || (attackerUnits[t] || 0) === 0);
+  if (onlySpies) {
+    const survivingSpies = attackerSpies - attackerSpyLoss;
+    return {
+      attackerWins: survivingSpies > 0,
+      totalAttack: 0,
+      totalDefense: 0,
+      attackerLosses: { spy: attackerSpyLoss },
+      defenderLosses: { spy: defenderSpyLoss },
+      wallDamage: 0,
+      spySuccess: survivingSpies > 0,
+      stolenResources: { _capacity: 0 }
+    };
+  }
 
-  // Útočná síla
-  Object.keys(attackerUnits).forEach(type => {
+  // Bojové jednotky (bez špehů)
+  const combatTypes = Object.keys(UNITS).filter(t => t !== 'spy');
+  let totalAttack = 0;
+  combatTypes.forEach(type => {
     const amt = attackerUnits[type] || 0;
     const u = UNITS[type];
     if (u && amt > 0) totalAttack += u.attack * amt;
   });
 
-  // Obranná síla
-  Object.keys(defenderUnits).forEach(type => {
+  // Obrana jednotek (bez špehů)
+  let totalDefense = 0, totalDefenseCav = 0;
+  combatTypes.forEach(type => {
     const amt = defenderUnits[type] || 0;
     const u = UNITS[type];
     if (u && amt > 0) {
@@ -21,61 +44,67 @@ function calculateBattle(attackerUnits, defenderUnits, defenderBuildings) {
     }
   });
 
-  // Hradby přidávají obranu
+  // Hradby přidávají bonus k obraně JEDNOTEK (pouze pokud jsou jednotky)
+  // Vzorec z DK: bonus = (20 * wallLevel + 7) / 100 → hradby 20 = 107% bonus
   const wallBuilding = defenderBuildings.find(b => b.type === 'wall');
   const wallLevel = wallBuilding ? wallBuilding.level : 0;
-  const wallBonus = 1 + wallLevel * 0.04;
-  totalDefense = Math.round(totalDefense * wallBonus);
-  totalDefenseCav = Math.round(totalDefenseCav * wallBonus);
+  const hasDefenders = totalDefense > 0 || totalDefenseCav > 0;
+  // Beranidla snižují efektivní úroveň hradeb při útoku
+  const rams = attackerUnits.ram || 0;
+  // Každých ~10 beranidel snižuje efekt hradeb o 1 úroveň (max snížení = wallLevel)
+  const wallReduction = Math.min(wallLevel, Math.floor(rams / 10));
+  const effectiveWallLevel = wallLevel - wallReduction;
+  if (hasDefenders && effectiveWallLevel > 0) {
+    const wallBonusPct = (20 * effectiveWallLevel + 7) / 100;
+    totalDefense = Math.round(totalDefense * (1 + wallBonusPct));
+    totalDefenseCav = Math.round(totalDefenseCav * (1 + wallBonusPct));
+  }
 
-  // Použij průměr obrany pěchoty a jízdy
-  const effectiveDefense = Math.max(1, Math.round((totalDefense + totalDefenseCav) / 2));
-
-  const attackerWins = totalAttack > effectiveDefense;
+  // Základní obrana hradeb (funguje i bez jednotek)
+  const wallBaseDefVal = WALL_BASE_DEFENSE[effectiveWallLevel] || 0;
+  const effectiveDefense = Math.max(1, Math.round((totalDefense + totalDefenseCav) / 2) + wallBaseDefVal);
+  const attackerWins = totalAttack > (hasDefenders ? effectiveDefense : 0);
 
   // Ztráty
-  let attackerLosses = {};
-  let defenderLosses = {};
-
+  let attackerLosses = {}, defenderLosses = {};
   if (attackerWins) {
-    // Útočník vyhrál - ztráty proporcionální k obraně
+    // Ratio zahrnuje i základní obranu hradeb (wallBaseDefVal)
     const ratio = effectiveDefense / Math.max(1, totalAttack);
-    Object.keys(attackerUnits).forEach(type => {
+    combatTypes.forEach(type => {
       const amt = attackerUnits[type] || 0;
       attackerLosses[type] = Math.min(amt, Math.round(amt * ratio * (0.5 + Math.random() * 0.3)));
     });
-    // Všichni obránci padnou
-    Object.keys(defenderUnits).forEach(type => {
-      defenderLosses[type] = defenderUnits[type] || 0;
-    });
+    combatTypes.forEach(type => { defenderLosses[type] = defenderUnits[type] || 0; });
   } else {
-    // Obránce vyhrál - všichni útočníci padnou
-    Object.keys(attackerUnits).forEach(type => {
-      attackerLosses[type] = attackerUnits[type] || 0;
-    });
+    combatTypes.forEach(type => { attackerLosses[type] = attackerUnits[type] || 0; });
     const ratio = totalAttack / Math.max(1, effectiveDefense);
-    Object.keys(defenderUnits).forEach(type => {
+    combatTypes.forEach(type => {
       const amt = defenderUnits[type] || 0;
       defenderLosses[type] = Math.min(amt, Math.round(amt * ratio * (0.5 + Math.random() * 0.3)));
     });
   }
 
+  // Špehové ztráty
+  attackerLosses.spy = attackerSpyLoss;
+  defenderLosses.spy = defenderSpyLoss;
+
+  // Fyzické poškození hradeb po útoku - POUZE beranidly (katapulty ničí budovy, ne hradby)
+  const survivingRams = (attackerUnits.ram || 0) - (attackerLosses.ram || 0);
+  let wallDamage = 0;
+  if (attackerWins && wallLevel > 0 && survivingRams > 0) {
+    // Každých 20 přeživších beranidel sníží hradby o 1 úroveň
+    wallDamage = Math.min(wallLevel, Math.floor(survivingRams / 20));
+  }
+
   // Kapacita rabování
   let carryCapacity = 0;
-  Object.keys(attackerUnits).forEach(type => {
+  combatTypes.forEach(type => {
     const amt = (attackerUnits[type] || 0) - (attackerLosses[type] || 0);
     const u = UNITS[type];
     if (u && amt > 0) carryCapacity += u.carry * amt;
   });
 
-  return {
-    attackerWins,
-    totalAttack,
-    totalDefense: effectiveDefense,
-    attackerLosses,
-    defenderLosses,
-    stolenResources: { _capacity: carryCapacity }
-  };
+  return { attackerWins, totalAttack, totalDefense: effectiveDefense, attackerLosses, defenderLosses, wallDamage, spySuccess: false, stolenResources: { _capacity: carryCapacity } };
 }
 
 const express = require('express');
@@ -99,7 +128,7 @@ function initVillage(villageId) {
   const buildings = ['townhall', 'barracks', 'smithy', 'stable', 'workshop', 'manor', 'statue', 'market', 'wood_camp', 'clay_pit', 'iron_mine', 'warehouse', 'farm', 'hiding_place', 'wall', 'courtyard'];
   buildings.forEach(type => {
     const b = db.prepare('SELECT id FROM buildings WHERE village_id = ? AND type = ?').get(villageId, type);
-    const startLevel = ['townhall','warehouse','farm','courtyard'].includes(type) ? 1 : 0;
+    const startLevel = ['townhall','warehouse','farm','courtyard','wood_camp','clay_pit','iron_mine'].includes(type) ? 1 : 0;
     if (!b) { db.prepare('INSERT INTO buildings (village_id, type, level) VALUES (?, ?, ?)').run(villageId, type, startLevel); }
     // Inicializuj coins pro vesnici
     const coinsRow = db.prepare('SELECT * FROM coins WHERE village_id = ?').get(villageId);
@@ -116,11 +145,11 @@ function getUsedPopulation(villageId) {
   const buildings = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(villageId);
   const units = db.prepare('SELECT * FROM units WHERE village_id = ?').get(villageId);
   let pop = 0;
-  const buildingPopBase = { courtyard:0, farm:0, warehouse:0, market:5, wall:5, hiding_place:2, townhall:5, wood_camp:5, clay_pit:5, iron_mine:5, barracks:7, smithy:20, stable:20, workshop:30, statue:10, manor:30 };
+  const buildingPopBase = { courtyard:0, farm:0, warehouse:0, market:20, wall:10, hiding_place:8, townhall:5, wood_camp:5, clay_pit:5, iron_mine:10, barracks:8, smithy:20, stable:20, workshop:30, statue:10, manor:30 };
   buildings.forEach(b => {
     if (b.level > 0) {
       const base = buildingPopBase[b.type] !== undefined ? buildingPopBase[b.type] : 5;
-      pop += Math.round(base * b.level);
+      pop += base; // pevná hodnota jako v originále DK
     }
   });
   // Jednotky ve vesnici
@@ -209,7 +238,10 @@ function getTrainTime(unitType, barrackLevel, worldSpeed) {
   const base = { spear:960,sword:1200,axe:1080,archer:1440,spy:900,light_cav:1800,archer_cav:2400,heavy_cav:3600,ram:3600,catapult:7200,paladin:14400,noble:86400 };
   const t = base[unitType] || 960;
   const speed = worldSpeed || 1;
-  return Math.round(t / Math.max(1, barrackLevel) / speed);
+  // Kasárna zkracuje čas podle vzorce z DK: bonus = 1 + (level-1) * 0.02
+  // Max zkrácení při úrovni 25 = 1.48x (ne 25x!)
+  const buildingBonus = 1 + (Math.max(1, barrackLevel) - 1) * 0.02;
+  return Math.round(t / buildingBonus / speed);
 }
 
 
@@ -305,6 +337,102 @@ const RESEARCH = {
   ram:        { name: 'Beranidlo',             icon: '🔨',  wood: 460, clay: 460, iron: 560, time: 21600, smithy_req: 10, stable_req: 0 },
   catapult:   { name: 'Katapult',              icon: '💣',  wood: 620, clay: 560, iron: 780, time: 28800, smithy_req: 12, stable_req: 0 }
 };
+
+
+const MAX_BUILDING_LEVELS = {
+  townhall: 30, barracks: 25, smithy: 20, stable: 20, workshop: 15,
+  manor: 1, statue: 1, market: 25, wood_camp: 30, clay_pit: 30,
+  iron_mine: 30, warehouse: 30, farm: 30, hiding_place: 10,
+  wall: 20, courtyard: 1
+};
+
+const BUILDING_POP_PER_LEVEL = {
+  townhall:     [5,1,1,1,1,2,2,2,3,3,3,5,5,5,7,8,9,10,12,15,17,19,23,27,31,37,43,51,59,69],
+  barracks:     [7,7,8,8,8,9,9,9,11,12,14,16,18,22,26,31,36,42,49,57,67,79,92,107,126],
+  smithy:       [8,8,8,8,8,9,9,9,10,12,14,16,20,22,26,31,36,42,49,57],
+  stable:       [8,8,8,8,8,9,9,9,10,12,14,16,20,22,26,31,36,42,49,57],
+  workshop:     [10,10,10,10,10,12,12,12,14,16,18,21,24,28,33],
+  market:       [20,14,16,18,20,22,24,26,28,31,34,38,42,47,52,58,65,73,82,92],
+  wood_camp:    [5,1,1,1,1,2,2,2,3,3,3,4,4,5,5,6,7,8,9,10,12,14,16,19,21,24,28,33,38,43],
+  clay_pit:     [5,1,1,1,1,2,2,2,3,3,3,4,4,5,5,6,7,8,9,10,12,14,16,19,21,24,28,33,38,43],
+  iron_mine:    [10,1,2,2,2,3,3,3,4,4,5,5,6,7,8,9,11,12,14,16,18,21,24,27,31],
+  warehouse:    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  farm:         [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  hiding_place: [2,1,1,1,1,1,1,1,1,1],
+  wall:         [5,1,1,2,2,2,3,3,4,4,5,5,6,7,8,9,10,11,13,15],
+  courtyard:    [0],
+  statue:       [10],
+  manor:        [30]
+};
+
+function getBuildingPopCost(type, level) {
+  const table = BUILDING_POP_PER_LEVEL[type];
+  if (!table) return 5;
+  return table[level - 1] || 0;
+}
+
+function getTotalBuildingPop(type, level) {
+  const table = BUILDING_POP_PER_LEVEL[type];
+  if (!table || level === 0) return 0;
+  let total = 0;
+  for (let i = 0; i < level && i < table.length; i++) total += table[i];
+  return total;
+}
+
+const WALL_BASE_DEFENSE = [0,50,100,150,200,250,300,350,400,450,500,550,600,650,700,750,800,850,900,950,1000];
+
+const BUILDING_POINTS = {
+  townhall:     [10,12,14,17,21,25,30,36,43,52,62,74,89,107,128,154,185,222,266,319,383,460,552,662,795,954,1145,1374,1648,1978],
+  barracks:     [16,19,23,28,33,40,48,57,69,83,99,119,143,171,205,247,296,355,426,511,613,736,883,1060,1272],
+  smithy:       [20,24,29,35,41,50,60,72,86,103,124,149,178,214,257,308,370,444,532,639],
+  stable:       [24,29,35,41,50,60,72,86,103,124,149,178,214,257,308],
+  workshop:     [10,12,14,17,21,25,30,36,43,52,62,74,89,107,128,154,185,222,266,319],
+  market:       [42,50,60,73,87,105,125,150,181,217,260,312,374,449,539,647,777,932,1118,1342],
+  wood_camp:    [19,23,27,33,39,47,57,68,82,98,118,141,169,203,244,293,351,422,506,607],
+  clay_pit:     [24,23,27,33,39,47,57,68,82,98,118,141,169,203,244,293,351,422,506,607],
+  iron_mine:    [10,12,14,17,21,25,30,36,43,52,62,74,89,107,128,154,185,222,266,319],
+  warehouse:    [6,7,9,10,12,15,18,21,26,31,37,45,53,64,77,92,111,133,160,192,230,276,331,397,477,572,687,824,989,1187],
+  farm:         [6,7,9,10,12,15,18,21,26,31,37,45,53,64,77,92,111,133,160,192,230,276,331,397,477,572,687,824,989,1187],
+  hiding_place: [6,7,9,10,12,15,18,21,26,31,37,45,53,64,77,92,111,133,160,192,230,276,331,397,477,572,687,824,989,1187],
+  wall:         [5,6,7,9,10,12,15,18,21,26,31,37,45,53,64,77,92,111,133,160,192,230,276,331,397,477,572,687,824,989],
+  statue:       [8,10,12,14,17,20,24,29,34,41,50,59,71,86,103],
+  courtyard:    [0],
+  manor:        [256]
+};
+
+function getBuildingPoints(type, level) {
+  const table = BUILDING_POINTS[type];
+  if (!table || level <= 0) return 0;
+  return table[Math.min(level, table.length) - 1] || 0;
+}
+
+function calcBarbPoints(buildings) {
+  if (!buildings) return 26;
+  const parsed = typeof buildings === 'string' ? JSON.parse(buildings) : buildings;
+  return parsed.reduce((sum, b) => sum + getBuildingPoints(b.type, b.level), 0);
+}
+
+function generateBarbBuildings(points, wallLevel) {
+  // Barbaři stavějí budovy náhodně podle bodů
+  // Přibližná úroveň budov podle bodů (26 = start, 12154 = full)
+  const ratio = Math.min(1, points / 12154);
+  const lvl = (max) => Math.round(ratio * max * (0.7 + Math.random() * 0.3));
+  return [
+    { type: 'townhall',     level: Math.max(1, lvl(30)) },
+    { type: 'barracks',     level: lvl(25) },
+    { type: 'smithy',       level: lvl(20) },
+    { type: 'stable',       level: lvl(20) },
+    { type: 'workshop',     level: lvl(15) },
+    { type: 'market',       level: lvl(25) },
+    { type: 'wood_camp',    level: Math.max(1, lvl(30)) },
+    { type: 'clay_pit',     level: Math.max(1, lvl(30)) },
+    { type: 'iron_mine',    level: Math.max(1, lvl(30)) },
+    { type: 'warehouse',    level: Math.max(1, lvl(30)) },
+    { type: 'farm',         level: Math.max(1, lvl(30)) },
+    { type: 'hiding_place', level: lvl(10) },
+    { type: 'wall',         level: wallLevel || 0 }
+  ];
+}
 
 function getBuildTime(level, townhallLevel) {
   const base = Math.round(60 * Math.pow(1.5, level));
@@ -456,15 +584,14 @@ router.post('/village/:id/upgrade', requireLogin, (req, res) => {
   const cost = getBuildingCost(building_type, nextLevel);
   if (resources.wood < cost.wood || resources.clay < cost.clay || resources.iron < cost.iron) return res.redirect('/village/' + village.id + '/townhall');
   if (!meetsRequirements(building_type, buildings)) return res.redirect('/village/' + village.id + '/townhall');
-  // Socha má max úroveň 1
-  if (building_type === 'statue' && nextLevel > 1) return res.redirect('/village/' + village.id + '/townhall');
+  // Kontrola max úrovně budovy
+  const maxLvl = MAX_BUILDING_LEVELS[building_type] || 30;
+  if (nextLevel > maxLvl) return res.redirect('/village/' + village.id + '/townhall');
   // Kontrola populace - nelze stavět pokud je selák plný
   const farmLvlCheck = buildings.find(b => b.type === 'farm')?.level || 1;
   const farmCapCheck = getFarmCapacity(farmLvlCheck);
   const usedPopCheck = getUsedPopulation(village.id);
-  const buildingPopBase2 = { townhall:5, wood_camp:5, clay_pit:5, iron_mine:5, farm:0, warehouse:0, market:5, barracks:7, smithy:20, stable:20, workshop:30, statue:10, manor:30, wall:5, hiding_place:2, courtyard:0 };
-  const popCostFixed = buildingPopBase2[building_type] !== undefined ? buildingPopBase2[building_type] : 5;
-  const popCost = popCostFixed * nextLevel;
+  const popCost = getBuildingPopCost(building_type, nextLevel);
   if (usedPopCheck + popCost > farmCapCheck) return res.redirect('/village/' + village.id + '/townhall?error=population');
   // Zjisti čas dokončení - navazuje na poslední ve frontě
   const lastInQueue = db.prepare('SELECT MAX(finish_time) as last FROM build_queue WHERE village_id = ?').get(village.id);
@@ -844,22 +971,56 @@ function processAttacks(villageId) {
       if (loss > 0) db.prepare('UPDATE units SET ' + type + ' = MAX(0, ' + type + ' - ?) WHERE village_id = ?').run(loss, villageId);
     });
 
-    // Poškození hradeb
-    if (result.wallDamage > 0) {
+    // Poškození hradeb - pouze pokud nejde o špehování a jsou beranidla
+    if (result.wallDamage > 0 && !result.spySuccess) {
       db.prepare('UPDATE buildings SET level = MAX(0, level - ?) WHERE village_id = ? AND type = ?').run(result.wallDamage, villageId, 'wall');
     }
 
+    // Špehovací data - pokud přežili špehové
+    const survivingSpies = (unitsSent.spy || 0) - (result.attackerLosses.spy || 0);
+    let spyBuildings = null, spyUnits = null, spyResources = null;
+    if (survivingSpies > 0) {
+      spyBuildings = JSON.stringify(defenderBuildings.map(b => ({ type: b.type, level: b.level })));
+      // Jednotky mimo vesnici (na cestách)
+      const awayUnits = {};
+      const awayAtk = db.prepare("SELECT units_sent FROM attacks WHERE attacker_village_id = ? AND status = 'traveling'").all(villageId);
+      const awayBarb = db.prepare("SELECT units_sent FROM barbarian_attacks WHERE attacker_village_id = ? AND status IN ('traveling','processing')").all(villageId);
+      const awaySupp = db.prepare("SELECT units FROM support WHERE from_village_id = ? AND status IN ('traveling','active')").all(villageId);
+      [...awayAtk, ...awayBarb].forEach(a => { const u = JSON.parse(a.units_sent); Object.keys(u).forEach(t => { awayUnits[t] = (awayUnits[t]||0) + (u[t]||0); }); });
+      awaySupp.forEach(s => { const u = JSON.parse(s.units); Object.keys(u).forEach(t => { awayUnits[t] = (awayUnits[t]||0) + (u[t]||0); }); });
+      spyUnits = JSON.stringify(awayUnits);
+      spyResources = JSON.stringify({ wood: Math.floor(defenderResources?.wood || 0), clay: Math.floor(defenderResources?.clay || 0), iron: Math.floor(defenderResources?.iron || 0) });
+    }
     // Ulož report
     const wallBefore = defenderBuildings.find(b => b.type === 'wall')?.level || 0;
-    db.prepare('INSERT INTO battle_reports (attacker_user_id, defender_user_id, attacker_village_id, defender_village_id, attacker_units_sent, attacker_losses, defender_losses, stolen_wood, stolen_clay, stolen_iron, wall_before, wall_after, attacker_wins, total_attack, total_defense, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+    db.prepare('INSERT INTO battle_reports (attacker_user_id, defender_user_id, attacker_village_id, defender_village_id, attacker_units_sent, attacker_losses, defender_losses, stolen_wood, stolen_clay, stolen_iron, wall_before, wall_after, attacker_wins, total_attack, total_defense, created_at, spy_buildings, spy_units, spy_resources) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
       attackerVillage.user_id, defenderVillage.user_id,
       attack.attacker_village_id, villageId,
       JSON.stringify(unitsSent), JSON.stringify(result.attackerLosses), JSON.stringify(result.defenderLosses),
       stolenWood, stolenClay, stolenIron,
       wallBefore, wallBefore - result.wallDamage,
       result.attackerWins ? 1 : 0,
-      result.totalAttack, result.totalDefense, now
+      result.totalAttack, result.totalDefense, now,
+      spyBuildings, spyUnits, spyResources
     );
+    // Snížení oddanosti šlechticem (20-35 za každého přeživšího šlechtice)
+    const survivingNobles = (unitsSent.noble || 0) - (result.attackerLosses.noble || 0);
+    if (survivingNobles > 0 && result.attackerWins) {
+      const loyaltyDrop = Math.floor(20 + Math.random() * 16); // 20-35
+      const currentLoyalty = defenderVillage.loyalty !== undefined ? defenderVillage.loyalty : 100;
+      const newLoyalty = currentLoyalty - loyaltyDrop;
+      if (newLoyalty <= 0) {
+        // Vesnice se přebírá!
+        db.prepare('UPDATE villages SET user_id = ?, loyalty = 25, name = ? WHERE id = ?').run(
+          attackerVillage.user_id,
+          attackerVillage.name.replace('vesnice', 'dobytá vesnice'),
+          villageId
+        );
+        // Přesuň budovy a zdroje - vesnice se resetuje na loyaltu 25
+      } else {
+        db.prepare('UPDATE villages SET loyalty = ? WHERE id = ?').run(newLoyalty, villageId);
+      }
+    }
     db.prepare('UPDATE attacks SET status = ? WHERE id = ?').run('resolved', attack.id);
   });
 }
@@ -895,14 +1056,14 @@ function updateBarbarianResources(barbId) {
   const now = Math.floor(Date.now() / 1000);
   const elapsed = (now - (barb.last_updated || now)) / 3600;
   const worldSpeed = barb.world_speed || 1;
-  // Produkce roste s body vesnice (jako v DK)
-  // Body určují "úroveň" vesnice - čím víc bodů tím víc produkce
-  const points = barb.points || 26;
-  // Přibližná úroveň těžebních budov podle bodů (0-30 bodů = lvl 1, 26000+ = lvl 30)
-  const approxLevel = Math.min(30, Math.max(1, Math.floor(Math.log(points / 26 + 1) * 6)));
-  // Produkce = stejný vzorec jako hráč (getProduction)
-  const prod = Math.round(30 * Math.pow(1.163118, approxLevel) * worldSpeed);
-  const cap = Math.round(prod * 24); // 24h produkce jako max
+  // Produkce podle úrovně dolů z buildings
+  const buildings = barb.buildings ? JSON.parse(barb.buildings) : [];
+  const woodLvl = buildings.find(b => b.type === 'wood_camp')?.level || 1;
+  const clayLvl = buildings.find(b => b.type === 'clay_pit')?.level || 1;
+  const ironLvl = buildings.find(b => b.type === 'iron_mine')?.level || 1;
+  const warehouseLvl = buildings.find(b => b.type === 'warehouse')?.level || 1;
+  const prod = Math.round(30 * Math.pow(1.163118, Math.max(woodLvl, clayLvl, ironLvl)) * worldSpeed);
+  const cap = getCapacity(warehouseLvl);
   const newWood = Math.min((barb.wood || 0) + prod * elapsed, cap);
   const newClay = Math.min((barb.clay || 0) + prod * elapsed, cap);
   const newIron = Math.min((barb.iron || 0) + prod * elapsed, cap);
@@ -976,6 +1137,7 @@ function processBarbAttacks() {
   db.prepare("UPDATE barbarian_attacks SET status = 'processing' WHERE arrive_time <= ? AND status = 'traveling'").run(now);
   const arrived = db.prepare("SELECT * FROM barbarian_attacks WHERE status = 'processing'").all();
   arrived.forEach(attack => {
+    try {
     const village = db.prepare('SELECT * FROM villages WHERE id = ?').get(attack.attacker_village_id);
     const barb = db.prepare('SELECT * FROM barbarian_villages WHERE id = ?').get(attack.barb_village_id);
     if (!village || !barb) { db.prepare("UPDATE barbarian_attacks SET status = 'resolved' WHERE id = ?").run(attack.id); return; }
@@ -986,6 +1148,8 @@ function processBarbAttacks() {
     const barbWall = updatedBarb.wall_level || 0;
     const fakeBarbBuildings = [{ type: 'wall', level: barbWall }];
     const result = calculateBattle(unitsSent, defenderUnits, fakeBarbBuildings);
+    // Vrať přeživší útočníky zpět
+    
 
     let stolenWood = 0, stolenClay = 0, stolenIron = 0;
     if (result.attackerWins && result.stolenResources._capacity > 0) {
@@ -1000,33 +1164,78 @@ function processBarbAttacks() {
       db.prepare('UPDATE barbarian_villages SET wood = wood - ?, clay = clay - ?, iron = iron - ? WHERE id = ?').run(stolenWood, stolenClay, stolenIron, barb.id);
     }
 
-    // Vrať přeživší
+    // Odečti ztráty a vrať přeživší (jednotky jsou již odečteny při odeslání)
+    // Vrať jen přeživší - ztráty zmizí
     Object.keys(unitsSent).forEach(type => {
-      const surviving = (unitsSent[type] || 0) - (result.attackerLosses[type] || 0);
+      const sent = unitsSent[type] || 0;
+      const lost = result.attackerLosses[type] || 0;
+      const surviving = sent - lost;
       if (surviving > 0) db.prepare('UPDATE units SET ' + type + ' = ' + type + ' + ? WHERE village_id = ?').run(surviving, village.id);
     });
 
-    // Hradby
-    if (result.attackerWins) {
-      const hasRam = (unitsSent.ram || 0) > 0;
-      const hasCatapult = (unitsSent.catapult || 0) > 0;
-      if (hasRam || hasCatapult) {
-        const wallDmg = hasRam ? 1 : 0;
-        const catDmg = Math.floor((unitsSent.catapult || 0) / 5);
-        db.prepare('UPDATE barbarian_villages SET wall_level = MAX(0, wall_level - ?) WHERE id = ?').run(wallDmg + catDmg, barb.id);
+    // Snížení oddanosti barbara šlechticem
+    const survivingBarbNobles = (unitsSent.noble || 0) - (result.attackerLosses.noble || 0);
+    if (survivingBarbNobles > 0 && result.attackerWins) {
+      const loyaltyDrop = Math.floor(20 + Math.random() * 16);
+      const currentLoyalty = updatedBarb.loyalty !== undefined ? updatedBarb.loyalty : 100;
+      const newLoyalty = currentLoyalty - loyaltyDrop;
+      if (newLoyalty <= 0) {
+        // Barbar se přebírá hráčem!
+        const conquestNow = Math.floor(Date.now()/1000);
+        const newVillageId = db.prepare('INSERT INTO villages (user_id, world_id, name, x, y, loyalty, last_updated) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+          village.user_id, updatedBarb.world_id, updatedBarb.name, updatedBarb.x, updatedBarb.y, 25, conquestNow
+        ).lastInsertRowid;
+        initVillage(newVillageId);
+        // Přidej suroviny barbara
+        const barbWood = Math.floor(updatedBarb.wood);
+        const barbClay = Math.floor(updatedBarb.clay);
+        const barbIron = Math.floor(updatedBarb.iron);
+        db.prepare('UPDATE resources SET wood = wood + ?, clay = clay + ?, iron = iron + ? WHERE village_id = ?').run(barbWood, barbClay, barbIron, newVillageId);
+        // Ulož battle report o dobytí
+        // Report o dobytí se uloží jako součást normálního battle reportu výše
+        // Smaž barbara
+        db.prepare('DELETE FROM barbarian_villages WHERE id = ?').run(barb.id);
+      } else {
+        db.prepare('UPDATE barbarian_villages SET loyalty = ? WHERE id = ?').run(newLoyalty, barb.id);
       }
     }
+    // Hradby - pouze beranidly, ne špehy
+    if (result.attackerWins && !result.spySuccess && result.wallDamage > 0) {
+      const newWallLevel = Math.max(0, barbWall - result.wallDamage);
+      // Přepočítej body barbara po zničení hradeb
+      const barbBuildingsNow = updatedBarb.buildings ? JSON.parse(updatedBarb.buildings) : [];
+      const updatedBuildings = barbBuildingsNow.map(b => b.type === 'wall' ? {...b, level: newWallLevel} : b);
+      const newBarbPoints = updatedBuildings.reduce((sum, b) => {
+        const t = BUILDING_POINTS[b.type];
+        return sum + (t && b.level > 0 ? (t[Math.min(b.level, t.length)-1] || 0) : 0);
+      }, 0);
+      db.prepare('UPDATE barbarian_villages SET wall_level = ?, points = ?, buildings = ? WHERE id = ?').run(newWallLevel, newBarbPoints, JSON.stringify(updatedBuildings), barb.id);
+    }
 
+    // Špehovací data bárbara
+    const survivingBarbSpies = (unitsSent.spy || 0) - (result.attackerLosses.spy || 0);
+    let barbSpyBuildings = null, barbSpyUnits = null, barbSpyResources = null;
+    if (survivingBarbSpies > 0 && result.spySuccess) {
+      const barbBuildingsData = updatedBarb.buildings ? JSON.parse(updatedBarb.buildings) : generateBarbBuildings(updatedBarb.points || 26, barbWall);
+      barbSpyBuildings = JSON.stringify(barbBuildingsData);
+      barbSpyUnits = JSON.stringify({});
+      barbSpyResources = JSON.stringify({ wood: Math.floor(updatedBarb.wood), clay: Math.floor(updatedBarb.clay), iron: Math.floor(updatedBarb.iron) });
+    }
     // Ulož report
     const attackNow = Math.floor(Date.now() / 1000);
-    db.prepare('INSERT INTO battle_reports (attacker_user_id, defender_user_id, attacker_village_id, defender_village_id, attacker_units_sent, attacker_losses, defender_losses, stolen_wood, stolen_clay, stolen_iron, wall_before, wall_after, attacker_wins, total_attack, total_defense, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+    db.prepare('INSERT INTO battle_reports (attacker_user_id, defender_user_id, attacker_village_id, defender_village_id, attacker_units_sent, attacker_losses, defender_losses, stolen_wood, stolen_clay, stolen_iron, wall_before, wall_after, attacker_wins, total_attack, total_defense, created_at, spy_buildings, spy_units, spy_resources) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
       village.user_id, 0, village.id, 0,
       JSON.stringify(unitsSent), JSON.stringify(result.attackerLosses),
       JSON.stringify({}),
-      stolenWood, stolenClay, stolenIron, barbWall, Math.max(0, barbWall-1),
-      result.attackerWins ? 1 : 0, result.totalAttack, result.totalDefense, attackNow
+      stolenWood, stolenClay, stolenIron, barbWall, Math.max(0, barbWall - (result.spySuccess ? 0 : result.wallDamage)),
+      result.attackerWins ? 1 : 0, result.totalAttack, result.totalDefense, attackNow,
+      barbSpyBuildings, barbSpyUnits, barbSpyResources
     );
     db.prepare("UPDATE barbarian_attacks SET status = 'resolved' WHERE id = ?").run(attack.id);
+    } catch(e) {
+      console.error('Barb attack error:', e.message);
+      db.prepare("UPDATE barbarian_attacks SET status = 'resolved' WHERE id = ?").run(attack.id);
+    }
   });
 }
 
@@ -1441,7 +1650,15 @@ setInterval(() => {
         const wallChance = 0.05 * worldSpeed * elapsed;
         const newWall = (b.wall_level < 20 && Math.random() < wallChance)
           ? b.wall_level + 1 : b.wall_level;
+        // Regeneruj budovy každých ~100 bodů nebo při prvním nastavení
+      const shouldRegen = !b.buildings || Math.floor(newPoints / 100) > Math.floor((b.points||26) / 100);
+      if (shouldRegen) {
+        const barbBuildings = generateBarbBuildings(newPoints, newWall);
+        const realPoints = calcBarbPoints(barbBuildings);
+        db.prepare('UPDATE barbarian_villages SET points = ?, wall_level = ?, buildings = ? WHERE id = ?').run(realPoints, newWall, JSON.stringify(barbBuildings), b.id);
+      } else {
         db.prepare('UPDATE barbarian_villages SET points = ?, wall_level = ? WHERE id = ?').run(newPoints, newWall, b.id);
+      }
       });
     });
   } catch(e) {}
@@ -1569,3 +1786,76 @@ function processSupport() {
   db.prepare("UPDATE support SET status = 'active' WHERE arrive_time <= ? AND status = 'traveling'").run(now);
 }
 setInterval(processSupport, 10000);
+
+router.get('/village/:id/manor', requireLogin, (req, res) => {
+  const village = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
+  if (!village) return res.redirect('/game');
+  updateResources(village.id);
+  const resources = db.prepare('SELECT * FROM resources WHERE village_id = ?').get(village.id);
+  const buildings = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(village.id);
+  const manorLevel = buildings.find(b => b.type === 'manor')?.level || 0;
+  if (manorLevel < 1) return res.redirect('/village/' + village.id);
+  const units = db.prepare('SELECT * FROM units WHERE village_id = ?').get(village.id);
+  const coins = db.prepare('SELECT * FROM coins WHERE village_id = ?').get(village.id) || { amount: 0 };
+  const villageCount = db.prepare('SELECT COUNT(*) as c FROM villages WHERE user_id = ?').get(req.session.userId).c;
+  const nobleCount = units?.noble || 0;
+  // Celkem šlechticů které jsi kdy vytvořil = aktuální počet + ti v queue
+  const nobleInQueue = db.prepare("SELECT COUNT(*) as c FROM training_queue WHERE village_id = ? AND unit_type = 'noble'").get(village.id).c;
+  const totalNoblesEver = nobleCount + nobleInQueue;
+  // Pro N-tého šlechtice potřebuješ N mincí celkem
+  const coinsNeeded = totalNoblesEver + 1;
+  const queue = db.prepare("SELECT * FROM training_queue WHERE village_id = ? AND unit_type = 'noble' ORDER BY finish_time").all(village.id);
+  const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
+  const woodLevel = buildings.find(b => b.type === 'wood_camp')?.level || 0;
+  const clayLevel = buildings.find(b => b.type === 'clay_pit')?.level || 0;
+  const ironLevel = buildings.find(b => b.type === 'iron_mine')?.level || 0;
+  const ws = village.world_speed || 1;
+  const production = { wood: getProduction(woodLevel)*ws, clay: getProduction(clayLevel)*ws, iron: getProduction(ironLevel)*ws };
+  const cap = getCapacity(buildings.find(b => b.type === 'warehouse')?.level || 1);
+  res.render('manor', { village, resources, buildings, manorLevel, units, coins, coinsNeeded, queue, unreadCount, username: req.session.username, production, cap, UNITS, worldSpeed: village.world_speed || 1, queryError: req.query.error || null });
+});
+
+router.post('/village/:id/manor/mint', requireLogin, (req, res) => {
+  const village = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
+  if (!village) return res.redirect('/game');
+  updateResources(village.id);
+  const resources = db.prepare('SELECT * FROM resources WHERE village_id = ?').get(village.id);
+  const COIN_COST = { wood: 28000, clay: 30000, iron: 25000 };
+  if (resources.wood < COIN_COST.wood || resources.clay < COIN_COST.clay || resources.iron < COIN_COST.iron) return res.redirect('/village/' + village.id + '/manor?error=resources');
+  db.prepare('UPDATE resources SET wood = wood - ?, clay = clay - ?, iron = iron - ? WHERE village_id = ?').run(COIN_COST.wood, COIN_COST.clay, COIN_COST.iron, village.id);
+  const existing = db.prepare('SELECT * FROM coins WHERE village_id = ?').get(village.id);
+  if (existing) db.prepare('UPDATE coins SET amount = amount + 1 WHERE village_id = ?').run(village.id);
+  else db.prepare('INSERT INTO coins (village_id, amount) VALUES (?, 1)').run(village.id);
+  res.redirect('/village/' + village.id + '/manor');
+});
+
+router.post('/village/:id/manor/train', requireLogin, (req, res) => {
+  const village = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
+  if (!village) return res.redirect('/game');
+  updateResources(village.id);
+  const resources = db.prepare('SELECT * FROM resources WHERE village_id = ?').get(village.id);
+  const buildings = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(village.id);
+  const manorLevel = buildings.find(b => b.type === 'manor')?.level || 0;
+  if (manorLevel < 1) return res.redirect('/village/' + village.id);
+  const units = db.prepare('SELECT * FROM units WHERE village_id = ?').get(village.id);
+  const coins = db.prepare('SELECT * FROM coins WHERE village_id = ?').get(village.id) || { amount: 0 };
+  const nobleCount2 = units?.noble || 0;
+  const nobleInQueue2 = db.prepare("SELECT COUNT(*) as c FROM training_queue WHERE village_id = ? AND unit_type = 'noble'").get(village.id).c;
+  const totalNoblesEver2 = nobleCount2 + nobleInQueue2;
+  const coinsNeeded = totalNoblesEver2 + 1;
+  if (coins.amount < coinsNeeded) return res.redirect('/village/' + village.id + '/manor?error=coins');
+  const NOBLE = UNITS['noble'];
+  if (resources.wood < NOBLE.wood || resources.clay < NOBLE.clay || resources.iron < NOBLE.iron) return res.redirect('/village/' + village.id + '/manor?error=resources');
+  const farmLvl = buildings.find(b => b.type === 'farm')?.level || 1;
+  const farmCap = getFarmCapacity(farmLvl);
+  const usedPop = getUsedPopulation(village.id);
+  if (usedPop + NOBLE.pop > farmCap) return res.redirect('/village/' + village.id + '/manor?error=population');
+  db.prepare('UPDATE resources SET wood = wood - ?, clay = clay - ?, iron = iron - ? WHERE village_id = ?').run(NOBLE.wood, NOBLE.clay, NOBLE.iron, village.id);
+  // Mince se nespotřebují - zůstávají jako celkový počet vyražených
+  const now = Math.floor(Date.now() / 1000);
+  const lastQueue = db.prepare("SELECT MAX(finish_time) as last FROM training_queue WHERE village_id = ? AND unit_type = 'noble'").get(village.id);
+  const startTime = Math.max(now, lastQueue?.last || 0);
+  const trainTime = getTrainTime('noble', manorLevel, village.world_speed || 1);
+  db.prepare('INSERT INTO training_queue (village_id, unit_type, amount, finish_time, given, created_at) VALUES (?, ?, ?, ?, 0, ?)').run(village.id, 'noble', 1, startTime + trainTime, now);
+  res.redirect('/village/' + village.id + '/manor');
+});
