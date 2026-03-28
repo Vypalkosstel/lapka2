@@ -1,93 +1,100 @@
 <!DOCTYPE html>
 <html lang="cs">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Divoké Kmeny — <%= village.name %></title>
-<link rel="stylesheet" href="/styles.css"/>
+  <meta charset="UTF-8">
+  <title><%= village.name %> (<%= village.x %>|<%= village.y %>) - Divoké Kmeny</title>
+  <link rel="stylesheet" type="text/css" href="/game.css">
+  <link rel="stylesheet" type="text/css" href="/overview.css">
+  <link rel="shortcut icon" href="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/favicon-32x32.webp">
 </head>
-<body id="ds_body" class="desktop">
+<body id="ds_body" class="desktop" dir="ltr">
 
-<!-- ══ HORNÍ LIŠTA ══ -->
-<div class="top_bar">
-  <div class="bg_left"></div>
-  <div class="bg_right"></div>
-</div>
+<div class="top_bar"><div class="bg_left"></div><div class="bg_right"></div></div>
 <div class="top_shadow"></div>
+<div class="top_background"></div>
+<div class="questlog_placeholder">&nbsp;</div>
 
-<!-- Navigační menu v liště -->
-<div id="topContainer">
-  <div id="topTable">
-    <div class="menu-tw">
-      <div class="menu-item-tw active">
-        <a href="/village/<%= village.id %>">
-          <span class="icon header" style="display:inline-block;width:14px;height:14px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/icons/overview.webp') no-repeat center/contain;vertical-align:middle;margin-right:3px;"></span>
-          Náhled
-        </a>
-      </div>
-      <div class="menu-item-tw">
-        <a href="/world/<%= village.world_id %>/map">
-          <span class="icon header" style="display:inline-block;width:14px;height:14px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/icons/map2.webp') no-repeat center/contain;vertical-align:middle;margin-right:3px;"></span>
-          Mapa
-        </a>
-      </div>
-      <div class="menu-item-tw">
-        <a href="/notifications">
-          Oznámení
-          <% if (globalUnreadNotif > 0) { %><span class="badge">(<%= globalUnreadNotif %>)</span><% } %>
-        </a>
-      </div>
-      <div class="menu-item-tw">
-        <a href="/messages">
-          Zprávy
-          <% if (globalUnreadCount > 0) { %><span class="badge">(<%= globalUnreadCount %>)</span><% } %>
-        </a>
-      </div>
-      <div id="topdisplay">
-        <div class="bg">
-          <a href="/world/<%= village.world_id %>/ranking">Žebříček</a>
-          <div class="rank">(<span id="village-pts-top"><%= villagePoints %></span> B)</div>
-        </div>
-      </div>
-      <div class="menu-item-tw">
-        <a href="/world/<%= village.world_id %>/tribes">Kmen</a>
-      </div>
-      <div class="menu-item-tw">
-        <a href="/profile/<%= globalUserId %>">
-          <span class="icon header" style="display:inline-block;width:14px;height:14px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/icons/settings2.webp') no-repeat center/contain;vertical-align:middle;margin-right:3px;"></span>
-          Profil
-        </a>
-      </div>
-      <div class="menu-item-tw">
-        <a href="/village/<%= village.id %>/townhall">Hlavní budova</a>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ══ HLAVNÍ LAYOUT S RÁMEČKEM ══ -->
 <table id="main_layout" cellspacing="0">
+  <tbody>
   <tr style="height:48px;">
-    <td class="topbar fixed" style="width:25px;"></td>
-    <td class="topbar center fixed" style="text-align:center;"></td>
-    <td class="topbar right fixed" style="width:25px;"></td>
+    <td class="topbar left fixed"></td>
+    <td class="topbar center fixed">
+      <div id="topContainer">
+        <table id="topTable" style="text-align:center;" cellspacing="0">
+          <tbody><tr><td style="text-align:center;">
+            <table class="menu nowrap" style="white-space:nowrap;">
+              <tbody><tr id="menu_row">
+                <td class="menu-side"></td>
+
+                <td class="menu-item <%= currentPage==='village'?'active':'' %>">
+                  <a href="/village/<%= village.id %>">
+                    <span class="icon header overview"></span> Náhled
+                  </a>
+                </td>
+
+                <td class="menu-item <%= currentPage==='map'?'active':'' %>">
+                  <a href="/world/<%= village.world_id %>/map">
+                    <span class="icon header map2"></span> Mapa
+                  </a>
+                </td>
+
+                <td class="menu-item <%= currentPage==='notifications'?'active':'' %>">
+                  <a href="/notifications">
+                    <span class="icon header new_report"></span>
+                    Oznámení<% if(globalUnreadNotif>0){%><span class="badge badge-report"> (<%= globalUnreadNotif %>)</span><%}%>
+                  </a>
+                </td>
+
+                <td class="menu-item <%= currentPage==='messages'?'active':'' %>">
+                  <a href="/messages">
+                    <span class="icon header new_mail"></span>
+                    Zprávy<% if(globalUnreadCount>0){%><span class="badge badge-mail"> (<%= globalUnreadCount %>)</span><%}%>
+                  </a>
+                </td>
+
+                <td class="menu-item lpad"> </td>
+                <td class="menu-item" id="topdisplay">
+                  <div class="bg">
+                    <a href="/world/<%= village.world_id %>/ranking">Žebříček</a>
+                    <div class="rank">(<span id="rank_points"><%= villagePoints %></span> B)</div>
+                  </div>
+                </td>
+                <td class="menu-item rpad"> </td>
+
+                <td class="menu-item <%= currentPage==='tribes'?'active':'' %>">
+                  <a href="/world/<%= village.world_id %>/tribes"><span class="icon header no_new_post"></span>Kmen</a>
+                </td>
+
+                <td class="menu-item <%= currentPage==='profile'?'active':'' %>">
+                  <a href="/profile/<%= globalUserId %>">
+                    <span class="icon header profile"></span> Profil
+                  </a>
+                </td>
+
+                <td class="menu-item">
+                  <a href="/settings">
+                    <span class="icon header settings"></span> Nastavení
+                  </a>
+                </td>
+
+              </tr></tbody>
+            </table>
+          </td></tr></tbody>
+        </table>
+      </div>
+    </td>
+    <td class="topbar right fixed"></td>
   </tr>
 
   <tr class="shadedBG">
-    <td class="bg_left_col"><div class="bg_left_inner"></div></td>
+    <td class="bg_left"><div class="bg_left"></div></td>
 
     <td class="maincell">
 
-      <div class="questlog_placeholder">&nbsp;</div>
-
-      <!-- Název vesnice + statusbar -->
-      <table id="header_info" align="center" width="100%" cellspacing="0">
+      <!-- header_info -->
+      <table id="header_info" align="center" width="100%" cellspacing="0";>
         <colgroup>
-          <col width="1%">
-          <col width="96%">
-          <col width="1%">
-          <col width="1%">
-          <col width="1%">
+          <col width="1%"><col width="96%"><col width="1%"><col width="1%"><col width="1%">
         </colgroup>
         <tbody><tr>
 
@@ -108,15 +115,12 @@
                   </tr></tbody>
                 </table>
               </td></tr>
-              <tr class="newStyleOnly"><td class="shadow">
-                <div class="leftshadow"> </div>
-                <div class="rightshadow"> </div>
-              </td></tr>
+              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
               </tbody>
             </table>
           </td>
 
-          <td align="right" class="topAlign"> </td><!-- flexible gap -->
+          <td align="right" class="topAlign"> </td>
           <td align="right" class="topAlign"></td>
 
           <!-- Resources -->
@@ -126,59 +130,39 @@
                 <table class="box smallPadding" cellspacing="0" style="empty-cells:show;">
                   <tbody><tr style="height:20px;">
                     <td class="box-item icon-box firstcell">
-                      <a href="/village/<%= village.id %>/building/wood_camp" title="Dřevo - <%= production.wood %> za hodinu">
-                        <span class="icon header wood"> </span>
-                      </a>
+                      <a href="/village/<%= village.id %>/building/wood_camp" title="Dřevo - <%= production.wood %> za hodinu"><span class="icon header wood"> </span></a>
                     </td>
                     <td class="box-item" style="position:relative;">
-                      <span id="wood_res" class="res <%= resources.wood >= cap*0.99 ? 'at-cap' : resources.wood >= cap*0.9 ? 'near-cap' : '' %>"
-                            title="Dřevo - <%= production.wood %> za hodinu"><%= Math.floor(resources.wood) %></span>
+                      <span id="wood_res" class="res <%= resources.wood>=cap*0.99?'at-cap':resources.wood>=cap*0.9?'near-cap':'' %>" title="Dřevo - <%= production.wood %> za hodinu"><%= Math.floor(resources.wood) %></span>
                     </td>
-
                     <td class="box-item icon-box">
-                      <a href="/village/<%= village.id %>/building/clay_pit" title="Hlína - <%= production.clay %> za hodinu">
-                        <span class="icon header stone"> </span>
-                      </a>
+                      <a href="/village/<%= village.id %>/building/clay_pit" title="Hlína - <%= production.clay %> za hodinu"><span class="icon header stone"> </span></a>
                     </td>
                     <td class="box-item">
-                      <span id="stone_res" class="res <%= resources.clay >= cap*0.99 ? 'at-cap' : resources.clay >= cap*0.9 ? 'near-cap' : '' %>"
-                            title="Hlína - <%= production.clay %> za hodinu"><%= Math.floor(resources.clay) %></span>
+                      <span id="stone_res" class="res <%= resources.clay>=cap*0.99?'at-cap':resources.clay>=cap*0.9?'near-cap':'' %>" title="Hlína - <%= production.clay %> za hodinu"><%= Math.floor(resources.clay) %></span>
                     </td>
-
                     <td class="box-item icon-box">
-                      <a href="/village/<%= village.id %>/building/iron_mine" title="Železo - <%= production.iron %> za hodinu">
-                        <span class="icon header iron"> </span>
-                      </a>
+                      <a href="/village/<%= village.id %>/building/iron_mine" title="Železo - <%= production.iron %> za hodinu"><span class="icon header iron"> </span></a>
                     </td>
                     <td class="box-item">
-                      <span id="iron_res" class="res <%= resources.iron >= cap*0.99 ? 'at-cap' : resources.iron >= cap*0.9 ? 'near-cap' : '' %>"
-                            title="Železo - <%= production.iron %> za hodinu"><%= Math.floor(resources.iron) %></span>
+                      <span id="iron_res" class="res <%= resources.iron>=cap*0.99?'at-cap':resources.iron>=cap*0.9?'near-cap':'' %>" title="Železo - <%= production.iron %> za hodinu"><%= Math.floor(resources.iron) %></span>
                     </td>
-
                     <td class="box-item icon-box">
-                      <a href="/village/<%= village.id %>/building/warehouse" title="Kapacita Skladiště">
-                        <span class="icon header resources"> </span>
-                      </a>
+                      <a href="/village/<%= village.id %>/building/warehouse" title="Kapacita Skladiště"><span class="icon header resources"> </span></a>
                     </td>
                     <td class="box-item">
                       <span id="storage_res" title="Kapacita Skladiště"><%= cap %></span>
                     </td>
-
                     <td class="box-item icon-box">
-                      <a href="/village/<%= village.id %>/building/farm" title="Selský dvůr">
-                        <span class="icon header population"> </span>
-                      </a>
+                      <a href="/village/<%= village.id %>/building/farm" title="Selský dvůr"><span class="icon header population"> </span></a>
                     </td>
                     <td class="box-item" align="center" style="margin:0;padding:0;" title="Selský dvůr">
-                      <span id="pop_current_label" class="<%= usedPop >= farmCap*0.9 ? 'near-cap' : '' %>"><%= usedPop %></span>/<span id="pop_max_label"><%= farmCap %></span>
+                      <span id="pop_current_label" class="<%= usedPop>=farmCap*0.9?'near-cap':'' %>"><%= usedPop %></span>/<span id="pop_max_label"><%= farmCap %></span>
                     </td>
                   </tr></tbody>
                 </table>
               </td></tr>
-              <tr class="newStyleOnly"><td class="shadow">
-                <div class="leftshadow"> </div>
-                <div class="rightshadow"> </div>
-              </td></tr>
+              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
               </tbody>
             </table>
           </td>
@@ -200,9 +184,7 @@
                       </a>
                     </td>
                     <td class="box-item icon-box">
-                      <a href="/village/<%= village.id %>/statue" title="Paladin">
-                        <span class="icon header knight"></span>
-                      </a>
+                      <a href="/village/<%= village.id %>/statue" title="Paladin"><span class="icon header knight"></span></a>
                     </td>
                     <td class="box-item icon-box">
                       <a href="/village/<%= village.id %>/relics" title="Relikvie">
@@ -212,10 +194,7 @@
                   </tr></tbody>
                 </table>
               </td></tr>
-              <tr class="newStyleOnly"><td class="shadow">
-                <div class="leftshadow"> </div>
-                <div class="rightshadow"> </div>
-              </td></tr>
+              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
               </tbody>
             </table>
           </td>
@@ -239,10 +218,7 @@
                   </tr></tbody>
                 </table>
               </td></tr>
-              <tr class="newStyleOnly"><td class="shadow">
-                <div class="leftshadow"> </div>
-                <div class="rightshadow"> </div>
-              </td></tr>
+              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
               </tbody>
             </table>
           </td>
@@ -250,18 +226,54 @@
         </tr></tbody>
       </table>
 
-      <!-- CONTENT BORDER -->
-      <table align="center" id="contentContainer" width="100%" style="border-collapse:collapse;">
-        <tr><td>
+      <!-- contentContainer -->
+      <table align="center" id="contentContainer" width="100%">
+        <tbody><tr><td>
           <table class="content-border" width="100%" cellspacing="0">
-            <tr><td id="inner-border">
-              <table class="main" align="left" width="100%">
-                <tr><td id="content_value">
+            <tbody><tr><td id="inner-border">
+              <table class="main" align="left">
+                <tbody><tr><td id="content_value">
+
+                  <%
+                    const dbToTW = {
+                      townhall:'main', wood_camp:'wood', clay_pit:'stone', iron_mine:'iron',
+                      warehouse:'storage', hiding_place:'hide', barracks:'barracks',
+                      smithy:'smith', stable:'stable', workshop:'garage', market:'market',
+                      farm:'farm', wall:'wall', statue:'statue', courtyard:'place',
+                    };
+                    const bldMap = {};
+                    buildings.forEach(b => { bldMap[dbToTW[b.type]||b.type] = b.level; });
+
+                    const twToRoute = {
+                      main:'townhall', barracks:'barracks', place:'courtyard', statue:'statue', smith:'smithy',
+                      wood:'building/wood_camp', stone:'building/clay_pit', iron:'building/iron_mine',
+                      farm:'building/farm', storage:'building/warehouse', hide:'building/hiding_place',
+                      market:'building/market', stable:'barracks', garage:'barracks', wall:'building/wall',
+                    };
+
+                    function getSprite(id, level) {
+                      if (!level) return 0;
+                      switch(id) {
+                        case 'main':    return level<=4?1:level<=14?2:3;
+                        case 'barracks':return level<=4?1:level<=19?2:3;
+                        case 'stable': case 'garage': return level<=4?1:level<=9?2:3;
+                        case 'smith':  case 'market': return level<=4?1:level<=14?2:3;
+                        case 'wood': case 'stone': case 'iron': case 'farm': case 'storage':
+                          return level<=9?1:level<=19?2:3;
+                        case 'wall': return level<=4?1:level<=14?2:3;
+                        default: return 1;
+                      }
+                    }
+
+                    const VISUAL_ORDER = ['wall','main','barracks','place','statue',
+                      'wood','stone','iron','farm','storage','hide','smith','market','stable','garage'];
+                  %>
 
                   <table cellspacing="0" cellpadding="0" id="overviewtable">
-                    <tr>
-                      <!-- ═══ LEVÝ SLOUPEC ═══ -->
-                      <td id="leftcolumn" valign="top" width="670" style="width:670px;min-width:670px;">
+                    <tbody><tr>
+
+                      <!-- LEFT COLUMN -->
+                      <td valign="top" id="leftcolumn">
 
                         <div id="show_summary" class="vis moveable widget" style="width:660px;overflow:hidden;">
                           <h4 class="with-button">
@@ -272,47 +284,6 @@
                           </h4>
                           <div class="widget_content" style="display:block;padding:0;">
                             <div class="visual day" id="village-visual">
-
-                              <%
-                                const dbToTW = {
-                                  townhall:'main', wood_camp:'wood', clay_pit:'stone', iron_mine:'iron',
-                                  warehouse:'storage', hiding_place:'hide', barracks:'barracks',
-                                  smithy:'smith', stable:'stable', workshop:'garage', market:'market',
-                                  farm:'farm', wall:'wall', statue:'statue', courtyard:'place',
-                                };
-                                const bldMap = {};
-                                buildings.forEach(b => { bldMap[dbToTW[b.type]||b.type] = b.level; });
-
-                                const twToRoute = {
-                                  main:'townhall', barracks:'barracks', place:'courtyard',
-                                  statue:'statue', smith:'smithy',
-                                  wood:'building/wood_camp', stone:'building/clay_pit',
-                                  iron:'building/iron_mine', farm:'building/farm',
-                                  storage:'building/warehouse', hide:'building/hiding_place',
-                                  market:'building/market', stable:'barracks',
-                                  garage:'barracks', wall:'building/wall',
-                                };
-
-                                function getSprite(id, level) {
-                                  if (level === 0) return 0;
-                                  switch(id) {
-                                    case 'main':    return level<=4?1:level<=14?2:3;
-                                    case 'barracks':return level<=4?1:level<=19?2:3;
-                                    case 'stable':
-                                    case 'garage':  return level<=4?1:level<=9?2:3;
-                                    case 'smith':
-                                    case 'market':  return level<=4?1:level<=14?2:3;
-                                    case 'wood': case 'stone': case 'iron':
-                                    case 'farm': case 'storage':
-                                                    return level<=9?1:level<=19?2:3;
-                                    case 'wall':    return level<=4?1:level<=14?2:3;
-                                    default:        return 1;
-                                  }
-                                }
-
-                                const VISUAL_ORDER = ['wall','main','barracks','place','statue',
-                                  'wood','stone','iron','farm','storage','hide','smith','market','stable','garage'];
-                              %>
 
                               <!-- Wall -->
                               <div id="vb-wall"
@@ -391,9 +362,8 @@
 
                         <!-- Poznámky -->
                         <div id="show_notes" class="vis moveable widget">
-                          <h4 class="with-button">
-                            <img class="widget-button widget-toggle-btn" data-widget="show_notes"
-                                 src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−"/>
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
                             Poznámky o vesnici
                             <a id="edit_notes_link" href="#" style="font-size:10px;margin-left:8px;">[upravit]</a>
                           </h4>
@@ -418,161 +388,154 @@
 
                       </td><!-- #leftcolumn -->
 
+                      <!-- RIGHT COLUMN -->
                       <td valign="top" id="rightcolumn">
-                          <!-- Ochrana před útokem -->
-                          <div id="show_newbie" class="vis moveable widget">
-                            <h4 class="head with-button">
-                              <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
-                              Obrana před útokem
-                            </h4>
-                            <div class="widget_content" style="display:block;">
-                              <div class="vis_item">
-                                Tvá začátečnická ochrana skončí zítra v 19:55:23.
-                              </div>
-                            </div>
-                          </div>
 
-                          <!-- Produkce -->
-                          <div id="show_prod" class="vis moveable widget">
-                            <h4 class="head with-button">
-                              <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
-                              Produkce
-                            </h4>
-                            <div class="widget_content" style="display:block;">
-                              <table width="100%">
-                                <tbody>
-                                  <tr class="nowrap">
-                                    <td width="70">
-                                      <a href="/village/<%= village.id %>/building/wood_camp"><span class="icon header wood"> </span></a> Dřevo
-                                    </td>
-                                    <td><strong><%= production.wood %></strong> za hodinu</td>
-                                  </tr>
-                                  <tr class="nowrap">
-                                    <td width="70">
-                                      <a href="/village/<%= village.id %>/building/clay_pit"><span class="icon header stone"> </span></a> Hlína
-                                    </td>
-                                    <td><strong><%= production.clay %></strong> za hodinu</td>
-                                  </tr>
-                                  <tr class="nowrap">
-                                    <td width="70">
-                                      <a href="/village/<%= village.id %>/building/iron_mine"><span class="icon header iron"> </span></a> Železo
-                                    </td>
-                                    <td><strong><%= production.iron %></strong> za hodinu</td>
-                                  </tr>
-                                </tbody>
-                              </table>
-                            </div>
+                        <!-- Ochrana -->
+                        <div id="show_newbie" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Obrana před útokem
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <div class="vis_item">Tvá začátečnická ochrana skončí zítra v 19:55:23.</div>
                           </div>
+                        </div>
 
-                          <!-- Jednotky -->
-                          <div id="show_units" class="vis moveable widget">
-                            <h4 class="head with-button">
-                              <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
-                              Jednotky
-                            </h4>
-                            <div class="widget_content" style="display:block;">
-                              <table id="unit_overview_table" class="vis bordered-table" width="100%" style="vertical-align:middle;">
-                                <thead>
-                                  <tr style="border-bottom-width:1px;">
-                                    <td>
-                                      <div style="width:15%;float:left;">
-                                        <a class="units-widget-prev" data-direction="-1"><div class="widget-arrow arrowLeft"> </div></a>
-                                      </div>
-                                      <div style="line-height:22px;height:22px;width:70%;float:left;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">
-                                        <strong class="units-widget-group" style="color:#603000;">Vlastní</strong>
-                                      </div>
-                                      <div style="width:15%;float:right;text-align:right;">
-                                        <a class="units-widget-next" data-direction="1"><div class="widget-arrow arrowRight"> </div></a>
-                                      </div>
-                                    </td>
-                                  </tr>
-                                </thead>
-                                <tbody id="unit-tbody">
-                                  <%
-                                    const unitDefs = [
-                                      { key:'spear',     icon:'unit_spear',    label:'Kopiník'          },
-                                      { key:'sword',     icon:'unit_sword',    label:'Šermíř'           },
-                                      { key:'axe',       icon:'unit_axe',      label:'Sekerník'         },
-                                      { key:'archer',    icon:'unit_archer',   label:'Lučištník'        },
-                                      { key:'spy',       icon:'unit_spy',      label:'Špeh'             },
-                                      { key:'light_cav', icon:'unit_light',    label:'Lehká kavalérie'  },
-                                      { key:'archer_cav',icon:'unit_marcher',  label:'Lučištník na koni'},
-                                      { key:'heavy_cav', icon:'unit_heavy',    label:'Těžká kavalérie'  },
-                                      { key:'ram',       icon:'unit_ram',      label:'Beranidlo'        },
-                                      { key:'catapult',  icon:'unit_catapult', label:'Katapult'         },
-                                      { key:'paladin',   icon:'unit_knight',   label:'Paladin'          },
-                                    ];
-                                    const hasAny = units && unitDefs.some(u => (units[u.key] || 0) > 0);
-                                  %>
-                                  <% if (hasAny) { %>
-                                  <tr class="home_unit">
-                                    <% unitDefs.forEach(function(u) { %>
-                                    <% if ((units[u.key] || 0) > 0) { %>
-                                    <td title="<%= u.label %>">
-                                      <img src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/unit/<%= u.icon %>@2x.webp"
-                                          onerror="this.src='https://dscs.innogamescdn.com/asset/7a2845af/graphic/unit/<%= u.icon %>.png';this.onerror=null;"
-                                          alt="<%= u.label %>" style="width:25px;height:25px;">
-                                      <div class="unit-count"><%= units[u.key] %></div>
-                                    </td>
-                                    <% } %>
-                                    <% }); %>
-                                  </tr>
-                                  <% } else { %>
-                                  <tr><td style="padding:4px 6px;font-size:11px;color:#7a6040;font-style:italic;">Žádné jednotky</td></tr>
-                                  <% } %>
-                                </tbody>
-                                <tfoot>
-                                  <tr>
-                                    <td><a href="/village/<%= village.id %>/barracks">» naverbovat</a></td>
-                                  </tr>
-                                </tfoot>
-                              </table>
-                            </div>
+                        <!-- Fronta výstavby -->
+                        <div id="show_queue" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Fronta výstavby <span id="queue-badge" style="font-size:10px;color:#7a6040;font-weight:400;"></span>
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <div id="queue-list"><span class="queue-empty">Žádná budova se právě nestaví.</span></div>
                           </div>
+                        </div>
 
-                          <!-- Oddanost (skrytá pokud není šlechtic) -->
-                          <% if ((bldMap['manor'] || 0) >= 1) { %>
-                          <div id="show_mood" class="vis moveable widget">
-                            <h4 class="head with-button">
-                              <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
-                              Oddanost
-                            </h4>
-                            <div class="widget_content" style="display:block;">
-                              <div class="vis_item">
-                                Oddanost vesnice: <strong><%= Math.round(village.loyalty || 100) %>/100</strong>
-                              </div>
-                            </div>
+                        <!-- Produkce -->
+                        <div id="show_prod" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Produkce
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <table width="100%">
+                              <tbody>
+                                <tr class="nowrap">
+                                  <td width="70"><a href="/village/<%= village.id %>/building/wood_camp"><span class="icon header wood"> </span></a> Dřevo</td>
+                                  <td><strong id="prod-wood"><%= production.wood %></strong> za hodinu</td>
+                                </tr>
+                                <tr class="nowrap">
+                                  <td width="70"><a href="/village/<%= village.id %>/building/clay_pit"><span class="icon header stone"> </span></a> Hlína</td>
+                                  <td><strong id="prod-clay"><%= production.clay %></strong> za hodinu</td>
+                                </tr>
+                                <tr class="nowrap">
+                                  <td width="70"><a href="/village/<%= village.id %>/building/iron_mine"><span class="icon header iron"> </span></a> Železo</td>
+                                  <td><strong id="prod-iron"><%= production.iron %></strong> za hodinu</td>
+                                </tr>
+                              </tbody>
+                            </table>
                           </div>
-                          <% } %>
+                        </div>
 
-                          <!-- Aktivní bonus -->
-                          <div id="show_effects" class="vis moveable widget">
-                            <h4 class="head with-button">
-                              <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
-                              Aktivní bonus
-                            </h4>
-                            <div class="widget_content" style="display:block;">
-                              <table style="width:100%;">
-                                <tbody>
-                                  <tr>
-                                    <td class="village_overview_effect">
-                                      <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/relic_system/no_relic.webp" alt="" style="vertical-align:middle;">
-                                      <a href="/village/<%= village.id %>/relics">Přiřadit relikvii</a>
-                                    </td>
-                                  </tr>
-                                  <tr>
-                                    <td class="village_overview_effect">
-                                      <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/flags/small/none.webp" alt="" style="vertical-align:middle;">
-                                      <a href="/village/<%= village.id %>/flags">Přiřadit vlajku</a>
-                                    </td>
-                                  </tr>
-                                </tbody>
-                              </table>
-                            </div>
+                        <!-- Jednotky -->
+                        <div id="show_units" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Jednotky
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <table id="unit_overview_table" class="vis bordered-table" width="100%" style="vertical-align:middle;">
+                              <thead>
+                                <tr style="border-bottom-width:1px;"><td>
+                                  <div style="width:15%;float:left;"><a class="units-widget-prev" data-direction="-1"><div class="widget-arrow arrowLeft"> </div></a></div>
+                                  <div style="line-height:22px;height:22px;width:70%;float:left;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">
+                                    <strong class="units-widget-group" style="color:#603000;">Vlastní</strong>
+                                  </div>
+                                  <div style="width:15%;float:right;text-align:right;"><a class="units-widget-next" data-direction="1"><div class="widget-arrow arrowRight"> </div></a></div>
+                                </td></tr>
+                              </thead>
+                              <tbody id="unit-tbody">
+                                <%
+                                  const unitDefs=[
+                                    {key:'spear',     icon:'unit_spear',    label:'Kopiník'},
+                                    {key:'sword',     icon:'unit_sword',    label:'Šermíř'},
+                                    {key:'axe',       icon:'unit_axe',      label:'Sekerník'},
+                                    {key:'archer',    icon:'unit_archer',   label:'Lučištník'},
+                                    {key:'spy',       icon:'unit_spy',      label:'Špeh'},
+                                    {key:'light_cav', icon:'unit_light',    label:'Lehká kavalérie'},
+                                    {key:'archer_cav',icon:'unit_marcher',  label:'Lučištník na koni'},
+                                    {key:'heavy_cav', icon:'unit_heavy',    label:'Těžká kavalérie'},
+                                    {key:'ram',       icon:'unit_ram',      label:'Beranidlo'},
+                                    {key:'catapult',  icon:'unit_catapult', label:'Katapult'},
+                                    {key:'paladin',   icon:'unit_knight',   label:'Paladin'},
+                                  ];
+                                  const hasAny=units&&unitDefs.some(u=>(units[u.key]||0)>0);
+                                %>
+                                <% if(hasAny){ %>
+                                <tr class="home_unit">
+                                  <% unitDefs.forEach(function(u){if((units[u.key]||0)>0){ %>
+                                  <td title="<%= u.label %>">
+                                    <img src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/unit/<%= u.icon %>@2x.webp"
+                                         onerror="this.src='https://dscs.innogamescdn.com/asset/7a2845af/graphic/unit/<%= u.icon %>.png';this.onerror=null;"
+                                         alt="<%= u.label %>" style="width:25px;height:25px;">
+                                    <div class="unit-count"><%= units[u.key] %></div>
+                                  </td>
+                                  <%}}); %>
+                                </tr>
+                                <% }else{ %>
+                                <tr><td style="padding:4px 6px;font-size:11px;color:#7a6040;font-style:italic;">Žádné jednotky</td></tr>
+                                <% } %>
+                              </tbody>
+                              <tfoot>
+                                <tr><td><a href="/village/<%= village.id %>/barracks">» naverbovat</a></td></tr>
+                              </tfoot>
+                            </table>
                           </div>
+                        </div>
 
-                        </td><!-- #rightcolumn -->
-                    </tr>
+                        <!-- Oddanost (jen s manorem) -->
+                        <% if((bldMap['manor']||0)>=1){ %>
+                        <div id="show_mood" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Oddanost
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <div class="vis_item">Oddanost vesnice: <strong><%= Math.round(village.loyalty||100) %>/100</strong></div>
+                          </div>
+                        </div>
+                        <% } %>
+
+                        <!-- Aktivní bonus -->
+                        <div id="show_effects" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Aktivní bonus
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <table style="width:100%;">
+                              <tbody>
+                                <tr>
+                                  <td class="village_overview_effect">
+                                    <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/relic_system/no_relic.webp" alt="" style="vertical-align:middle;">
+                                    <a href="/village/<%= village.id %>/relics">Přiřadit relikvii</a>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td class="village_overview_effect">
+                                    <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/flags/small/none.webp" alt="" style="vertical-align:middle;">
+                                    <a href="/village/<%= village.id %>/flags">Přiřadit vlajku</a>
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                      </td><!-- #rightcolumn -->
+                    </tr></tbody>
                   </table><!-- #overviewtable -->
 
                   <p class="server_info">
@@ -580,35 +543,39 @@
                     &nbsp;<span id="server-date"></span>
                   </p>
 
-                </td></tr>
+                </td></tr></tbody>
               </table>
-            </td></tr>
+            </td></tr></tbody>
           </table>
-        </td></tr>
+        </td></tr></tbody>
       </table><!-- #contentContainer -->
 
     </td><!-- .maincell -->
-    <td class="bg_right_col"><div class="bg_right_inner"></div></td>
+    <td class="bg_right"></td>
   </tr>
 
   <tr>
-    <td style="background:transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/mainborder-left.webp') scroll left top repeat-y;width:25px;"></td>
-    <td></td>
-    <td style="background:transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/mainborder-right.webp') scroll right top repeat-y;width:25px;"></td>
+    <td class="bg_leftborder"></td><td></td><td class="bg_rightborder"></td>
   </tr>
   <tr class="newStyleOnly">
     <td class="bg_bottomleft">&nbsp;</td>
     <td class="bg_bottomcenter">&nbsp;</td>
     <td class="bg_bottomright">&nbsp;</td>
   </tr>
+  </tbody>
 </table><!-- #main_layout -->
 
-<!-- Footer -->
 <div id="bottom">
   <div id="footer">
     <div id="linkContainer">
-      <a href="#" class="footer-link">Veřejné fórum</a> &nbsp;-&nbsp;
-      <a href="#" class="footer-link">Nápověda</a> &nbsp;-&nbsp;
+      <a href="/world/<%= village.world_id %>/overview" class="footer-link">Přehled světa</a>
+      &nbsp;-&nbsp;
+      <a href="#" class="footer-link" target="_blank">Veřejné fórum</a>
+      &nbsp;-&nbsp;
+      <a href="#" class="footer-link" target="_blank">Nápověda</a>
+      &nbsp;-&nbsp;
+      <a href="/village/<%= village.id %>/courtyard" class="footer-link">Nádvoří</a>
+      &nbsp;-&nbsp;
       <a href="/logout" class="footer-link">Odhlášení</a>
     </div>
   </div>
@@ -618,7 +585,7 @@
 
 <script src="/game.js"></script>
 <script>
-// Inject live server data into GameState
+// Inject server state
 (function() {
   var serverState = {
     village: {
@@ -634,188 +601,127 @@
     },
     buildings: {
       <%
-        const twIds = ['main','barracks','stable','garage','smith','place',
-                       'statue','market','wood','stone','iron','farm','storage','hide','wall'];
-        const dbToTWjs = {
+        const twIds=['main','barracks','stable','garage','smith','place',
+                     'statue','market','wood','stone','iron','farm','storage','hide','wall'];
+        const dbToTWjs={
           townhall:'main',wood_camp:'wood',clay_pit:'stone',iron_mine:'iron',
           warehouse:'storage',hiding_place:'hide',barracks:'barracks',
           smithy:'smith',stable:'stable',workshop:'garage',market:'market',
           farm:'farm',wall:'wall',statue:'statue',courtyard:'place',
         };
-        const bldMapJs = {};
-        buildings.forEach(b => { bldMapJs[dbToTWjs[b.type]||b.type] = b.level; });
+        const bldMapJs={};
+        buildings.forEach(b=>{bldMapJs[dbToTWjs[b.type]||b.type]=b.level;});
       %>
-      <%- twIds.map(id => id + ': ' + (bldMapJs[id]||0)).join(',\n      ') %>
+      <%- twIds.map(id=>id+': '+(bldMapJs[id]||0)).join(',\n      ') %>
     },
     units: {
-      spear:    <%= units ? (units.spear    ||0) : 0 %>,
-      sword:    <%= units ? (units.sword    ||0) : 0 %>,
-      axe:      <%= units ? (units.axe      ||0) : 0 %>,
-      spy:      <%= units ? (units.spy      ||0) : 0 %>,
-      light:    <%= units ? (units.light_cav||0) : 0 %>,
-      heavy:    <%= units ? (units.heavy_cav||0) : 0 %>,
-      ram:      <%= units ? (units.ram      ||0) : 0 %>,
-      catapult: <%= units ? (units.catapult ||0) : 0 %>,
-      knight:   <%= units ? (units.paladin  ||0) : 0 %>,
+      spear:    <%= units?(units.spear    ||0):0 %>,
+      sword:    <%= units?(units.sword    ||0):0 %>,
+      axe:      <%= units?(units.axe      ||0):0 %>,
+      spy:      <%= units?(units.spy      ||0):0 %>,
+      light:    <%= units?(units.light_cav||0):0 %>,
+      heavy:    <%= units?(units.heavy_cav||0):0 %>,
+      ram:      <%= units?(units.ram      ||0):0 %>,
+      catapult: <%= units?(units.catapult ||0):0 %>,
+      knight:   <%= units?(units.paladin  ||0):0 %>,
     },
-    queue: [],
-    notes: null,
-    lastTick: Date.now(),
+    queue: [], notes: null, lastTick: Date.now(),
   };
-
-  // Preserve queue & notes from localStorage across reloads
   try {
-    var saved = JSON.parse(localStorage.getItem('tw_clone_v3') || '{}');
-    if (Array.isArray(saved.queue) && saved.queue.length) serverState.queue = saved.queue;
-    if (saved.notes) serverState.notes = saved.notes;
+    var saved=JSON.parse(localStorage.getItem('tw_clone_v3')||'{}');
+    if(Array.isArray(saved.queue)&&saved.queue.length) serverState.queue=saved.queue;
+    if(saved.notes) serverState.notes=saved.notes;
   } catch(e) {}
-
   localStorage.setItem('tw_clone_v3', JSON.stringify(serverState));
 })();
 
 // Server clock
 function updateClock() {
-  var now = new Date();
-  var te = document.getElementById('server-time');
-  var de = document.getElementById('server-date');
-  if (te) te.textContent = now.toLocaleTimeString('cs-CZ');
-  if (de) de.textContent = now.toLocaleDateString('cs-CZ',
-    {day:'2-digit',month:'2-digit',year:'numeric'}).replace(/\./g,'/').replace(/ /g,'');
-  var pts    = document.getElementById('village-pts');
-  var ptsTop = document.getElementById('village-pts-top');
-  if (pts && ptsTop) { var m = pts.textContent.match(/\d+/); if (m) ptsTop.textContent = m[0]; }
+  var now=new Date();
+  var te=document.getElementById('server-time');
+  var de=document.getElementById('server-date');
+  if(te) te.textContent=now.toLocaleTimeString('cs-CZ');
+  if(de) de.textContent=now.toLocaleDateString('cs-CZ',{day:'2-digit',month:'2-digit',year:'numeric'}).replace(/\./g,'/').replace(/ /g,'');
 }
-setInterval(updateClock, 1000);
-updateClock();
-(function() {
+setInterval(updateClock,1000); updateClock();
+
+// Widget collapse
+document.querySelectorAll('.widget-button').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var widget=this.closest('.vis');
+    var content=widget.querySelector('.widget_content');
+    if(!content) return;
+    var collapsed=content.style.display==='none';
+    content.style.display=collapsed?'block':'none';
+    this.src=collapsed
+      ?'https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png'
+      :'https://dscs.innogamescdn.com/asset/7a2845af/graphic/plus.png';
+  });
+});
+
+// Sprite animations
+(function(){
   'use strict';
- 
-  var IMG_BASE = 'https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual/2016/';
- 
-  // Each animation definition:
-  // { canvas class suffix, sprite url, frame width, frame height, total frames, fps }
-  var ANIMS = [
-    { cls: 'anim-building-main-1',      url: 'anim-building-main-1.webp',      fw: 31, fh: 20, frames: 4,  fps: 6  },
-    { cls: 'anim-building-main-2',      url: 'anim-building-main-2.webp',      fw: 31, fh: 20, frames: 4,  fps: 6  },
-    { cls: 'anim-building-main-3',      url: 'anim-building-main-3.webp',      fw: 32, fh: 22, frames: 4,  fps: 6  },
-    { cls: 'anim-building-farm-prod',   url: 'anim-building-farm-prod.webp',   fw: 35, fh: 28, frames: 4,  fps: 4  },
-    { cls: 'anim-building-wood-prod',   url: 'anim-building-wood-prod.webp',   fw: 26, fh: 24, frames: 4,  fps: 6  },
-    { cls: 'anim-building-iron-prod',   url: 'anim-building-iron-prod.webp',   fw: 30, fh: 28, frames: 4,  fps: 6  },
-    { cls: 'anim-building-stone-prod',  url: 'anim-building-stone-prod.webp',  fw: 33, fh: 23, frames: 4,  fps: 6  },
-    { cls: 'anim-building-barracks-prod', url: 'anim-building-barracks-prod.webp', fw: 48, fh: 39, frames: 4, fps: 6 },
-    { cls: 'anim-building-stable-prod', url: 'anim-building-stable-prod.webp', fw: 51, fh: 40, frames: 6,  fps: 8  },
-    { cls: 'anim-building-smith-prod',  url: 'anim-building-smith-prod.webp',  fw: 27, fh: 25, frames: 4,  fps: 8  },
-    { cls: 'anim-guard',                url: 'anim-guard.webp',                fw: 29, fh: 38, frames: 8,  fps: 12 },
+  var BASE='https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual/2016/';
+  var ANIMS=[
+    {cls:'anim-building-main-1',       url:'anim-building-main-1.webp',       fw:31,fh:20,frames:4,fps:6},
+    {cls:'anim-building-main-2',       url:'anim-building-main-2.webp',       fw:31,fh:20,frames:4,fps:6},
+    {cls:'anim-building-main-3',       url:'anim-building-main-3.webp',       fw:32,fh:22,frames:4,fps:6},
+    {cls:'anim-building-farm-prod',    url:'anim-building-farm-prod.webp',    fw:35,fh:28,frames:4,fps:4},
+    {cls:'anim-building-wood-prod',    url:'anim-building-wood-prod.webp',    fw:26,fh:24,frames:4,fps:6},
+    {cls:'anim-building-iron-prod',    url:'anim-building-iron-prod.webp',    fw:30,fh:28,frames:4,fps:6},
+    {cls:'anim-building-stone-prod',   url:'anim-building-stone-prod.webp',   fw:33,fh:23,frames:4,fps:6},
+    {cls:'anim-building-barracks-prod',url:'anim-building-barracks-prod.webp',fw:48,fh:39,frames:4,fps:6},
+    {cls:'anim-building-stable-prod',  url:'anim-building-stable-prod.webp',  fw:51,fh:40,frames:6,fps:8},
+    {cls:'anim-building-smith-prod',   url:'anim-building-smith-prod.webp',   fw:27,fh:25,frames:4,fps:8},
+    {cls:'anim-guard',                 url:'anim-guard.webp',                 fw:29,fh:38,frames:8,fps:12},
   ];
- 
-  // Simple sprite animator — draws frames from a horizontal sprite sheet
-  function SpriteAnim(canvas, imgUrl, frameW, frameH, totalFrames, fps) {
-    this.canvas  = canvas;
-    this.ctx     = canvas.getContext('2d');
-    this.frameW  = frameW;
-    this.frameH  = frameH;
-    this.total   = totalFrames;
-    this.fps     = fps;
-    this.frame   = 0;
-    this.loaded  = false;
-    this.running = false;
-    this.lastT   = 0;
- 
-    this.img = new Image();
-    var self = this;
-    this.img.onload  = function() { self.loaded = true; self.start(); };
-    this.img.onerror = function() {
-      // Sprite sheet not found — draw a simple CSS-only fallback smoke puff
-      self.drawFallback();
-    };
-    this.img.src = imgUrl;
+  function SpriteAnim(canvas,imgUrl,fw,fh,total,fps){
+    this.canvas=canvas;this.ctx=canvas.getContext('2d');
+    this.fw=fw;this.fh=fh;this.total=total;this.fps=fps;
+    this.frame=0;this.loaded=false;this.running=false;this.lastT=0;
+    var self=this;
+    this.img=new Image();
+    this.img.onload=function(){self.loaded=true;self.start();};
+    this.img.onerror=function(){self.drawFallback();};
+    this.img.src=imgUrl;
   }
- 
-  SpriteAnim.prototype.start = function() {
-    if (this.running) return;
-    this.running = true;
-    var self = this;
-    function loop(t) {
-      if (!self.running) return;
-      requestAnimationFrame(loop);
-      var interval = 1000 / self.fps;
-      if (t - self.lastT < interval) return;
-      self.lastT = t;
-      self.draw();
-      self.frame = (self.frame + 1) % self.total;
+  SpriteAnim.prototype.start=function(){
+    if(this.running) return; this.running=true;
+    var self=this;
+    function loop(t){
+      if(!self.running) return; requestAnimationFrame(loop);
+      if(t-self.lastT<1000/self.fps) return;
+      self.lastT=t; self.draw(); self.frame=(self.frame+1)%self.total;
     }
     requestAnimationFrame(loop);
   };
- 
-  SpriteAnim.prototype.draw = function() {
-    if (!this.loaded) return;
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    // Frames are laid out horizontally in the sprite sheet
-    this.ctx.drawImage(
-      this.img,
-      this.frame * this.frameW, 0,   // source x, y
-      this.frameW, this.frameH,       // source w, h
-      0, 0,                           // dest x, y
-      this.canvas.width, this.canvas.height // dest w, h
-    );
+  SpriteAnim.prototype.draw=function(){
+    if(!this.loaded) return;
+    this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
+    this.ctx.drawImage(this.img,this.frame*this.fw,0,this.fw,this.fh,0,0,this.canvas.width,this.canvas.height);
   };
- 
-  // Fallback: if the CDN sprite isn't found, animate a simple smoke puff via canvas
-  SpriteAnim.prototype.drawFallback = function() {
-    var ctx    = this.ctx;
-    var w      = this.canvas.width;
-    var h      = this.canvas.height;
-    var offset = 0;
-    var rising = true;
- 
-    function puff() {
-      ctx.clearRect(0, 0, w, h);
-      var alpha = 1 - offset / h;
-      if (alpha < 0) alpha = 0;
-      ctx.beginPath();
-      ctx.arc(w / 2, h - offset - 4, 4, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(180,180,180,' + alpha.toFixed(2) + ')';
-      ctx.fill();
-      offset += 0.5;
-      if (offset > h) offset = 0;
-      requestAnimationFrame(puff);
+  SpriteAnim.prototype.drawFallback=function(){
+    var ctx=this.ctx,w=this.canvas.width,h=this.canvas.height,offset=0;
+    function puff(){
+      ctx.clearRect(0,0,w,h);
+      var alpha=Math.max(0,1-offset/h);
+      ctx.beginPath();ctx.arc(w/2,h-offset-4,4,0,Math.PI*2);
+      ctx.fillStyle='rgba(180,180,180,'+alpha.toFixed(2)+')';ctx.fill();
+      offset+=0.5;if(offset>h)offset=0;requestAnimationFrame(puff);
     }
     puff();
   };
- 
-  // Boot all animations once DOM is ready
-  function init() {
-    ANIMS.forEach(function(def) {
-      var canvases = document.querySelectorAll('canvas.' + def.cls);
-      canvases.forEach(function(canvas) {
-        new SpriteAnim(
-          canvas,
-          IMG_BASE + def.url,
-          def.fw, def.fh, def.frames, def.fps
-        );
+  function init(){
+    ANIMS.forEach(function(def){
+      document.querySelectorAll('canvas.'+def.cls).forEach(function(c){
+        new SpriteAnim(c,BASE+def.url,def.fw,def.fh,def.frames,def.fps);
       });
     });
   }
- 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',init):init();
 })();
-
-document.querySelectorAll('.widget-button').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    var widget = this.closest('.vis');
-    var content = widget.querySelector('.widget_content');
-    if (!content) return;
-    var collapsed = content.style.display === 'none';
-    content.style.display = collapsed ? 'block' : 'none';
-    this.src = collapsed
-      ? 'https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png'
-      : 'https://dscs.innogamescdn.com/asset/7a2845af/graphic/plus.png';
-  });
-});
 </script>
+
 </body>
 </html>
