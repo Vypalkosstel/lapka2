@@ -1,505 +1,413 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
+/* ============================================================
+   styles.css — Divoké Kmeny
+   Merged from game.css (layout authority) + styles.css (auth/misc)
+   ============================================================ */
 
+/* ── BASE RESET ── */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
+  font-family: Verdana, Arial, sans-serif;
+  font-size: 9pt;
   background-color: #d2c09e;
   background-image: url('/imgs/bg-image-png.png');
+  background-position: top center;
+  background-repeat: no-repeat;
   background-size: cover;
-  background-position: center top;
   background-attachment: fixed;
-  color: #2b1d0e;
-  font-family: 'Cinzel', 'Georgia', serif;
-  min-height: 100vh;
-}
-
-/* ===== TW-STYLE HLAVNÍ LIŠTA ===== */
-.top_bar {
-  background-image: url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbar-main.webp');
-  background-repeat: repeat-x;
-  background-position: center 0;
-  height: 57px;
+  color: #3a2000;
+  padding: 0 0 35px;
   width: 100%;
-  position: fixed;
-  top: 0; left: 0;
-  z-index: 9999;
 }
-.top_bar .bg_left {
-  background-image: url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbar-left.webp');
-  background-repeat: no-repeat;
-  height: 57px; width: 70px;
-  position: absolute; top: 0; left: 0; z-index: -1;
-}
-.top_bar .bg_right {
-  background-image: url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbar-right.webp');
-  background-repeat: no-repeat;
-  height: 57px; width: 70px;
-  position: absolute; top: 0; right: 0; z-index: -1;
-}
-.top_shadow {
-  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbar-shadow.webp') scroll left top repeat-x;
-  position: fixed;
-  top: 50px; left: 0;
-  width: 100%; height: 6px;
-  z-index: 9999;
-  pointer-events: none;
-}
-#topContainer {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%;
-  text-align: center;
-  z-index: 10000;
-  height: 50px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-#topTable { margin: 2px auto; border-spacing: 0; text-align: center; }
-.menu-tw {
-  display: flex;
-  align-items: flex-start;
-  height: 43px;
-  margin-top: 5px;
-  overflow: hidden;
-  gap: 5px;
-}
-.menu-item-tw {
-  height: 43px;
-  white-space: nowrap;
-  display: flex;
-  align-items: stretch;
-  flex-shrink: 0;
-  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbutton-right.webp') scroll right top no-repeat;
-}
-.menu-item-tw > a {
-  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbutton-left.webp') scroll left top no-repeat;
-  color: #FFF;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 0 22px 0 20px;
-  display: flex;
-  align-items: center;
-  height: 43px;
-  text-align: center;
-  text-decoration: none;
-  box-sizing: border-box;
-  margin-right: -1px;
-  font-family: 'Trebuchet MS', Arial, sans-serif;
-}
-.menu-item-tw:hover > a,
-.menu-item-tw.active > a { color: #f0d49a; text-shadow: 0 0 6px rgba(255,200,80,0.8); }
-#topdisplay {
-  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topdisplay-left.webp') scroll left -4px no-repeat;
-  padding: 0 0 0 5px;
-  height: 43px;
-  line-height: 18px;
-  margin: 0 6px 0 2px;
-  display: flex;
-  align-items: stretch;
-  flex-shrink: 0;
-}
-#topdisplay .bg {
-  height: 43px;
-  padding: 0 11px 0 5px;
-  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topdisplay-right.webp') scroll right -4px no-repeat;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-#topdisplay a { color: #FFF; font-size: 10px; font-weight: 700; text-decoration: none; display: block; font-family: 'Trebuchet MS', Arial, sans-serif; }
-#topdisplay .rank { color: #fff; text-align: center; font-size: 9px; }
+a { font-weight: 700; text-decoration: none; color: #603000; }
+a:hover { color: #e01f0f; }
+td { padding: 0; margin: 0; }
+form { margin: 0; }
 
-/* TW Nav bar (second row) */
-.game-nav {
-  position: fixed;
-  top: 57px; left: 0; right: 0;
-  height: 26px;
-  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/statusbar-center.webp') repeat-x;
-  border-bottom: 1px solid #8B6914;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 999;
-  overflow: visible;
-}
-.game-nav a {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 10px;
-  color: #603000;
-  text-decoration: none;
-  font-size: 9pt;
-  font-family: 'Trebuchet MS', Arial, sans-serif;
-  font-weight: 700;
-  height: 26px;
-  border-right: 1px solid rgba(139,105,20,0.3);
-  white-space: nowrap;
-}
-.game-nav a:first-child { border-left: 1px solid rgba(139,105,20,0.3); }
-.game-nav a:hover { color: #e01f0f; background: rgba(255,200,80,0.1); }
-.game-nav a.active { color: #e01f0f; }
-.game-nav .nav-badge {
-  background: #c84040; color: #fff;
-  font-size: 0.68rem; padding: 1px 5px;
-  border-radius: 8px; font-family: Arial, sans-serif; font-weight: bold;
-}
-.nav-resources {
-  display: flex; gap: 4px; align-items: center; padding: 0 6px;
-}
-.nav-res-box {
-  display: flex; align-items: center; gap: 2px;
-  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/statusbar-center.webp') repeat-x;
-  border: 1px solid rgba(139,105,20,0.4);
-  border-radius: 2px; padding: 1px 5px;
-  color: #603000; font-size: 9pt;
-  font-family: 'Trebuchet MS', Arial, sans-serif;
-  font-weight: 700; white-space: nowrap;
-}
-
-/* User info in top bar */
-.tw-user-info {
-  position: fixed;
-  top: 0; right: 70px;
-  height: 50px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  z-index: 10001;
-  padding-right: 8px;
-}
-.tw-user-info span { color: #f5e6b8; font-size: 10px; font-family: 'Trebuchet MS', Arial, sans-serif; font-weight: 700; }
-.tw-logout-btn {
-  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbutton-left.webp') scroll left top no-repeat;
-  color: #FFF; font-size: 10px; font-weight: 700;
-  padding: 0 16px; height: 43px; margin-top: 7px;
-  display: flex; align-items: center;
-  text-decoration: none;
-  font-family: 'Trebuchet MS', Arial, sans-serif;
-  white-space: nowrap;
-}
-.tw-logout-btn:hover { color: #f0d49a; }
-
-/* Page content offset for fixed TW bars */
-.page-content, .th-wrap, .bldg-wrap, .rank-wrap, .main-area,
-.bar-wrap, .cy-wrap, .msg-wrap, .msg-detail-wrap, .notif-wrap,
-.overview-wrap, .profile-wrap, .rep-wrap, .rep-detail-wrap,
-.smithy-wrap, .spy-wrap, .stat-wrap, .tribe-wrap, .tribes-wrap,
-.atk-wrap, .overview-wrap { margin-top: 90px !important; }
-
-/* ===== OBSAH ===== */
-.page-content {
-  margin-top: 140px;
-  padding: 16px;
-  min-height: calc(100vh - 116px);
-}
-
-/* ===== PERGAMENOVÝ PANEL ===== */
-.panel {
-  background: linear-gradient(180deg, #f4e4bc 0%, #e8d5a0 100%);
-  border: 2px solid #8B6914;
-  border-radius: 4px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 2px 8px rgba(0,0,0,0.4);
-}
-
-.panel-header {
-  background: linear-gradient(180deg, #8B4513 0%, #5C2E00 100%);
-  border-bottom: 2px solid #c8961e;
-  padding: 6px 12px;
-  color: #f5d78e;
-  font-weight: bold;
-  font-size: 0.95rem;
-  text-shadow: 1px 1px 2px #000;
-  border-radius: 2px 2px 0 0;
-}
-
-/* ===== VILLAGE LAYOUT ===== */
-.village-layout {
-  display: flex;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.buildings-grid { flex: 1; }
-.buildings-grid h2 {
-  color: #f5d78e;
-  margin-bottom: 12px;
-  font-size: 1.1rem;
-  text-shadow: 1px 1px 2px #000;
-}
-
-.building-card {
-  display: flex;
-  gap: 12px;
-  background: linear-gradient(180deg, #f4e4bc 0%, #e8d5a0 100%);
-  border: 1px solid #8B6914;
-  border-radius: 4px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
-}
-.building-card:hover { border-color: #c8961e; }
-.building-card.building-inprogress { border-color: #c8961e; background: linear-gradient(180deg, #fff8e0 0%, #f5e8b0 100%); }
-
-.building-icon-img { font-size: 2rem; min-width: 44px; text-align: center; }
-
-.building-info h3 { color: #3d1f00; font-size: 0.95rem; margin-bottom: 2px; }
-.building-info p { color: #5a3a1a; font-size: 1rem; margin-bottom: 6px; }
-
-.level {
-  color: #8B4513;
-  font-size: 0.78rem;
-  background: rgba(139,69,19,0.15);
-  padding: 1px 6px;
-  border-radius: 10px;
-  margin-left: 6px;
-  border: 1px solid #c8961e;
-}
-
-.upgrade-cost {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 6px;
-  font-size: 1rem;
-  flex-wrap: wrap;
-  color: #3d1f00;
-}
-
-.cost {
-  background: rgba(139,69,19,0.1);
-  border: 1px solid #c8961e;
-  padding: 1px 6px;
-  border-radius: 4px;
-  color: #3d1f00;
-}
-.cost.lack { color: #8b0000; background: rgba(139,0,0,0.1); border-color: #c84040; }
-
-.build-time { color: #666; font-size: 0.78rem; }
-.building-timer { color: #8B4513; margin-bottom: 6px; font-size: 0.85rem; }
-
-.building-info button {
-  width: auto;
-  padding: 4px 14px;
-  margin-top: 0;
-  font-size: 1rem;
-  background: linear-gradient(180deg, #a0622a 0%, #6b3a10 100%);
-  color: #f5d78e;
-  border: 1px solid #c8961e;
-  border-radius: 3px;
-  cursor: pointer;
-  font-family: Georgia, serif;
-  text-shadow: 1px 1px 1px #000;
-}
-.building-info button:hover { background: linear-gradient(180deg, #c07a35 0%, #8b4a15 100%); }
-.building-info button:disabled { background: #999; color: #ccc; border-color: #888; cursor: not-allowed; text-shadow: none; }
-
-/* ===== SIDEBAR ===== */
-.sidebar { width: 220px; }
-
-.sidebar-card {
-  background: linear-gradient(180deg, #f4e4bc 0%, #e8d5a0 100%);
-  border: 1px solid #8B6914;
-  border-radius: 4px;
-  margin-bottom: 10px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
-  overflow: hidden;
-}
-.sidebar-card h3 {
-  background: linear-gradient(180deg, #8B4513 0%, #5C2E00 100%);
-  color: #f5d78e;
-  padding: 5px 10px;
-  font-size: 0.85rem;
-  text-shadow: 1px 1px 2px #000;
-  border-bottom: 1px solid #c8961e;
-}
-.sidebar-card p {
-  padding: 4px 10px;
-  font-size: 1rem;
-  color: #3d1f00;
-  border-bottom: 1px solid rgba(139,105,20,0.2);
-}
-.sidebar-card p:last-child { border-bottom: none; }
-
-/* ===== BTN MAPA ===== */
-.btn-map {
-  display: inline-block;
-  margin-top: 8px;
-  background: linear-gradient(180deg, #2a5a2a 0%, #1a3a1a 100%);
-  border: 1px solid #4a8a4a;
-  color: #90ee90;
-  padding: 5px 12px;
-  border-radius: 4px;
-  text-decoration: none;
-  font-family: Georgia, serif;
-  font-size: 1rem;
-}
-.btn-map:hover { background: linear-gradient(180deg, #3a7a3a 0%, #2a4a2a 100%); }
-
-.btn-join {
-  display: inline-block;
-  margin-top: 8px;
-  background: linear-gradient(180deg, #a0622a 0%, #6b3a10 100%);
-  border: 1px solid #c8961e;
-  color: #f5d78e;
-  padding: 5px 12px;
-  border-radius: 4px;
-  text-decoration: none;
-  font-family: Georgia, serif;
-  font-size: 1rem;
-}
-
-/* ===== AUTH ===== */
-.auth-box {
-  background: linear-gradient(180deg, #f4e4bc 0%, #e8d5a0 100%);
-  border: 2px solid #8B6914;
-  border-radius: 6px;
-  padding: 56px;
-  width: 100%;
-  max-width: 680px;
-  text-align: center;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-  margin: auto;
-  margin-top: 120px;
-}
-
-.auth-box h1 { color: #5C2E00; font-size: 3.2rem; margin-bottom: 6px; text-shadow: 1px 1px 0 #f5d78e; }
-.auth-box h2 { color: #8B4513; font-size: 1.2rem; margin-bottom: 20px; }
-
-input, select {
-  display: block;
-  width: 100%;
-  padding: 8px 10px;
-  margin: 8px 0;
-  background: #fffbf0;
-  border: 1px solid #8B6914;
-  border-radius: 3px;
-  color: #3d1f00;
-  font-size: 0.9rem;
-  font-family: Georgia, serif;
-}
-input:focus, select:focus { outline: none; border-color: #c8961e; box-shadow: 0 0 4px rgba(200,150,30,0.4); }
-
-button {
-  width: 100%;
-  padding: 9px;
-  margin-top: 12px;
-  background: linear-gradient(180deg, #a0622a 0%, #6b3a10 100%);
-  color: #f5d78e;
-  font-weight: bold;
-  font-size: 0.95rem;
-  border: 1px solid #c8961e;
-  border-radius: 3px;
-  cursor: pointer;
-  font-family: Georgia, serif;
-  text-shadow: 1px 1px 1px #000;
-}
-button:hover { background: linear-gradient(180deg, #c07a35 0%, #8b4a15 100%); }
-
-.auth-box a { color: #8B4513; }
-.auth-box p { margin-top: 12px; font-size: 0.85rem; color: #5a3a1a; }
-
-.error {
-  background: rgba(139,0,0,0.1);
-  border: 1px solid #c84040;
-  color: #8b0000;
-  padding: 8px;
-  border-radius: 3px;
-  margin-bottom: 12px;
-  font-size: 0.85rem;
-}
-
-/* ===== GAME OVERVIEW ===== */
-.game-content { margin-top: 70px; padding: 16px; }
-.game-content h2 { color: #f5d78e; margin-bottom: 16px; text-shadow: 1px 1px 2px #000; }
-
-.village-card {
-  background: linear-gradient(180deg, #f4e4bc 0%, #e8d5a0 100%);
-  border: 1px solid #8B6914;
-  border-radius: 4px;
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  max-width: 680px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-}
-.village-card h3 { color: #5C2E00; margin-bottom: 6px; font-size: 1.2rem; }
-.village-card p { color: #5a3a1a; font-size: 0.85rem; margin-bottom: 4px; }
-.village-card a { color: #8B4513; font-size: 0.85rem; font-weight: bold; }
-
-/* ===== TOWNHALL ===== */
-.townhall-header { margin-bottom: 16px; }
-.townhall-header h2 { color: #f5d78e; text-shadow: 1px 1px 2px #000; margin: 6px 0; }
-.back-btn { color: #f5d78e; text-decoration: none; font-size: 0.85rem; opacity: 0.8; }
-.back-btn:hover { opacity: 1; }
-.building-notice {
-  background: rgba(200,150,30,0.15);
-  border: 1px solid #c8961e;
-  border-radius: 4px;
-  padding: 8px 12px;
-  color: #f5d78e;
-  font-size: 0.85rem;
-  margin-top: 6px;
-}
-
-/* ===== VILLAGE MAP VIEW ===== */
-.village-map { flex: 1; }
-.village-center { text-align: center; margin-bottom: 24px; }
-.townhall-btn {
-  display: inline-block;
-  background: linear-gradient(180deg, #f4e4bc 0%, #e8d5a0 100%);
-  border: 2px solid #c8961e;
-  border-radius: 8px;
-  padding: 18px 40px;
-  font-size: 1.3rem;
-  color: #5C2E00;
-  text-decoration: none;
-  font-family: Georgia, serif;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-}
-.townhall-btn:hover { border-color: #8B4513; background: linear-gradient(180deg, #fff8e0 0%, #f5e8b0 100%); }
-.th-level { display: block; font-size: 1rem; margin-top: 4px; color: #8B4513; }
-.village-hint { color: #aaa; margin-top: 6px; font-size: 1rem; }
-
-.building-icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.building-icon-box {
-  background: linear-gradient(180deg, #f4e4bc 0%, #e8d5a0 100%);
-  border: 1px solid #8B6914;
-  border-radius: 4px;
-  padding: 8px;
-  text-align: center;
-}
-.building-icon-box.building-active { border-color: #c8961e; animation: pulse 2s infinite; }
-@keyframes pulse { 0%,100% { border-color: #c8961e; } 50% { box-shadow: 0 0 8px rgba(200,150,30,0.5); } }
-.big-icon { font-size: 1.8rem; display: block; }
-.icon-label { font-size: 0.65rem; color: #5a3a1a; display: block; margin-top: 2px; }
-.icon-level { font-size: 0.95rem; color: #8B4513; display: block; font-weight: bold; }
-
-/* ===== BUILD QUEUE ===== */
-.build-queue {
-  background: rgba(200,150,30,0.2);
-  border: 1px solid #c8961e;
-  border-radius: 4px;
-  padding: 3px 10px;
-  color: #f5d78e;
-  font-size: 1rem;
-}
-
-/* ===== SCROLLBAR ===== */
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: #2b1d0e; }
 ::-webkit-scrollbar-thumb { background: #8B4513; border-radius: 4px; }
 
-/* ===== NAV LIŠTA — replaced by TW styles above ===== */
+/* ══ TOP BAR ══ */
+.top_bar {
+  background-image: url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbar-main.webp');
+  background-repeat: repeat-x; background-position: center 0;
+  height: 57px; width: 100%; position: fixed; top: 0; left: 0; z-index: 9999;
+}
+.top_bar .bg_left {
+  background-image: url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbar-left.webp');
+  background-repeat: no-repeat; height: 57px; width: 70px;
+  position: absolute; top: 0; left: 0; z-index: -1;
+}
+.top_bar .bg_right {
+  background-image: url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbar-right.webp');
+  background-repeat: no-repeat; height: 57px; width: 70px;
+  position: absolute; top: 0; right: 0; z-index: -1;
+}
+.top_shadow {
+  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbar-shadow.webp') scroll left top repeat-x;
+  position: fixed; top: 50px; left: 0; width: 100%; height: 6px; z-index: 9999; pointer-events: none;
+}
 
-.world-selector { position: relative; }
-.world-selector-btn { background: rgba(0,0,0,0.3); border: 1px solid #c8961e; color: #f5d78e; padding: 3px 10px; border-radius: 4px; font-family: Georgia,serif; font-size: 0.95rem; cursor: pointer; }
-.world-selector-btn:hover { background: rgba(200,150,30,0.2); }
-.world-dropdown { position: absolute; top: 100%; left: 0; background: #2a1f0e; border: 1px solid #c8961e; border-radius: 4px; min-width: 160px; z-index: 1001; margin-top: 4px; display: none; }
-.world-dropdown.show { display: block; }
-.world-dropdown a { display: block; padding: 7px 12px; color: #f5d78e; text-decoration: none; font-family: Georgia,serif; font-size: 1rem; border-bottom: 1px solid rgba(200,150,30,0.2); }
-.world-dropdown a:last-child { border-bottom: none; }
-.world-dropdown a:hover { background: rgba(200,150,30,0.15); }
-.world-dropdown a.active-world { color: #f0a500; font-weight: bold; }
+/* ══ TOP NAV MENU ══ */
+#topContainer {
+  position: fixed; top: 0; left: 0; width: 100%; text-align: center;
+  z-index: 10000; height: 50px; display: flex; align-items: center; justify-content: center;
+}
+#topTable { margin: 2px auto; border-spacing: 0; text-align: center; }
+.menu-tw { display: flex; align-items: flex-start; height: 43px; margin-top: 5px; overflow: hidden; gap: 5px; }
+.menu-item-tw {
+  height: 43px; white-space: nowrap; display: flex; align-items: stretch; flex-shrink: 0;
+  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbutton-right.webp') scroll right top no-repeat;
+}
+.menu-item-tw > a {
+  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topbutton-left.webp') scroll left top no-repeat;
+  color: #FFF; font-size: 10px; font-weight: 700; font-family: 'Trebuchet MS', Arial, sans-serif;
+  padding: 0 22px 0 20px; display: flex; align-items: center; height: 43px;
+  text-align: center; text-decoration: none; box-sizing: border-box; margin-right: -1px;
+}
+.menu-item-tw:hover > a, .menu-item-tw.active > a { color: #f0d49a; text-shadow: 0 0 6px rgba(255,200,80,0.8); }
+.menu-item-tw > a .badge { color: #f6b628; }
 
-/* nav-resources now defined in TW styles above */
+#topdisplay {
+  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topdisplay-left.webp') scroll left -4px no-repeat;
+  padding: 0 0 0 5px; height: 43px; margin: 0 6px 0 2px; display: flex; align-items: stretch; flex-shrink: 0;
+}
+#topdisplay .bg {
+  height: 43px; padding: 0 11px 0 5px;
+  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/topdisplay-right.webp') scroll right -4px no-repeat;
+  display: flex; flex-direction: column; justify-content: center;
+}
+#topdisplay a { color: #FFF; font-size: 10px; font-weight: 700; text-decoration: none; display: block; font-family: 'Trebuchet MS', Arial, sans-serif; }
+#topdisplay .rank { color: #fff; text-align: center; font-size: 9px; }
+
+/* Dropdown */
+#topTable .menu .menu_column {
+  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/dropdown-bottomright.webp') scroll right bottom no-repeat;
+  display: table; z-index: 100; position: absolute; min-width: 92px; margin-left: 20px; margin-top: -4px; visibility: hidden;
+}
+.menu-item-tw:hover .menu_column { visibility: visible; z-index: 999; }
+.menu_column .menu-column-item {
+  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/dropdown-itemright.webp') scroll right top repeat-y;
+  display: table-cell; height: auto;
+}
+.menu_column tr:first-child .menu-column-item { background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/dropdown-topright.webp') scroll right top no-repeat; }
+.menu_column .menu-column-item a {
+  display: block; position: relative; left: -20px; padding: 3px 12px 3px 20px; margin: 0 -10px 0 0;
+  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/dropdown-itemleft.webp') scroll left top no-repeat;
+  color: #FFF; text-decoration: none; white-space: nowrap;
+}
+.menu_column tr:first-child .menu-column-item a {
+  padding: 6px 12px 3px 20px;
+  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/dropdown-topleft.webp') scroll left top no-repeat;
+}
+.menu_column .menu-column-item a:hover { color: #f0d49a; }
+.menu_column tr .bottom { background: transparent none; height: 25px; }
+
+/* ══ MAIN LAYOUT FRAME ══ */
+#main_layout { margin: 0 auto; padding: 0; background: transparent; border-spacing: 0; border-collapse: collapse; width: 960px; padding-top: 56px; }
+.topbar { background: linear-gradient(180deg,#2e1a06 0%,#1a1004 100%); border-bottom: 2px solid #8b6914; height: 44px; }
+.bg_left_col { width: 25px; background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/mainborder-left.webp') scroll left top repeat-y; vertical-align: top; }
+.bg_left_col .bg_left_inner { width: 25px; height: 200px; background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/mainborder-left-top.webp') scroll left top no-repeat; }
+.bg_right_col { width: 25px; background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/mainborder-right.webp') scroll right top repeat-y; vertical-align: top; }
+.bg_right_col .bg_right_inner { width: 25px; height: 200px; background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/mainborder-right-top.webp') scroll right top no-repeat; } 
+.bg_bottomleft  { width:25px; height:25px; background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/mainborder-corner-left.webp') scroll left top no-repeat; }
+.bg_bottomright { width:25px; height:25px; background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/mainborder-corner-right.webp') scroll right top no-repeat; }
+.bg_bottomcenter { height:25px; background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/mainborder-bottom.webp') scroll left top repeat-x; }
+.maincell table { border-spacing: 0; border-collapse: collapse; }
+.maincell { padding: 0 0 5px; vertical-align: top; background: #f2e4c1 url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/bg-shaded.webp') scroll left top repeat-x; }
+.questlog_placeholder { min-width: 50px; height: 1px; float: left; }
+
+/* ══ STATUSBAR ══ */
+#header_info { background: transparent; margin-top: 10px; margin-bottom: 10px; padding: 0; width: 960px; display: table; border-collapse: collapse; }
+#header_info > tbody > tr > td:first-child { width: 1%; white-space: nowrap; }
+#header_info > tbody > tr > td:last-child  { width: 99%; text-align: right; }
+.header-border {
+  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/statusbar-center.webp') scroll left top repeat-x;
+  height: 26px; padding: 0; display: inline-block; border: 1px solid #8b6914; border-radius: 2px;
+}
+.header-border .box {
+  background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/statusbar-right.webp') scroll right top no-repeat;
+  display: flex; flex-direction: row; align-items: center; height: 26px; white-space: nowrap; border-spacing: 0;
+}
+.header-border .firstcell { background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/statusbar-left.webp') scroll left top no-repeat; }
+.box-item { padding: 0 3px; font-size: 9pt; color: #603000; display: inline-flex; align-items: center; height: 26px; white-space: nowrap; font-weight: 700; }
+.icon-box { background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/statusbar-separator1.webp') scroll left top no-repeat; padding-left: 3px; }
+td.shadow div.leftshadow  { height:8px; width:15px; background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/shadow-left.webp') scroll left top no-repeat; margin-bottom:-8px; z-index:0; }
+td.shadow div.rightshadow { height:8px; background: transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/shadow-right.webp') scroll right top no-repeat; margin-left:15px; z-index:0; }
+
+.icon.header.wood       { display:inline-block; width:18px; height:18px; background: url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/holz.webp') no-repeat center/contain; vertical-align:middle; }
+.icon.header.stone      { display:inline-block; width:18px; height:18px; background: url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/lehm.webp') no-repeat center/contain; vertical-align:middle; }
+.icon.header.iron       { display:inline-block; width:18px; height:18px; background: url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/eisen.webp') no-repeat center/contain; vertical-align:middle; }
+.icon.header.resources  { display:inline-block; width:18px; height:18px; background: url('https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/icons/header.webp') no-repeat 0px 0px; vertical-align:middle; }
+.icon.header.population { display:inline-block; width:18px; height:18px; background: url('https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/icons/header.webp') no-repeat -72px -0px; vertical-align:middle; }
+.icon.header.village    { display:inline-block; width:18px; height:18px; background: url('https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/icons/header.webp') no-repeat -328px 0px; vertical-align:middle; }
+.res { font-weight:700; color:#603000; }
+.res.near-cap { color:#dc6500; }
+.res.at-cap   { color:#dc0000; }
+.warn { color:#8b2020 !important; font-weight:700; }
+
+/* ══ CONTENT BORDER ══ */
+#contentContainer { width: 100%; }
+.content-border { padding:0; margin:0; background:#e3d5b3 url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/main_bg.webp') scroll right top repeat; border:1px solid #7d510f; box-shadow:1px 2px 3px 1px rgba(0,0,0,.2); width:100%; border-collapse:separate; border-spacing:0; }
+#inner-border { padding:2px 0; border:1px solid #f9e1a8; width:100%; box-sizing:border-box; }
+#content_value { padding:6px 6px 6px 4px; width:100%; box-sizing:border-box; }
+.info_box { min-height:26px; font-size:12px; background:#fff3d3 url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/questionmark.webp') no-repeat 4px center; border:1px solid #7D510F; padding:3px 3px 3px 28px; margin:5px 0; line-height:24px; border-radius:3px; position:relative; }
+.info_box .delete-icon-large { background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/delete.webp') center no-repeat; display:inline-block; width:18px; height:18px; cursor:pointer; float:right; }
+.timer { color:#8b2020; font-weight:700; }
+.server_info { font-size:7pt; text-align:right; color:#514d41; margin:4px 3px -10px 0; background:transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/contentbg.webp') scroll left top repeat; }
+
+/* ══ OVERVIEW TABLE ══ */
+#overviewtable { border-spacing:0 !important; width:100%; table-layout:fixed; }
+#overviewtable > tbody > tr > td, #overviewtable > tr > td { padding:0; vertical-align:top; }
+#overviewtable div.vis { margin:3px 2px 13px; }
+#leftcolumn  { width:670px; min-width:670px; max-width:670px; vertical-align:top; padding-right:0; }
+#rightcolumn { vertical-align:top; padding-left:8px; min-width:220px; }
+
+/* ══ VILLAGE VISUAL ══ */
+.visual { position:relative; width:660px !important; height:465px !important; overflow:hidden; background-image:url('/imgs/back_none.webp'); background-size:cover; background-repeat:no-repeat; }
+.visual-building { position:absolute; display:inline-block; overflow:hidden; background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual/2016/visual-building.webp') no-repeat; }
+.night .visual-building { background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual_night/2016/visual-building.webp') no-repeat; }
+
+.visual-building-wall0 { width:660px;height:465px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual/2016/wall0.webp'); }
+.visual-building-wall1 { width:660px;height:465px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual/2016/wall1.webp'); }
+.visual-building-wall2 { width:660px;height:465px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual/2016/wall2.webp'); }
+.visual-building-wall3 { width:660px;height:465px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual/2016/wall3.webp'); }
+.night .visual-building-wall0 { background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual_night/2016/wall0.webp'); }
+.night .visual-building-wall1 { background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual_night/2016/wall1.webp'); }
+.night .visual-building-wall2 { background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual_night/2016/wall2.webp'); }
+.night .visual-building-wall3 { background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual_night/2016/wall3.webp'); }
+
+.visual-building-church3    {width:138px;height:122px;background-position:-1px -1px;left:417px;top:122px}
+.visual-building-church_f1  {width:128px;height:120px;background-position:-141px -1px;left:417px;top:127px}
+.visual-building-church2    {width:115px;height:117px;background-position:-271px -1px;left:417px;top:130px}
+.visual-building-farm3      {width:139px;height:94px;background-position:-388px -1px;left:480px;top:12px}
+.visual-building-market3    {width:120px;height:105px;background-position:-529px -1px;left:243px;top:149px}
+.visual-building-watchtower1{width:53px;height:69px;background-position:-651px -1px;left:495px;top:211px}
+.visual-building-iron1      {width:56px;height:54px;background-position:-651px -72px;left:55px;top:43px}
+.visual-building-main3      {width:120px;height:98px;background-position:-388px -97px;left:322px;top:91px}
+.visual-building-barracks3  {width:112px;height:95px;background-position:-271px -120px;left:412px;top:234px}
+.visual-building-smith2     {width:122px;height:93px;background-position:-141px -123px;left:219px;top:285px}
+.visual-building-stable3    {width:132px;height:87px;background-position:-1px -125px;left:104px;top:226px}
+.visual-building-smith3     {width:121px;height:93px;background-position:-1px -214px;left:220px;top:285px}
+.visual-building-garage3    {width:126px;height:87px;background-position:-510px -108px;left:313px;top:297px}
+.visual-building-watchtower2{width:59px;height:85px;background-position:-638px -128px;left:503px;top:205px}
+.visual-building-stable2    {width:119px;height:83px;background-position:-385px -197px;left:117px;top:229px}
+.visual-building-snob0      {width:94px;height:102px;background-position:-265px -217px;left:194px;top:86px}
+.visual-building-snob1      {width:94px;height:102px;background-position:-506px -197px;left:194px;top:86px}
+.visual-building-church1    {width:99px;height:92px;background-position:-602px -215px;left:417px;top:151px}
+.visual-building-farm2      {width:126px;height:74px;background-position:-361px -282px;left:492px;top:31px}
+.visual-building-main2      {width:108px;height:83px;background-position:-489px -301px;left:336px;top:105px}
+.visual-building-garage2    {width:106px;height:82px;background-position:-599px -309px;left:333px;top:297px}
+.visual-building-market2    {width:113px;height:81px;background-position:-124px -218px;left:250px;top:153px}
+.visual-building-smith1     {width:117px;height:75px;background-position:-124px -301px;left:224px;top:303px}
+.visual-building-stable1    {width:110px;height:77px;background-position:-243px -321px;left:126px;top:235px}
+.visual-building-stable0    {width:110px;height:76px;background-position:-355px -358px;left:126px;top:236px}
+.visual-building-storage3   {width:94px;height:88px;background-position:-467px -386px;left:142px;top:147px}
+.visual-building-watchtower3{width:74px;height:107px;background-position:-563px -393px;left:487px;top:176px}
+.visual-building-stone2     {width:69px;height:70px;background-position:-639px -393px;left:59px;top:333px}
+.visual-building-farm1      {width:69px;height:65px;background-position:-639px -465px;left:550px;top:41px}
+.visual-building-farm2_field{width:121px;height:65px;background-position:-1px -309px;left:539px;top:0px}
+.visual-building-barracks2  {width:98px;height:78px;background-position:-1px -376px;left:412px;top:234px}
+.visual-building-main1      {width:103px;height:73px;background-position:-101px -378px;left:342px;top:108px}
+.visual-building-storage2   {width:94px;height:79px;background-position:-206px -400px;left:142px;top:156px}
+.visual-building-statue1    {width:48px;height:57px;background-position:-302px -400px;left:289px;top:249px}
+.visual-building-farm1_field{width:87px;height:84px;background-position:-101px -453px;left:573px;top:50px}
+.visual-building-garage1    {width:85px;height:82px;background-position:-1px -456px;left:354px;top:297px}
+.visual-building-wood3      {width:99px;height:70px;background-position:-352px -436px;left:503px;top:347px}
+.visual-building-statue0    {width:48px;height:46px;background-position:-302px -459px;left:289px;top:260px}
+.visual-building-stone3     {width:83px;height:82px;background-position:-190px -481px;left:44px;top:321px}
+.visual-building-church0    {width:73px;height:75px;background-position:-275px -507px;left:435px;top:159px}
+.visual-building-iron3      {width:87px;height:75px;background-position:-88px -539px;left:43px;top:32px}
+.visual-building-market1    {width:94px;height:68px;background-position:-177px -565px;left:254px;top:155px}
+.visual-building-storage1   {width:84px;height:73px;background-position:-1px -540px;left:152px;top:160px}
+.visual-building-farm3_field{width:80px;height:74px;background-position:-1px -615px;left:580px;top:130px}
+.visual-building-wood2      {width:91px;height:68px;background-position:-83px -616px;left:512px;top:347px}
+.visual-building-barracks0  {width:98px;height:61px;background-position:-453px -476px;left:412px;top:251px}
+.visual-building-wood0      {width:81px;height:71px;background-position:-553px -502px;left:523px;top:347px}
+.visual-building-iron0      {width:64px;height:59px;background-position:-636px -532px;left:55px;top:43px}
+.visual-building-barracks1  {width:98px;height:61px;background-position:-350px -508px;left:412px;top:251px}
+.visual-building-garage0    {width:90px;height:66px;background-position:-450px -539px;left:349px;top:297px}
+.visual-building-place0,
+.visual-building-place1     {width:81px;height:67px;background-position:-542px -575px;left:347px;top:227px}
+.visual-building-wood1      {width:76px;height:68px;background-position:-625px -593px;left:527px;top:347px}
+.visual-building-market0    {width:94px;height:57px;background-position:-350px -571px;left:254px;top:155px}
+.visual-building-iron2      {width:75px;height:65px;background-position:-273px -584px;left:55px;top:32px}
+.visual-building-stone1     {width:59px;height:55px;background-position:-176px -635px;left:59px;top:350px}
+.visual-building-hide1      {width:54px;height:46px;background-position:-446px -607px;left:273px;top:88px}
+.visual-building-smith0     {width:114px;height:64px;background-position:-502px -644px;left:227px;top:305px}
+.visual-building-stone0     {width:44px;height:25px;background-position:-618px -663px;left:81px;top:348px}
+
+.night .visual-building-stone0     {width:44px;height:32px;background-position:-1px -1px;left:81px;top:348px}
+.night .visual-building-hide       {width:54px;height:46px;background-position:-47px -1px;left:273px;top:88px}
+.night .visual-building-statue0    {width:48px;height:46px;background-position:-103px -1px;left:289px;top:260px}
+.night .visual-building-stone1     {width:59px;height:55px;background-position:-153px -1px;left:59px;top:350px}
+.night .visual-building-statue1    {width:48px;height:57px;background-position:-214px -1px;left:289px;top:249px}
+.night .visual-building-market0    {width:94px;height:57px;background-position:-264px -1px;left:254px;top:155px}
+.night .visual-building-barracks0  {width:98px;height:61px;background-position:-360px -1px;left:412px;top:251px}
+.night .visual-building-barracks1  {width:98px;height:61px;background-position:-460px -1px;left:412px;top:251px}
+.night .visual-building-iron1      {width:66px;height:61px;background-position:-560px -1px;left:45px;top:43px}
+.night .visual-building-smith0     {width:114px;height:64px;background-position:-1px -64px;left:227px;top:305px}
+.night .visual-building-iron0      {width:64px;height:65px;background-position:-117px -64px;left:55px;top:43px}
+.night .visual-building-farm2_field{width:121px;height:65px;background-position:-183px -64px;left:539px;top:0px}
+.night .visual-building-farm1      {width:69px;height:65px;background-position:-306px -64px;left:550px;top:41px}
+.night .visual-building-garage0    {width:90px;height:66px;background-position:-377px -64px;left:349px;top:297px}
+.night .visual-building-place0,
+.night .visual-building-place1     {width:81px;height:67px;background-position:-469px -64px;left:347px;top:227px}
+.night .visual-building-watchtower1{width:51px;height:67px;background-position:-552px -64px;left:508px;top:212px}
+.night .visual-building-wood1      {width:80px;height:68px;background-position:-605px -64px;left:523px;top:347px}
+.night .visual-building-market1    {width:94px;height:68px;background-position:-1px -134px;left:254px;top:155px}
+.night .visual-building-stone2     {width:70px;height:70px;background-position:-97px -134px;left:59px;top:333px}
+.night .visual-building-wood0      {width:81px;height:71px;background-position:-169px -134px;left:523px;top:347px}
+.night .visual-building-iron2      {width:85px;height:72px;background-position:-252px -134px;left:45px;top:32px}
+.night .visual-building-main1      {width:103px;height:73px;background-position:-339px -134px;left:342px;top:108px}
+.night .visual-building-storage1   {width:84px;height:73px;background-position:-444px -134px;left:152px;top:160px}
+.night .visual-building-farm2      {width:126px;height:74px;background-position:-530px -134px;left:492px;top:31px}
+.night .visual-building-farm3_field{width:80px;height:74px;background-position:-658px -134px;left:580px;top:130px}
+.night .visual-building-smith1     {width:117px;height:75px;background-position:-1px -210px;left:224px;top:303px}
+.night .visual-building-wood2      {width:91px;height:75px;background-position:-120px -210px;left:512px;top:347px}
+.night .visual-building-wood3      {width:99px;height:75px;background-position:-213px -210px;left:503px;top:347px}
+.night .visual-building-stable0    {width:110px;height:76px;background-position:-314px -210px;left:126px;top:236px}
+.night .visual-building-stable1    {width:110px;height:77px;background-position:-426px -210px;left:126px;top:235px}
+.night .visual-building-barracks2  {width:98px;height:78px;background-position:-538px -210px;left:412px;top:234px}
+.night .visual-building-storage2   {width:94px;height:80px;background-position:-638px -210px;left:142px;top:156px}
+.night .visual-building-market2    {width:113px;height:81px;background-position:-1px -292px;left:250px;top:153px}
+.night .visual-building-iron3      {width:87px;height:81px;background-position:-116px -292px;left:43px;top:32px}
+.night .visual-building-garage1    {width:85px;height:82px;background-position:-205px -292px;left:354px;top:297px}
+.night .visual-building-stone3     {width:85px;height:82px;background-position:-292px -292px;left:44px;top:321px}
+.night .visual-building-garage2    {width:106px;height:82px;background-position:-379px -292px;left:333px;top:297px}
+.night .visual-building-stable2    {width:119px;height:83px;background-position:-487px -292px;left:117px;top:229px}
+.night .visual-building-farm1_field{width:87px;height:84px;background-position:-608px -292px;left:573px;top:50px}
+.night .visual-building-watchtower2{width:60px;height:85px;background-position:-1px -378px;left:503px;top:205px}
+.night .visual-building-church0    {width:99px;height:86px;background-position:-63px -378px;left:417px;top:157px}
+.night .visual-building-main2      {width:108px;height:86px;background-position:-164px -378px;left:336px;top:105px}
+.night .visual-building-garage3    {width:126px;height:87px;background-position:-274px -378px;left:313px;top:297px}
+.night .visual-building-stable3    {width:132px;height:87px;background-position:-402px -378px;left:104px;top:226px}
+.night .visual-building-storage3   {width:94px;height:88px;background-position:-536px -378px;left:142px;top:147px}
+.night .visual-building-church1    {width:99px;height:92px;background-position:-632px -378px;left:417px;top:151px}
+.night .visual-building-smith3     {width:121px;height:93px;background-position:-1px -472px;left:220px;top:285px}
+.night .visual-building-smith2     {width:122px;height:93px;background-position:-124px -472px;left:219px;top:285px}
+.night .visual-building-farm3      {width:139px;height:94px;background-position:-248px -472px;left:480px;top:12px}
+.night .visual-building-barracks3  {width:112px;height:97px;background-position:-389px -472px;left:412px;top:234px}
+.night .visual-building-main3      {width:120px;height:101px;background-position:-503px -472px;left:322px;top:91px}
+.night .visual-building-snob1      {width:94px;height:102px;background-position:-625px -472px;left:194px;top:86px}
+.night .visual-building-snob0      {width:94px;height:102px;background-position:-1px -576px;left:194px;top:86px}
+.night .visual-building-market3    {width:120px;height:105px;background-position:-97px -576px;left:243px;top:149px}
+.night .visual-building-watchtower3{width:75px;height:107px;background-position:-219px -576px;left:491px;top:179px}
+.night .visual-building-church2    {width:115px;height:117px;background-position:-296px -576px;left:417px;top:130px}
+.night .visual-building-church_f1  {width:128px;height:120px;background-position:-413px -576px;left:417px;top:127px}
+.night .visual-building-church3    {width:138px;height:122px;background-position:-543px -576px;left:417px;top:122px}
+
+.visual-label-main{left:343px;top:80px} .visual-label-place{left:386px;top:210px} .visual-label-wood{left:579px;top:341px} .visual-label-stone{left:138px;top:402px} .visual-label-iron{left:68px;top:27px} .visual-label-statue{left:280px;top:236px} .visual-label-wall{left:471px;top:335px} .visual-label-farm{left:481px;top:27px} .visual-label-hide{left:280px;top:73px} .visual-label-storage{left:138px;top:144px} .visual-label-market{left:294px;top:141px} .visual-label-barracks{left:512px;top:270px} .visual-label-stable{left:103px;top:218px} .visual-label-garage{left:402px;top:358px} .visual-label-smith{left:240px;top:278px} .visual-label-snob{left:204px;top:88px} .visual-label-church{left:510px;top:173px} .visual-label-watchtower{left:559px;top:220px}
+
+.visual-label {
+  background: linear-gradient(to bottom,rgba(102,136,51,0.8) 0%,rgba(52,89,33,0.8) 100%);
+  padding: 2px 2px !important; border: 1px #2b310b solid; color: white;
+  border-radius: 5px; text-align: center; z-index: 7; transition: all 0.3s;
+  position: absolute; cursor: pointer; margin-top: -14px; margin-left: -18px;
+}
+.visual-label a { color: white; display: block; text-align: center; }
+.visual-label .order-level { font-size: 8px; }
+.visual-label:hover { background: rgba(102,136,51,0.15) !important; opacity: 1 !important; }
+.no-labels .visual-label { display: none; }
+.night .visual-label { background: linear-gradient(to bottom,rgba(32,32,96,0.8) 0%,rgba(18,20,53,0.8) 100%); border: 1px #12082e solid; }
+.visual-empty { position:absolute; z-index:4; left:0; top:0; width:660px; height:465px; }
+
+.special-layer{position:absolute;display:inline-block;z-index:5}
+.layer-tree{background-image:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual/2016/special-tree.webp');width:42px;height:50px;top:179px;left:400px}
+.layer-rune{background-image:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual/2016/special-rune.webp');width:85px;height:92px;top:373px;left:212px}
+
+.visual-anim{position:absolute;margin:0}
+.anim-building-main-1{left:419px;top:103px;width:31px;height:20px} .anim-building-main-2{left:418px;top:101px;width:31px;height:20px} .anim-building-main-3{left:351px;top:106px;width:32px;height:22px}
+.anim-building-farm-2{left:493px;top:29px;width:66px;height:56px} .anim-building-farm-3{left:480px;top:8px;width:86px;height:83px}
+.anim-building-wood-prod{left:533px;top:397px;width:26px;height:24px} .anim-building-iron-prod{left:80px;top:69px;width:30px;height:28px} .anim-building-stone-prod{left:97px;top:396px;width:33px;height:23px} .anim-building-farm-prod{left:581px;top:91px;width:35px;height:28px}
+.anim-building-barracks-prod{left:366px;top:247px;width:48px;height:39px} .anim-building-stable-prod{left:167px;top:280px;width:51px;height:40px} .anim-building-smith-prod{left:212px;top:337px;width:27px;height:25px}
+.anim-guard{left:200px;top:200px;width:29px;height:38px} .anim-joker{left:242px;top:245px;width:19px;height:24px}
+
+/* ══ VIS WIDGETS ══ */
+.vis{border-collapse:separate;word-wrap:normal}
+.vis td,.vis_item{background:#f4e4bc}
+.vis .row_a>td,.vis.alternating-rows tr:nth-child(even) td{background:#f0e2be}
+.vis .row_b>td,.vis.alternating-rows tr:nth-child(odd) td{background:#fff5da}
+.vis>h4{padding:3px;margin:0} .vis>h4.with-button{padding-right:23px}
+div.vis{border:1px solid #7d510f;margin:3px 2px 8px;box-shadow:1px 1px 2px 1px rgba(60,30,0,0.2)}
+th,.vis>h4{font-size:9pt;text-align:left;font-weight:700;background-color:#c1a264 !important;background-image:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/screen/tableheader_bg3.webp');background-repeat:repeat-x;position:relative;color:#3a1800;padding:4px 6px}
+.widget-button{cursor:pointer;position:absolute;right:3px;top:3px}
+.widget_content{padding:0px} .moveable h4{cursor:move} .placeholder{height:20px} .hidden_widget{display:none}
+
+#unit_overview_table{width:100%}
+#unit_overview_table th{font-size:10px;text-align:center;padding:2px}
+#unit_overview_table td{text-align:center;vertical-align:middle;padding:2px 0}
+#unit_overview_table img{width:25px;height:25px}
+.unit-count{font-size:11px;font-weight:700}
+.hide_toggle{display:none !important}
+.home_unit td{background:#f4e4bc} .away_unit td{background:#f7eed3} .all_unit td{background:#f4e4bc}
+.bordered-table tr{border-bottom:1px solid #edd8ad} .bordered-table tr.hide_toggle{border-bottom:none}
+.widget-arrow{width:16px;height:22px;display:inline-block;cursor:pointer}
+.arrowLeft{background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/left.webp') no-repeat center/contain}
+.arrowRight{background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/right.webp') no-repeat center/contain}
+.units-widget-group{color:#603000;font-weight:700;font-size:11px}
+a.recruit-link{color:#7d510f;font-size:11px;font-style:italic} a.recruit-link:hover{color:#e01f0f}
+
+.queue-empty{color:#7a6040;font-style:italic;font-size:11px}
+.queue-item{display:flex;align-items:center;gap:5px;padding:3px 0;border-bottom:1px solid rgba(125,81,15,0.2)}
+.queue-item:last-child{border-bottom:none}
+.queue-bld-img{width:24px;height:24px;object-fit:cover;border:1px solid #8b6914;border-radius:2px}
+.queue-info{flex:1} .queue-name{font-size:11px;font-weight:700;color:#3a1800} .queue-lvl{font-size:10px;color:#7a6040}
+.queue-timer{font-size:11px;color:#5a3010;background:rgba(255,255,255,0.5);padding:1px 4px;border:1px solid #c8a044;border-radius:2px;min-width:54px;text-align:center;white-space:nowrap}
+.queue-bar{height:2px;background:rgba(0,0,0,0.1);border-radius:1px;overflow:hidden;margin-top:2px}
+.queue-bar-fill{height:100%;background:linear-gradient(90deg,#5a8828,#9ad040);border-radius:1px;transition:width 1s linear}
+.queue-cancel-btn{background:none;border:none;cursor:pointer;color:#8b2020;font-size:13px;padding:0 3px;line-height:1;opacity:0.7}
+.queue-cancel-btn:hover{color:#cc0000;opacity:1}
+
+.village-note-body{font-size:12px;color:#3a2000;white-space:pre-wrap;word-break:break-word}
+.village-note-time{font-size:10px;color:#7a6040;display:block}
+.village-note-delete{cursor:pointer;color:#8b2020;font-size:10px} .village-note-delete:hover{color:#e01f0f}
+#edit_notes_link{font-size:11px} #note_input{width:100%}
+#note_input textarea{width:100%;height:60px;font-size:11px;border:1px solid #8b6914;background:#fffae8;color:#3a2000;padding:3px;resize:vertical}
+.note-btn{background:linear-gradient(180deg,#d4a040,#a07020);border:1px solid #8b6014;color:#fff8e0;font-size:11px;padding:2px 8px;cursor:pointer;border-radius:2px;width:auto;margin-top:0}
+.note-btn:hover{background:linear-gradient(180deg,#e0b050,#b08030)}
+
+.village_overview_effect{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:210px;font-size:11px;padding:2px 0}
+.village_overview_effect>img{margin-right:4px;vertical-align:middle;width:18px;height:18px}
+
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(60px);background:linear-gradient(180deg,#4a3518,#2e1e0a);border:1px solid #c8a44a;color:#e8c86a;font-size:12px;padding:8px 20px;border-radius:3px;box-shadow:0 4px 16px rgba(0,0,0,0.7);transition:transform 0.3s;z-index:999;white-space:nowrap}
+#toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ══ FOOTER ══ */
+#bottom{position:fixed;left:0;bottom:0;z-index:11900;width:100%}
+#footer{position:absolute;left:0;bottom:0;width:100%;height:30px;background:transparent url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/index/footer-bg.webp') repeat-x scroll -1px 0px;z-index:11900;text-align:center}
+#footer,#footer a{color:#603000;font-size:9pt} #footer a:hover{color:#e01f0f}
+#footer #linkContainer{height:21px;position:relative;top:3px;margin-top:3px}
+
+/* ══ AUTH ══ */
+.auth-box{background:linear-gradient(180deg,#f4e4bc 0%,#e8d5a0 100%);border:2px solid #8B6914;border-radius:6px;padding:56px;width:100%;max-width:680px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.5);margin:120px auto 0}
+.auth-box h1{color:#5C2E00;font-size:3.2rem;margin-bottom:6px;text-shadow:1px 1px 0 #f5d78e;font-family:'Cinzel','Georgia',serif}
+.auth-box h2{color:#8B4513;font-size:1.2rem;margin-bottom:20px;font-family:'Cinzel','Georgia',serif}
+.auth-box a{color:#8B4513} .auth-box p{margin-top:12px;font-size:0.85rem;color:#5a3a1a}
+input,select{display:block;width:100%;padding:8px 10px;margin:8px 0;background:#fffbf0;border:1px solid #8B6914;border-radius:3px;color:#3d1f00;font-size:0.9rem;font-family:Georgia,serif}
+input:focus,select:focus{outline:none;border-color:#c8961e;box-shadow:0 0 4px rgba(200,150,30,0.4)}
+button{width:100%;padding:9px;margin-top:12px;background:linear-gradient(180deg,#a0622a 0%,#6b3a10 100%);color:#f5d78e;font-weight:bold;font-size:0.95rem;border:1px solid #c8961e;border-radius:3px;cursor:pointer;font-family:Georgia,serif;text-shadow:1px 1px 1px #000}
+button:hover{background:linear-gradient(180deg,#c07a35 0%,#8b4a15 100%)}
+.error{background:rgba(139,0,0,0.1);border:1px solid #c84040;color:#8b0000;padding:8px;border-radius:3px;margin-bottom:12px;font-size:0.85rem}
+
+/* ══ MISC ══ */
+.badge{background:#c84040;color:#fff;font-size:10px;font-weight:bold;padding:0 4px;border-radius:5px;font-family:Verdana,Arial,sans-serif}
+.building-card{display:flex;gap:12px;background:linear-gradient(180deg,#f4e4bc 0%,#e8d5a0 100%);border:1px solid #8B6914;border-radius:4px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,0.3)}
+.building-card:hover{border-color:#c8961e} .building-card.building-inprogress{border-color:#c8961e;background:linear-gradient(180deg,#fff8e0 0%,#f5e8b0 100%)}
+.building-info button{width:auto;padding:4px 14px;margin-top:0;font-size:1rem;background:linear-gradient(180deg,#a0622a 0%,#6b3a10 100%);color:#f5d78e;border:1px solid #c8961e;border-radius:3px;cursor:pointer;font-family:Georgia,serif;text-shadow:1px 1px 1px #000}
+.building-info button:hover{background:linear-gradient(180deg,#c07a35 0%,#8b4a15 100%)} .building-info button:disabled{background:#999;color:#ccc;border-color:#888;cursor:not-allowed;text-shadow:none}
+.level{color:#8B4513;font-size:0.78rem;background:rgba(139,69,19,0.15);padding:1px 6px;border-radius:10px;margin-left:6px;border:1px solid #c8961e}
+.cost{background:rgba(139,69,19,0.1);border:1px solid #c8961e;padding:1px 6px;border-radius:4px;color:#3d1f00} .cost.lack{color:#8b0000;background:rgba(139,0,0,0.1);border-color:#c84040}
+.village-card{background:linear-gradient(180deg,#f4e4bc 0%,#e8d5a0 100%);border:1px solid #8B6914;border-radius:4px;padding:14px 16px;margin-bottom:12px;max-width:680px;box-shadow:0 2px 6px rgba(0,0,0,0.3)}
+.sidebar-card{background:linear-gradient(180deg,#f4e4bc 0%,#e8d5a0 100%);border:1px solid #8B6914;border-radius:4px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,0.3);overflow:hidden}
+.sidebar-card h3{background:linear-gradient(180deg,#8B4513 0%,#5C2E00 100%);color:#f5d78e;padding:5px 10px;font-size:0.85rem;text-shadow:1px 1px 2px #000;border-bottom:1px solid #c8961e}
+.btn-map{display:inline-block;margin-top:8px;background:linear-gradient(180deg,#2a5a2a 0%,#1a3a1a 100%);border:1px solid #4a8a4a;color:#90ee90;padding:5px 12px;border-radius:4px;text-decoration:none;font-family:Georgia,serif}
+.btn-join{display:inline-block;margin-top:8px;background:linear-gradient(180deg,#a0622a 0%,#6b3a10 100%);border:1px solid #c8961e;color:#f5d78e;padding:5px 12px;border-radius:4px;text-decoration:none;font-family:Georgia,serif}
+.world-selector{position:relative}
+.world-dropdown{position:absolute;top:100%;left:0;background:#2a1f0e;border:1px solid #c8961e;border-radius:4px;min-width:160px;z-index:1001;margin-top:4px;display:none}
+.world-dropdown.show{display:block}
+.world-dropdown a{display:block;padding:7px 12px;color:#f5d78e;text-decoration:none;font-family:Georgia,serif;border-bottom:1px solid rgba(200,150,30,0.2);font-weight:400}
+.world-dropdown a:hover{background:rgba(200,150,30,0.15);color:#e01f0f} .world-dropdown a.active-world{color:#f0a500;font-weight:bold}
+.page-content{margin-top:90px;padding:16px;min-height:calc(100vh - 116px)}
+.building-notice{background:rgba(200,150,30,0.15);border:1px solid #c8961e;border-radius:4px;padding:8px 12px;color:#f5d78e;font-size:0.85rem;margin-top:6px}
