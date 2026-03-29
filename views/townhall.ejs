@@ -1,249 +1,732 @@
 <!DOCTYPE html>
 <html lang="cs">
 <head>
-<meta charset="UTF-8">
-<link rel="icon" type="image/jpeg" href="/favicon.png">
-<title>Hlavní budova – Divoké kmeny</title>
-<link rel="stylesheet" href="/styles.css">
-<style>
-.th-wrap { max-width: 1000px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 16px; align-items: flex-start; }
-.th-list { flex: 1; }
-.th-back { color: #f5d78e; text-decoration: none; font-size: 0.8rem; opacity: 0.85; margin-right: 10px; }
-.th-title { color: #f5d78e; font-size: 1rem; text-shadow: 1px 1px 2px #000; }
-.brow { display: flex; align-items: center; gap: 0; background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 3px; margin-bottom: 3px; height: 38px; overflow: hidden; }
-.brow:hover { border-color: #c8961e; }
-.brow.inprogress { background: linear-gradient(180deg,#fff8e0,#f5e8b0); border-color: #c8961e; }
-.brow.locked { opacity: 0.7; }
-.brow-icon { width: 36px; text-align: center; font-size: 1.1rem; flex-shrink: 0; }
-.brow-name { width: 175px; flex-shrink: 0; padding: 0 6px; }
-.brow-name a { color: #3d1f00; text-decoration: none; font-size: 0.82rem; font-family: Georgia,serif; font-weight: bold; }
-.brow-lvl { width: 80px; flex-shrink: 0; text-align: center; }
-.brow-lvl-bar { background: rgba(139,69,19,0.12); border: 1px solid #c8961e; border-radius: 8px; padding: 1px 8px; font-size: 0.72rem; color: #8B4513; font-family: Georgia,serif; white-space: nowrap; }
-.brow-costs { display: flex; gap: 4px; align-items: center; flex: 1; padding: 0 6px; }
-.brow-cost { font-size: 0.75rem; color: #3d1f00; background: rgba(139,69,19,0.08); border: 1px solid rgba(200,150,30,0.4); border-radius: 3px; padding: 1px 6px; white-space: nowrap; font-family: Georgia,serif; }
-.brow-cost.lack { color: #8b0000; background: rgba(139,0,0,0.08); border-color: #c84040; }
-.brow-time { font-size: 0.72rem; color: #666; font-family: Georgia,serif; white-space: nowrap; padding: 0 4px; }
-.brow-action { width: 130px; flex-shrink: 0; padding: 0 6px; text-align: right; }
-.brow-btn { padding: 3px 10px; background: linear-gradient(180deg,#a0622a,#6b3a10); color: #f5d78e; border: 1px solid #c8961e; border-radius: 3px; font-family: Georgia,serif; font-size: 0.72rem; cursor: pointer; white-space: nowrap; }
-.brow-btn:hover { background: linear-gradient(180deg,#c07a35,#8b4a15); }
-.brow-btn:disabled { background: #bbb; color: #eee; border-color: #999; cursor: not-allowed; }
-.brow-btn.lack-btn { background: linear-gradient(180deg,#888,#666); border-color: #999; }
-.brow-header { display: flex; align-items: center; gap: 0; background: linear-gradient(180deg,#8B4513,#5C2E00); border-radius: 3px; margin-bottom: 4px; height: 28px; border: 1px solid #c8961e; }
-.brow-header span { color: #f5d78e; font-size: 0.72rem; font-family: Georgia,serif; font-weight: bold; }
-.queue-box { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 10px; overflow: hidden; }
-.queue-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 5px 12px; font-size: 0.8rem; font-family: Georgia,serif; border-bottom: 1px solid #c8961e; }
-.queue-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 12px; border-bottom: 1px solid rgba(139,105,20,0.15); font-size: 0.78rem; font-family: Georgia,serif; color: #3d1f00; }
-.queue-row:last-child { border-bottom: none; }
-</style>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/jpeg" href="/favicon.png">
+  <title>Hlavní budova – <%= village.name %> – Divoké kmeny</title>
+  <link rel="stylesheet" href="/game.css">
+  <link rel="stylesheet" type="text/css" href="/overview.css">
+  <link rel="shortcut icon" href="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/favicon-32x32.webp">
 </head>
-<body>
-<%- include('header') %>
-<div class="th-wrap">
-  <div class="th-list">
-    <div style="margin-bottom:10px">
-      <a href="/village/<%= village.id %>" class="th-back">← Zpět do vesnice</a>
-      <span class="th-title">🏛️ Hlavní budova – Správa budov</span>
-    </div>
+<body id="ds_body" class="desktop" dir="ltr">
 
-    <% if (buildQueue && buildQueue.length > 0) { %>
-    <div class="queue-box">
-      <div class="queue-header">🏗️ Stavební fronta (<%= buildQueue.length %>/5)</div>
-      <% buildQueue.forEach(function(q, i) { %>
-      <div class="queue-row">
-        <span><%= i===0?'▶':(i+1)+'.' %> <strong><%= ({townhall:'Hlavní budova',wood_camp:'Dřevorubec',clay_pit:'Lom na hlínu',iron_mine:'Železný důl',farm:'Selský dvůr',warehouse:'Skladiště',market:'Tržiště',barracks:'Kasárna',smithy:'Kovárna',stable:'Stáj',workshop:'Dílna',statue:'Socha',manor:'Panský dvůr',hiding_place:'Skrýš',wall:'Hradby'})[q.building_type]||q.building_type %></strong> → Úr. <%= q.target_level %></span>
-        <div style="display:flex;align-items:center;gap:10px">
-          <span style="color:#8B4513;font-weight:bold;font-size:0.78rem"><% if(i===0){ %><span class="timer" data-finish="<%= q.finish_time %>"></span><% } else { var bt2=q.finish_time-now,bh2=Math.floor(bt2/3600),bm2=Math.floor((bt2%3600)/60),bs2=bt2%60; %><%= bh2>0?bh2+'h ':'' %><%= bm2>0?bm2+'m ':'' %><%= bs2 %>s<% } %></span>
-          <form method="POST" action="/village/<%= village.id %>/cancel-build" style="display:inline">
-            <input type="hidden" name="queue_id" value="<%= q.id %>">
-            <button type="submit" style="padding:2px 8px;background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;border:1px solid #c84040;border-radius:3px;font-family:Georgia,serif;font-size:0.7rem;cursor:pointer">✕ Storno</button>
-          </form>
-        </div>
+<div class="top_bar"><div class="bg_left"></div><div class="bg_right"></div></div>
+<div class="top_shadow"></div>
+<div class="top_background"></div>
+
+<table id="main_layout" cellspacing="0" width="50%">
+  <tbody>
+  <tr style="height:48px;">
+    <td class="topbar left fixed"></td>
+    <td class="topbar center fixed">
+      <div id="topContainer">
+        <table id="topTable" style="text-align:center;" cellspacing="0">
+          <tbody><tr><td style="text-align:center;">
+            <table class="menu nowrap" style="white-space:nowrap;">
+              <tbody><tr id="menu_row">
+                <td class="menu-side"></td>
+
+                <td class="menu-item <%= currentPage==='village'?'active':'' %>">
+                  <a href="/village/<%= village.id %>">
+                    <span class="icon header overview"></span> Náhled
+                  </a>
+                </td>
+
+                <td class="menu-item <%= currentPage==='map'?'active':'' %>">
+                  <a href="/world/<%= village.world_id %>/map">
+                    <span class="icon header map2"></span> Mapa
+                  </a>
+                </td>
+
+                <td class="menu-item <%= currentPage==='notifications'?'active':'' %>">
+                  <a href="/notifications">
+                    <span class="icon header new_report"></span>
+                    Oznámení<% if(globalUnreadNotif>0){%><span class="badge badge-report"> (<%= globalUnreadNotif %>)</span><%}%>
+                  </a>
+                </td>
+
+                <td class="menu-item <%= currentPage==='messages'?'active':'' %>">
+                  <a href="/messages">
+                    <span class="icon header new_mail"></span>
+                    Zprávy<% if(globalUnreadCount>0){%><span class="badge badge-mail"> (<%= globalUnreadCount %>)</span><%}%>
+                  </a>
+                </td>
+
+                <td class="menu-item lpad"> </td>
+                <td class="menu-item" id="topdisplay">
+                  <div class="bg">
+                    <a href="/world/<%= village.world_id %>/ranking">Žebříček</a>
+                    <div class="rank">(<span id="rank_points"><%= village.points %></span> B)</div>
+                  </div>
+                </td>
+                <td class="menu-item rpad"> </td>
+
+                <td class="menu-item <%= currentPage==='tribes'?'active':'' %>">
+                  <a href="/world/<%= village.world_id %>/tribes"><span class="icon header no_new_post"></span>Kmen</a>
+                </td>
+
+                <td class="menu-item <%= currentPage==='profile'?'active':'' %>">
+                  <a href="/profile/<%= globalUserId %>">
+                    <span class="icon header profile"></span> Profil
+                  </a>
+                </td>
+
+                <td class="menu-item">
+                  <a href="/settings">
+                    <span class="icon header settings"></span> Nastavení
+                  </a>
+                </td>
+
+              </tr></tbody>
+            </table>
+          </td></tr></tbody>
+        </table>
       </div>
-      <% }) %>
-      <% if (buildQueue.length < 5) { %><div style="padding:4px 12px;font-size:0.72rem;color:#8B4513;font-family:Georgia,serif">Lze přidat dalších <%= 5-buildQueue.length %> budov</div><% } %>
-    </div>
-    <% } %>
+    </td>
+    <td class="topbar right fixed"></td>
+  </tr>
 
-    <% if (query && query.error === 'population') { %>
-    <div style="background:rgba(139,0,0,0.1);border:1px solid #c84040;border-radius:4px;padding:10px 14px;margin-bottom:10px;color:#8b0000;font-family:Georgia,serif;font-size:0.88rem">
-      🌾 Plnej selák voe! Nejdřív postav větší selský dvůr.
-    </div>
-    <% } %>
+  <tr class="shadedBG">
+    <td class="bg_left"><div class="bg_left"></div></td>
+    <td class="maincell">
 
-    <%
-    var bInfo = {
-      townhall:     { name: 'Hlavní budova',  icon: '🏛️' },
-      barracks:     { name: 'Kasárna',        icon: '⚔️'  },
-      smithy:       { name: 'Kovárna',        icon: '🔨'  },
-      stable:       { name: 'Stáj',           icon: '🐴'  },
-      workshop:     { name: 'Dílna',          icon: '🔧'  },
-      statue:       { name: 'Socha',          icon: '🗿'  },
-      market:       { name: 'Tržiště',        icon: '🏪'  },
-      wood_camp:    { name: 'Dřevorubec',     icon: '🪵'  },
-      clay_pit:     { name: 'Lom na hlínu',   icon: '🧱'  },
-      iron_mine:    { name: 'Železný důl',    icon: '⚙️'  },
-      warehouse:    { name: 'Skladiště',      icon: '🏚️'  },
-      farm:         { name: 'Selský dvůr',    icon: '🌾'  },
-      hiding_place: { name: 'Skrýš',          icon: '🕳️'  },
-      wall:         { name: 'Hradby',         icon: '🏰'  },
-      manor:        { name: 'Panský dvůr',    icon: '🏯'  },
-      courtyard:    { name: 'Nádvoří',        icon: '⚔️'  },
-      manor:        { name: 'Panský dvůr',    icon: '🏯'  }
-    };
-    var costs = {
-      townhall:{w:90,c:80,i:70,f:1.26}, wood_camp:{w:50,c:60,i:40,f:1.25}, clay_pit:{w:65,c:50,i:40,f:1.27},
-      iron_mine:{w:75,c:65,i:70,f:1.27}, farm:{w:45,c:40,i:30,f:1.20}, warehouse:{w:60,c:50,i:40,f:1.26},
-      market:{w:100,c:100,i:100,f:1.26}, barracks:{w:200,c:170,i:90,f:1.26}, smithy:{w:220,c:180,i:240,f:1.26},
-      stable:{w:270,c:240,i:260,f:1.26}, workshop:{w:300,c:240,i:260,f:1.26}, statue:{w:220,c:220,i:220,f:1.26},
-      manor:{w:580,c:460,i:420,f:1.26}, wall:{w:50,c:100,i:20,f:1.26}, hiding_place:{w:50,c:50,i:30,f:1.26}
-    };
-    var reqs = {
-      barracks: [{type:'townhall',level:3}],
-      smithy:   [{type:'barracks',level:1},{type:'townhall',level:5}],
-      stable:   [{type:'barracks',level:5},{type:'smithy',level:5},{type:'townhall',level:10}],
-      workshop: [{type:'townhall',level:12},{type:'smithy',level:10}],
-      manor:    [{type:'townhall',level:20},{type:'smithy',level:20},{type:'market',level:10}],
-      wall:     [{type:'barracks',level:1}],
-      manor:    [{type:'townhall',level:20},{type:'smithy',level:20},{type:'market',level:10}]
-    };
-    var bnames = {townhall:'Hlavní budova',barracks:'Kasárna',farm:'Selský dvůr',stable:'Stáj',workshop:'Dílna',smithy:'Kovárna',market:'Tržiště',manor:'Panský dvůr',warehouse:'Skladiště',wall:'Hradby',statue:'Socha',hiding_place:'Skrýš'};
-    var POP_TABLE = {
-      townhall:     [5,1,1,1,1,2,2,2,3,3,3,5,5,5,7,8,9,10,12,15,17,19,23,27,31,37,43,51,59,69],
-      barracks:     [7,7,8,8,8,9,9,9,11,12,14,16,18,22,26,31,36,42,49,57,67,79,92,107,126],
-      smithy:       [8,8,8,8,8,9,9,9,10,12,14,16,20,22,26,31,36,42,49,57],
-      stable:       [8,8,8,8,8,9,9,9,10,12,14,16,20,22,26,31,36,42,49,57],
-      workshop:     [10,10,10,10,10,12,12,12,14,16,18,21,24,28,33],
-      market:       [20,14,16,18,20,22,24,26,28,31,34,38,42,47,52,58,65,73,82,92],
-      wood_camp:    [5,1,1,1,1,2,2,2,3,3,3,4,4,5,5,6,7,8,9,10,12,14,16,19,21,24,28,33,38,43],
-      clay_pit:     [5,1,1,1,1,2,2,2,3,3,3,4,4,5,5,6,7,8,9,10,12,14,16,19,21,24,28,33,38,43],
-      iron_mine:    [10,1,2,2,2,3,3,3,4,4,5,5,6,7,8,9,11,12,14,16,18,21,24,27,31],
-      warehouse:    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-      farm:         [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-      hiding_place: [2,1,1,1,1,1,1,1,1,1],
-      wall:         [5,1,1,2,2,2,3,3,4,4,5,5,6,7,8,9,10,11,13,15],
-      courtyard:    [0],
-      statue:       [10],
-      manor:        [30]
-    };
-    var MAX_LEVELS = {
-      townhall:30, barracks:25, smithy:20, stable:20, workshop:15,
-      manor:1, statue:1, market:25, wood_camp:30, clay_pit:30,
-      iron_mine:30, warehouse:30, farm:30, hiding_place:10,
-      wall:20, courtyard:1
-    };
-    var bpopMap = {townhall:5,wood_camp:5,clay_pit:5,iron_mine:10,farm:0,warehouse:0,market:20,barracks:8,smithy:20,stable:20,workshop:30,statue:10,manor:30,wall:10,hiding_place:8,courtyard:0};
-    %>
+      <!-- header_info -->
+      <table id="header_info" align="center" width="100%" cellspacing="0">
+        <colgroup>
+          <col width="1%"><col width="96%"><col width="1%"><col width="1%"><col width="1%">
+        </colgroup>
+        <tbody><tr>
+          <td class="topAlign">
+            <table class="header-border">
+              <tbody><tr><td>
+                <table class="box menu nowrap">
+                  <tbody><tr id="menu_row2">
+                    <td style="white-space:nowrap;" id="menu_row2_village" class="firstcell box-item icon-box nowrap">
+                      <a class="nowrap" href="/village/<%= village.id %>">
+                        <span class="icon header village"></span><%= village.name %>
+                      </a>
+                    </td>
+                    <td class="box-item" style="padding-right:6px;">
+                      <b class="nowrap">(<%= village.x %>|<%= village.y %>)</b>
+                    </td>
+                  </tr></tbody>
+                </table>
+              </td></tr>
+              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
+              </tbody>
+            </table>
+          </td>
+          <td align="right" class="topAlign"> </td>
+          <td align="right" class="topAlign"></td>
+          <td align="right" class="topAlign">
+            <table align="right" class="header-border menu_block_right">
+              <tbody><tr><td>
+                <table class="box smallPadding" cellspacing="0" style="empty-cells:show;">
+                  <tbody><tr style="height:20px;">
+                    <td class="box-item icon-box firstcell">
+                      <a href="/village/<%= village.id %>/building/wood_camp" title="Dřevo - <%= production.wood %> za hodinu"><span class="icon header wood"> </span></a>
+                    </td>
+                    <td class="box-item" style="position:relative;">
+                      <span id="wood_res" class="res <%= resources.wood>=cap*0.99?'at-cap':resources.wood>=cap*0.9?'near-cap':'' %>"><%= Math.floor(resources.wood) %></span>
+                    </td>
+                    <td class="box-item icon-box">
+                      <a href="/village/<%= village.id %>/building/clay_pit" title="Hlína - <%= production.clay %> za hodinu"><span class="icon header stone"> </span></a>
+                    </td>
+                    <td class="box-item">
+                      <span id="stone_res" class="res <%= resources.clay>=cap*0.99?'at-cap':resources.clay>=cap*0.9?'near-cap':'' %>"><%= Math.floor(resources.clay) %></span>
+                    </td>
+                    <td class="box-item icon-box">
+                      <a href="/village/<%= village.id %>/building/iron_mine" title="Železo - <%= production.iron %> za hodinu"><span class="icon header iron"> </span></a>
+                    </td>
+                    <td class="box-item">
+                      <span id="iron_res" class="res <%= resources.iron>=cap*0.99?'at-cap':resources.iron>=cap*0.9?'near-cap':'' %>"><%= Math.floor(resources.iron) %></span>
+                    </td>
+                    <td class="box-item icon-box">
+                      <a href="/village/<%= village.id %>/building/warehouse" title="Kapacita Skladiště"><span class="icon header resources"> </span></a>
+                    </td>
+                    <td class="box-item">
+                      <span id="storage_res" title="Kapacita Skladiště"><%= cap %></span>
+                    </td>
+                    <td class="box-item icon-box">
+                      <a href="/village/<%= village.id %>/building/farm" title="Selský dvůr"><span class="icon header population"> </span></a>
+                    </td>
+                    <td class="box-item" align="center" style="margin:0;padding:0;" title="Selský dvůr">
+                      <span id="pop_current_label" class="<%= usedPop>=farmCap*0.9?'near-cap':'' %>"><%= usedPop %></span>/<span id="pop_max_label"><%= farmCap %></span>
+                    </td>
+                  </tr></tbody>
+                </table>
+              </td></tr>
+              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
+              </tbody>
+            </table>
+          </td>
+          <td align="right" class="topAlign">
+            <table class="header-border menu_block_right" style="border-collapse:collapse;">
+              <tbody><tr><td>
+                <table class="box" cellspacing="0">
+                  <tbody><tr>
+                    <td class="box-item icon-box firstcell" style="white-space:nowrap;text-align:center;">
+                      <a href="/village/<%= village.id %>/inventory" style="vertical-align:middle;" title="Inventář">
+                        <span class="icon header inventory" style="margin:0;"></span>
+                      </a>
+                    </td>
+                    <td class="box-item icon-box" style="white-space:nowrap;">
+                      <a href="/village/<%= village.id %>/flags" style="vertical-align:middle;" title="Vlajky">
+                        <span class="icon header flags_new"></span>
+                      </a>
+                    </td>
+                    <td class="box-item icon-box">
+                      <a href="/village/<%= village.id %>/statue" title="Paladin"><span class="icon header knight"></span></a>
+                    </td>
+                    <td class="box-item icon-box">
+                      <a href="/village/<%= village.id %>/relics" title="Relikvie">
+                        <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/relic_system/relic_icon.webp" alt="">
+                      </a>
+                    </td>
+                  </tr></tbody>
+                </table>
+              </td></tr>
+              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
+              </tbody>
+            </table>
+          </td>
+          <td class="topAlign" id="header_commands">
+            <table class="header-border menu_block_right">
+              <tbody><tr><td>
+                <table class="box smallPadding no-gap" cellspacing="0">
+                  <tbody><tr>
+                    <td id="incomings_cell" style="text-align:center;padding:0 4px;" class="box-item firstcell nowrap">
+                      <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/unit/att.webp" style="vertical-align:-2px" title="Příchozí útoky">
+                      <span id="incomings_amount">0</span>
+                    </td>
+                    <td id="supports_cell" style="text-align:center;padding:0 4px;" class="box-item separate nowrap">
+                      <a href="/village/<%= village.id %>/courtyard">
+                        <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/command/support.webp" style="vertical-align:-2px" title="Příchozí podpory">
+                        <span id="supports_amount">0</span>
+                      </a>
+                    </td>
+                  </tr></tbody>
+                </table>
+              </td></tr>
+              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
+              </tbody>
+            </table>
+          </td>
+        </tr></tbody>
+      </table>
 
-    <div class="brow-header">
-      <div style="width:36px"></div>
-      <div style="width:175px;padding:0 6px"><span>Budova</span></div>
-      <div style="width:80px;text-align:center"><span>Úroveň</span></div>
-      <div style="flex:1;padding:0 6px"><span>Potřeba</span></div>
-      <div style="width:40px;text-align:center"><span>👥</span></div>
-      <div style="width:130px;text-align:right;padding:0 6px"><span>Akce</span></div>
-    </div>
+      <!-- content -->
+      <table align="center" id="contentContainer" width="100%">
+        <tbody><tr><td>
+          <table class="content-border" width="100%" cellspacing="0">
+            <tbody><tr><td id="inner-border">
+              <table class="main" align="left">
+                <tbody><tr><td id="content_value">
 
-    <% buildings.forEach(function(b) { %>
-    <% if (b.type === 'statue' && b.level >= 1) { return; } %>
-    <% if (b.type === 'courtyard') { return; } %>
-    <% var info = bInfo[b.type]||{name:b.type,icon:'🏗️'}; %>
-    <% var effectiveLevel = (queuedLevels&&queuedLevels[b.type])?queuedLevels[b.type]:b.level; %>
-    <% var nl = effectiveLevel + 1; %>
-    <% var bc = costs[b.type]||{w:50,c:50,i:30,f:1.26}; %>
-    <% var cw=Math.round(bc.w*Math.pow(bc.f,nl-1)), cc=Math.round(bc.c*Math.pow(bc.f,nl-1)), ci=Math.round(bc.i*Math.pow(bc.f,nl-1)); %>
-    <% var ok = resources.wood>=cw && resources.clay>=cc && resources.iron>=ci; %>
-    <% var active = b.upgrade_finish > now; %>
-    <% var bReqs = reqs[b.type]||[]; %>
-    <% var reqsMet = bReqs.every(function(r){ return (buildings.find(function(x){return x.type===r.type})||{}).level>=r.level; }); %>
-    <% var thLvl = (buildings.find(function(b2){return b2.type==='townhall'})||{}).level||1; %>
-    <% var ws = village.world_speed||1; %>
-    <% var bt=Math.round(getBuildTime(nl-1,thLvl)/ws),bh=Math.floor(bt/3600),bm=Math.floor((bt%3600)/60),bs=bt%60; %>
-    <% var popTable = POP_TABLE[b.type] || []; var popCost = popTable[nl-1] || 0; %>
-    <% var popFull = usedPop + popCost > farmCap; %>
-    <% var isMaxLevel = b.level >= (MAX_LEVELS[b.type] || 30); %>
+                  <%
+                    const dbToTW = {
+                      townhall:'main', wood_camp:'wood', clay_pit:'stone', iron_mine:'iron',
+                      warehouse:'storage', hiding_place:'hide', barracks:'barracks',
+                      smithy:'smith', stable:'stable', workshop:'garage', market:'market',
+                      farm:'farm', wall:'wall', statue:'statue', courtyard:'place',
+                    };
+                    // Build a map of tw_key -> level for requirement checking
+                    const bldLevelMap = {};
+                    buildings.forEach(b => {
+                      const tw = dbToTW[b.type] || b.type;
+                      bldLevelMap[tw] = b.level;
+                    });
 
-    <div class="brow <%= active?'inprogress':'' %> <%= !reqsMet?'locked':'' %>">
-      <div class="brow-icon"><%= info.icon %></div>
-      <div class="brow-name">
-        <a href="/village/<%= village.id %>/<%= b.type==='barracks'?'barracks':b.type==='stable'?'barracks#cavalry':b.type==='workshop'?'barracks#siege':b.type==='smithy'?'smithy':b.type==='statue'?'statue':b.type==='townhall'?'townhall':b.type==='manor'?'manor':'building/'+b.type %>">
-          <%= info.name %>
-        </a>
-      </div>
-      <div class="brow-lvl">
-        <span class="brow-lvl-bar">Úr. <%= b.level %><% if(queuedLevels&&queuedLevels[b.type]&&queuedLevels[b.type]>b.level){ %> → <%= queuedLevels[b.type] %><% } %></span>
-      </div>
-      <div class="brow-costs">
-        <% if (isMaxLevel) { %>
-          <span style="font-size:0.72rem;color:#2a6a2a;font-family:Georgia,serif"></span>
-        <% } else if (active) { %>
-          <span style="color:#8B4513;font-size:0.75rem;font-family:Georgia,serif">⏳ <span class="timer" data-finish="<%= b.upgrade_finish %>"></span></span>
-        <% } else if (!reqsMet) { %>
-          <span style="font-size:0.72rem;color:#8b0000;font-family:Georgia,serif">🔒 <% bReqs.forEach(function(r){ %><%= bnames[r.type]||r.type %> úr.<%= r.level %> <% }); %></span>
-        <% } else { %>
-          <span class="brow-cost <%= resources.wood>=cw?'':'lack' %>">🪵 <%= cw %></span>
-          <span class="brow-cost <%= resources.clay>=cc?'':'lack' %>">🧱 <%= cc %></span>
-          <span class="brow-cost <%= resources.iron>=ci?'':'lack' %>">⚙️ <%= ci %></span>
-          <span class="brow-time">⏱ <%= bh>0?bh+'h ':'' %><%= bm>0?bm+'m ':'' %><%= bs>0?bs+'s':'' %></span>
-        <% } %>
-      </div>
-      <div style="width:40px;text-align:center;font-size:0.75rem;color:#5a3a1a;font-family:Georgia,serif">
-        <%= popCost %>
-      </div>
-      <div class="brow-action">
-        <% if (isMaxLevel) { %>
-          <span style="font-size:0.68rem;color:#2a6a2a;font-family:Georgia,serif;display:block;text-align:left;padding-left:4px">✅ Maximální stupeň</span>
-        <% } else if (active) { %>
-          <span style="font-size:0.72rem;color:#8B4513;font-family:Georgia,serif">Probíhá</span>
-        <% } else if (!reqsMet) { %>
-          <button class="brow-btn" disabled>🔒 Zamčeno</button>
-        <% } else if (popFull) { %>
-          <span style="color:#8b0000;font-size:0.72rem;font-family:Georgia,serif">🌾 Plnej selák voe!</span>
-        <% } else { %>
-        <form method="POST" action="/village/<%= village.id %>/upgrade" style="display:inline">
-          <input type="hidden" name="building_type" value="<%= b.type %>">
-          <button type="submit" class="brow-btn <%= !ok?'lack-btn':'' %>" <%= (ok&&(!buildQueue||buildQueue.length<5))?'':'disabled' %>>
-            <% if (!ok) { var nW=resources.wood<cw?(cw-resources.wood)/production.wood*3600:0; var nC=resources.clay<cc?(cc-resources.clay)/production.clay*3600:0; var nI=resources.iron<ci?(ci-resources.iron)/production.iron*3600:0; var nSec=Math.ceil(Math.max(nW,nC,nI)); var tT=new Date(Date.now()+nSec*1000); var tH=tT.getHours(); var tM=tT.getMinutes(); %><%= tH<10?"0"+tH:""+tH %>:<%= tM<10?"0"+tM:""+tM %><% } else if (buildQueue&&buildQueue.length>=5) { %>⏸ Fronta plná<% } else { %>Stupeň <%= nl %><% } %>
-          </button>
-        </form>
-        <% } %>
-      </div>
-    </div>
-    <% }); %>
-  </div>
+                    // TW building metadata matching original game
+                    const twMeta = {
+                      main:     { name:'Hlavní budova',     img:'main',     max:30, req:{} },
+                      barracks: { name:'Kasárna',           img:'barracks', max:25, req:{main:3} },
+                      place:    { name:'Nádvoří',           img:'place',    max:1,  req:{} },
+                      statue:   { name:'Socha',             img:'statue',   max:1,  req:{} },
+                      wood:     { name:'Dřevorubec',        img:'wood',     max:30, req:{} },
+                      stone:    { name:'Lom na těžbu hlíny',img:'stone',    max:30, req:{} },
+                      iron:     { name:'Železný důl',       img:'iron',     max:30, req:{} },
+                      farm:     { name:'Selský dvůr',       img:'farm',     max:30, req:{} },
+                      storage:  { name:'Skladiště',         img:'storage',  max:30, req:{} },
+                      hide:     { name:'Skrýš',             img:'hide',     max:10, req:{} },
+                      wall:     { name:'Hradby',            img:'wall',     max:20, req:{barracks:1} },
+                      smith:    { name:'Kovárna',           img:'smith',    max:20, req:{main:5,barracks:1} },
+                      stable:   { name:'Stáj',              img:'stable',   max:20, req:{main:10,barracks:5,smith:5} },
+                      garage:   { name:'Dílna',             img:'garage',   max:15, req:{main:10,smith:10} },
+                      market:   { name:'Tržiště',           img:'market',   max:25, req:{main:3,storage:2} },
+                      snob:     { name:'Panský dvůr',       img:'snob',     max:1,  req:{main:20,smith:20,market:10} },
+                    };
 
-  <div class="sidebar">
-    <div class="sidebar-card">
-      <h3>📊 Produkce/hod</h3>
-      <p>🪵 Dřevo: <strong><%= production.wood %>/h</strong></p>
-      <p>🧱 Hlína: <strong><%= production.clay %>/h</strong></p>
-      <p>⚙️ Železo: <strong><%= production.iron %>/h</strong></p>
-    </div>
-    <div class="sidebar-card">
-      <h3>👥 Populace</h3>
-      <p>Obsazeno: <strong><%= usedPop %>/<%= farmCap %></strong></p>
-    </div>
-    <div class="sidebar-card">
-      <h3>🗺️ Informace</h3>
-      <p>Vesnice: <strong><%= village.name %></strong></p>
-      <p>Svět: <strong><%= village.world_name %></strong></p>
-      <p>Pozice: <strong>[<%= village.x %>, <%= village.y %>]</strong></p>
+                    // Cost formula matching original TW
+                    const twCosts = {
+                      main:    {w:90, c:80, i:70, wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:389},
+                      barracks:{w:200,c:170,i:90, wf:1.26, cf:1.28,  If:1.26, tf:1.2, tbase:12},
+                      place:   {w:10, c:40, i:30, wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:71},
+                      statue:  {w:220,c:220,i:220,wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:10},
+                      wood:    {w:50, c:60, i:40, wf:1.25, cf:1.275, If:1.245,tf:1.2, tbase:126},
+                      stone:   {w:65, c:50, i:40, wf:1.27, cf:1.265, If:1.24, tf:1.2, tbase:389},
+                      iron:    {w:75, c:65, i:70, wf:1.252,cf:1.275, If:1.24, tf:1.2, tbase:10},
+                      farm:    {w:45, c:40, i:30, wf:1.3,  cf:1.32,  If:1.29, tf:1.2, tbase:10},
+                      storage: {w:60, c:50, i:40, wf:1.265,cf:1.27,  If:1.245,tf:1.2, tbase:10},
+                      hide:    {w:50, c:60, i:50, wf:1.25, cf:1.25,  If:1.25, tf:1.2, tbase:12},
+                      wall:    {w:50, c:100,i:20, wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:240},
+                      smith:   {w:220,c:180,i:240,wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:90},
+                      stable:  {w:270,c:240,i:260,wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:90},
+                      garage:  {w:300,c:240,i:260,wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:150},
+                      market:  {w:100,c:100,i:100,wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:90},
+                      snob:    {w:580,c:460,i:420,wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:700},
+                    };
+
+                    function calcCost(twKey, nextLevel) {
+                      const c = twCosts[twKey];
+                      if (!c) return {w:0,c:0,i:0,t:0};
+                      const n = nextLevel - 1;
+                      return {
+                        w: Math.round(c.w * Math.pow(c.wf, n)),
+                        c: Math.round(c.c * Math.pow(c.cf, n)),
+                        i: Math.round(c.i * Math.pow(c.If, n)),
+                        t: Math.round(c.tbase * Math.pow(c.tf, n)),
+                      };
+                    }
+
+                    function fmtTime(s) {
+                      const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
+                      return (h?h+':':'')+(m<10&&h?'0':'')+m+':'+(sec<10?'0':'')+sec;
+                    }
+
+                    function imgLevel(twKey, level) {
+                      const imageLevels = {
+                        main:[5,15], barracks:[5,20], stable:[5,15], garage:[5,10],
+                        wood:[10,20], stone:[10,20], iron:[10,20], farm:[10,20],
+                        storage:[10,20], wall:[5,15], smith:[5,15], market:[5,15],
+                      };
+                      const lvls = imageLevels[twKey] || [];
+                      if (lvls.length >= 2 && level >= lvls[1]) return 3;
+                      if (lvls.length >= 1 && level >= lvls[0]) return 2;
+                      return 1;
+                    }
+
+                    // Split buildings into available and unavailable
+                    const availableBuildings = [];
+                    const unavailableBuildings = [];
+
+                    Object.entries(twMeta).forEach(([twKey, meta]) => {
+                      const currentLevel = bldLevelMap[twKey] || 0;
+                      const reqsMet = Object.entries(meta.req).every(([rk, rl]) => (bldLevelMap[rk]||0) >= rl);
+                      const isMaxLevel = currentLevel >= meta.max;
+
+                      if (!reqsMet && currentLevel === 0) {
+                        unavailableBuildings.push({twKey, meta, currentLevel});
+                      } else {
+                        availableBuildings.push({twKey, meta, currentLevel, reqsMet, isMaxLevel});
+                      }
+                    });
+
+                    const ws = village.world_speed || 1;
+                    const mainLevel = bldLevelMap['main'] || 1;
+                    const mainSpeedBonus = 1 + (mainLevel - 1) * 0.02;
+                  %>
+
+                  <!-- Building info header -->
+                  <table width="100%"><tbody><tr>
+                    <td>
+                      <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/big_buildings/main<%= imgLevel('main', bldLevelMap['main']||1) %>.webp" alt="Hlavní budova">
+                    </td>
+                    <td width="100%">
+                      <h2>Hlavní budova (Stupeň <%= bldLevelMap['main']||1 %>)</h2>
+                      V hlavní budově zřídíš nové budovy nebo vylepšíš již ty stávající. Čím vyšší stupeň hlavní budova má, tím rychleji se budou jiné budovy stavět.
+                    </td>
+                    <td align="right" valign="top" style="white-space:nowrap;">
+                      <a href="/village/<%= village.id %>">← Zpět do vesnice</a>
+                    </td>
+                  </tr></tbody></table>
+                  <br>
+
+                  <% if (buildQueue && buildQueue.length > 0) { %>
+                  <div class="info_box">
+                    <div class="content">
+                      🏗️ Stavební fronta (<%= buildQueue.length %>/5):
+                      <% buildQueue.forEach(function(q, i) { %>
+                        <strong><%= q.building_type %></strong> → Úr. <%= q.target_level %>
+                        <% if (i === 0) { %> – hotovo za <span class="timer" data-finish="<%= q.finish_time %>"></span><% } %>
+                        <form method="POST" action="/village/<%= village.id %>/cancel-build" style="display:inline">
+                          <input type="hidden" name="queue_id" value="<%= q.id %>">
+                          <button type="submit" class="btn btn-cancel">✕</button>
+                        </form>
+                        <% if (i < buildQueue.length-1) { %> | <% } %>
+                      <% }); %>
+                    </div>
+                  </div>
+                  <% } %>
+
+                  <!-- Available buildings -->
+                  <table id="buildings" class="vis nowrap" style="width:100%;">
+                    <tbody>
+                    <tr>
+                      <th style="width:23%">Budovy</th>
+                      <th colspan="5">Potřeba</th>
+                      <th style="width:20%">Postavit</th>
+                    </tr>
+                    <% availableBuildings.forEach(function(b) {
+                         const nl = b.currentLevel + 1;
+                         const cost = calcCost(b.twKey, nl);
+                         const buildTime = Math.round((cost.t / mainSpeedBonus) / ws);
+                         const canAfford = resources.wood >= cost.w && resources.clay >= cost.c && resources.iron >= cost.i;
+                         const popFull = usedPop >= farmCap;
+                         const queueFull = buildQueue && buildQueue.length >= 5;
+                         const inQueue = queuedLevels && queuedLevels[b.twKey] > b.currentLevel;
+                         const il = imgLevel(b.twKey, b.currentLevel);
+                         const upgradeHref = '/village/' + village.id + '/upgrade?building_type=' + b.twKey + '&target_level=' + nl;
+                    %>
+                    <tr id="main_buildrow_<%= b.twKey %>">
+                      <td>
+                        <a href="/village/<%= village.id %>/building/<%= b.twKey %>">
+                          <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/buildings/mid/<%= b.meta.img %><%= il %>.webp"
+                               class="bmain_list_img" title="<%= b.meta.name %>">
+                        </a>
+                        <a href="/village/<%= village.id %>/building/<%= b.twKey %>"><%= b.meta.name %></a><br>
+                        <span style="font-size:0.9em">
+                          Stupeň <%= b.currentLevel %>
+                          <% if (inQueue) { %> → <strong><%= queuedLevels[b.twKey] %></strong><% } %>
+                        </span>
+                      </td>
+                      <% if (b.isMaxLevel) { %>
+                      <td colspan="6" class="inactive center">Budova je kompletně dostavěna</td>
+                      <% } else { %>
+                      <td data-cost="<%= cost.w %>" class="cost_wood"><span class="icon header wood"> </span><%= cost.w %></td>
+                      <td data-cost="<%= cost.c %>" class="cost_stone"><span class="icon header stone"> </span><%= cost.c %></td>
+                      <td data-cost="<%= cost.i %>" class="cost_iron"><span class="icon header iron"> </span><%= cost.i %></td>
+                      <td><span class="icon header time"></span><%= fmtTime(buildTime) %></td>
+                      <td><span class="icon header population"> </span>1</td>
+                      <td class="build_options">
+                        <% if (!b.reqsMet) { %>
+                          <span class="inactive">Nesplněné požadavky</span>
+                        <% } else if (queueFull) { %>
+                          <a class="btn btn-build btn-disabled">⏸ Fronta plná</a>
+                        <% } else { %>
+                          <a class="btn btn-build <%= canAfford ? '' : 'btn-disabled' %>"
+                             href="<%= canAfford && !queueFull ? upgradeHref : '#' %>"
+                             id="main_buildlink_<%= b.twKey %>_<%= nl %>">
+                            Stupeň <%= nl %>
+                          </a>
+                        <% } %>
+                      </td>
+                      <% } %>
+                    </tr>
+                    <% }); %>
+                    </tbody>
+                  </table>
+
+                  <br>
+
+                  <!-- Unavailable buildings -->
+                  <% if (unavailableBuildings.length > 0) { %>
+                  <table id="buildings_unmet" class="vis nowrap tall" style="width:100%">
+                    <tbody>
+                    <tr>
+                      <th style="width:23%">Není k dispozici</th>
+                      <th>Potřeba</th>
+                    </tr>
+                    <% unavailableBuildings.forEach(function(b) { %>
+                    <tr>
+                      <td>
+                        <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/buildings/mid/grey/<%= b.meta.img %>1.webp"
+                             class="bmain_list_img" title="<%= b.meta.name %>">
+                        <a href="/village/<%= village.id %>/building/<%= b.twKey %>"><%= b.meta.name %></a>
+                      </td>
+                      <td>
+                        <div class="unmet_req">
+                          <% Object.entries(b.meta.req).forEach(function([rk, rl]) {
+                               const met = (bldLevelMap[rk]||0) >= rl;
+                               const rName = (twMeta[rk]||{}).name || rk;
+                               const rImg = (twMeta[rk]||{}).img || rk;
+                               const rImgLvl = imgLevel(rk, bldLevelMap[rk]||0);
+                          %>
+                          <span>
+                            <span>
+                              <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/buildings/mid/<%= met?'':' grey/' %><%= rImg %><%= rImgLvl %>.webp"
+                                   style="vertical-align:middle" alt="">
+                              <span class="<%= met?'':'inactive' %>"><%= rName %> (<%= rl %>)</span>
+                            </span>
+                          </span>
+                          <% }); %>
+                        </div>
+                      </td>
+                    </tr>
+                    <% }); %>
+                    </tbody>
+                  </table>
+                  <br>
+                  <% } %>
+
+                  <!-- Rename village -->
+                  <form action="/village/<%= village.id %>/rename" method="post">
+                    <table class="vis">
+                      <tbody>
+                      <tr><th colspan="2">Změnit jméno vesnice</th></tr>
+                      <tr>
+                        <td><input type="text" name="name" value="<%= village.name %>" maxlength="32" size="32"></td>
+                        <td><input type="submit" class="btn" value="Změnit"></td>
+                      </tr>
+                      </tbody>
+                    </table>
+                  </form>
+
+                </td></tr></tbody>
+              </table>
+            </td></tr></tbody>
+          </table>
+        </td></tr></tbody>
+      </table>
+
+    </td>
+    <td class="bg_right"></td>
+  </tr>
+
+  <tr>
+    <td class="bg_leftborder"></td><td></td><td class="bg_rightborder"></td>
+  </tr>
+  <tr class="newStyleOnly">
+    <td class="bg_bottomleft">&nbsp;</td>
+    <td class="bg_bottomcenter">&nbsp;</td>
+    <td class="bg_bottomright">&nbsp;</td>
+  </tr>
+  </tbody>
+</table>
+
+<div id="bottom">
+  <div id="footer">
+    <div id="linkContainer">
+      <a href="/village/<%= village.id %>" class="footer-link">← Vesnice</a>
+      &nbsp;-&nbsp;
+      <a href="/logout" class="footer-link">Odhlášení</a>
     </div>
   </div>
 </div>
 
 <script>
-const production=<%- JSON.stringify(production) %>;
-let wood=<%= resources.wood %>,clay=<%= resources.clay %>,iron=<%= resources.iron %>;
-const cap=<%= cap %>;
-setInterval(function(){
-  wood=Math.min(wood+production.wood/3600,cap);
-  clay=Math.min(clay+production.clay/3600,cap);
-  iron=Math.min(iron+production.iron/3600,cap);
-  document.getElementById('wood').textContent=Math.floor(wood);
-  document.getElementById('clay').textContent=Math.floor(clay);
-  document.getElementById('iron').textContent=Math.floor(iron);
-},1000);
-function fmt(s){if(s<=0)return'Hotovo';var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
-document.querySelectorAll('.timer').forEach(function(el){var f=parseInt(el.dataset.finish);setInterval(function(){el.textContent=fmt(f-Math.floor(Date.now()/1000));if(f-Math.floor(Date.now()/1000)<=0)location.reload();},1000);});
+/* ============================================================
+   BuildingMain — adapted from the original TW townhall.js
+   Framework calls (TribalWars.post, Connection, Premium, etc.)
+   are replaced with plain fetch() + DOM updates.
+   ============================================================ */
+
+// ── Shared village state (mirrors game_data.village in original) ──
+var game_data = {
+  village: {
+    wood:    <%= Math.floor(resources.wood) %>,
+    stone:   <%= Math.floor(resources.clay) %>,
+    iron:    <%= Math.floor(resources.iron) %>,
+    pop:     <%= usedPop %>,
+    pop_max: <%= farmCap %>,
+    id:      '<%= village.id %>'
+  }
+};
+
+var BuildingMain = {
+  // ── State ──────────────────────────────────────────────────
+  order_count: <%= buildQueue ? buildQueue.length : 0 %>,
+
+  // Cost data injected from EJS so JS doesn't need to re-derive it
+  buildings: <%- JSON.stringify(
+    (() => {
+      const map = {};
+      availableBuildings.forEach(function(b) {
+        const nl = b.currentLevel + 1;
+        const cost = calcCost(b.twKey, nl);
+        map[b.twKey] = {
+          wood:      cost.w,
+          stone:     cost.c,
+          iron:      cost.i,
+          can_build: b.reqsMet,
+          level:     b.currentLevel
+        };
+      });
+      return map;
+    })()
+  ) %>,
+
+  // ── Resource tick (replaces global_tick event in original) ──
+  prod: <%- JSON.stringify(production) %>,
+  cap:  <%= cap %>,
+  w:    <%= Math.floor(resources.wood) %>,
+  cl:   <%= Math.floor(resources.clay) %>,
+  ir:   <%= Math.floor(resources.iron) %>,
+
+  startResourceTick: function() {
+    var self = this;
+    setInterval(function() {
+      self.w  = Math.min(self.w  + self.prod.wood / 3600, self.cap);
+      self.cl = Math.min(self.cl + self.prod.clay / 3600, self.cap);
+      self.ir = Math.min(self.ir + self.prod.iron / 3600, self.cap);
+
+      // Update header display
+      var ew = document.getElementById('wood_res');
+      var ec = document.getElementById('stone_res');
+      var ei = document.getElementById('iron_res');
+      if (ew) ew.textContent = Math.floor(self.w);
+      if (ec) ec.textContent = Math.floor(self.cl);
+      if (ei) ei.textContent = Math.floor(self.ir);
+
+      // Keep game_data in sync so colorAffordability reads fresh values
+      game_data.village.wood  = self.w;
+      game_data.village.stone = self.cl;
+      game_data.village.iron  = self.ir;
+
+      // Run affordability check on every tick (mirrors global_tick handler)
+      BuildingMain.updateBuildableState();
+    }, 1000);
+  },
+
+  // ── colorAffordability — direct port from BuildingMain.js ──
+  // Adds/removes .warn on each .cost_wood / .cost_stone / .cost_iron cell
+  colorAffordability: function() {
+    ['wood', 'stone', 'iron'].forEach(function(res) {
+      document.querySelectorAll('.cost_' + res).forEach(function(el) {
+        var cost = parseInt(el.dataset.cost, 10);
+        if (cost > game_data.village[res]) {
+          el.classList.add('warn');
+        } else {
+          el.classList.remove('warn');
+        }
+      });
+    });
+  },
+
+  // ── updateBuildableState — adapted from BuildingMain.js ──
+  // Shows/hides the build button and the .inactive error span per row
+  updateBuildableState: function() {
+    if (!BuildingMain.buildings) return;
+    var queueFull = BuildingMain.order_count >= 5;
+
+    Object.entries(BuildingMain.buildings).forEach(function([twKey, b]) {
+      var row = document.getElementById('main_buildrow_' + twKey);
+      if (!row) return;
+
+      var btnWrap = row.querySelector('.build_options');
+      if (!btnWrap) return;
+
+      var btnBuild   = btnWrap.querySelector('.btn-build');
+      var inactiveEl = btnWrap.querySelector('.inactive');
+
+      var canAfford = (
+        game_data.village.wood  >= b.wood  &&
+        game_data.village.stone >= b.stone &&
+        game_data.village.iron  >= b.iron
+      );
+
+      // Requirements not met — leave locked message, nothing to toggle
+      if (!b.can_build && b.level === 0) return;
+
+      if (queueFull) {
+        // Mirror BUILD_ERROR_QUEUE from original
+        if (btnBuild)   btnBuild.style.display   = 'none';
+        if (inactiveEl) { inactiveEl.style.display = ''; inactiveEl.textContent = '⏸ Fronta plná'; }
+      } else if (!canAfford) {
+        // Mirror BUILD_ERROR_RES — keep button visible but disabled
+        if (btnBuild) {
+          btnBuild.style.display = '';
+          btnBuild.classList.add('btn-disabled');
+          btnBuild.removeAttribute('href');
+        }
+        if (inactiveEl) inactiveEl.style.display = 'none';
+      } else {
+        // Affordable — show active button
+        if (btnBuild) {
+          btnBuild.style.display = '';
+          btnBuild.classList.remove('btn-disabled');
+          // Restore href if it was cleared
+          if (!btnBuild.getAttribute('href') || btnBuild.getAttribute('href') === '#') {
+            btnBuild.setAttribute('href',
+              '/village/' + game_data.village.id +
+              '/upgrade?building_type=' + twKey +
+              '&target_level=' + (b.level + 1)
+            );
+          }
+        }
+        if (inactiveEl) inactiveEl.style.display = 'none';
+      }
+    });
+
+    BuildingMain.colorAffordability();
+  },
+
+  // ── cancel — adapted from BuildingMain.cancel() ──
+  // Uses fetch instead of TribalWars.post; reloads on success
+  cancel: function(queueId) {
+    if (!confirm('Opravdu zrušit stavbu?')) return false;
+    fetch('/village/' + game_data.village.id + '/cancel-build', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'queue_id=' + encodeURIComponent(queueId)
+    }).then(function(r) {
+      if (r.ok) location.reload();
+    });
+    return false;
+  },
+
+  // ── build — adapted from BuildingMain.build() ──
+  // Intercepts the upgrade link click, posts via fetch, updates queue count
+  build: function(twKey, targetLevel, linkEl) {
+    if (linkEl && linkEl.classList.contains('btn-disabled')) return false;
+    fetch('/village/' + game_data.village.id + '/upgrade', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'building_type=' + encodeURIComponent(twKey) +
+            '&target_level=' + encodeURIComponent(targetLevel)
+    }).then(function(r) {
+      if (r.ok) {
+        BuildingMain.order_count++;
+        location.reload(); // full reload so queue + levels update from server
+      }
+    });
+    return false;
+  },
+
+  // ── Countdown timers (from original queue rendering) ──
+  initTimers: function() {
+    function fmt(s) {
+      if (s <= 0) return 'Hotovo';
+      var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      return (h ? h + 'h ' : '') + (m ? m + 'm ' : '') + sec + 's';
+    }
+    document.querySelectorAll('.timer').forEach(function(el) {
+      var f = parseInt(el.dataset.finish, 10);
+      setInterval(function() {
+        var remaining = f - Math.floor(Date.now() / 1000);
+        el.textContent = fmt(remaining);
+        if (remaining <= 0) location.reload();
+      }, 1000);
+    });
+  },
+
+  // ── init — mirrors BuildingMain.init() entry point ──
+  init: function() {
+    this.startResourceTick();
+    this.initTimers();
+    this.updateBuildableState(); // initial pass before first tick
+
+    // Wire up build links to use fetch instead of navigation
+    document.querySelectorAll('.btn-build').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        if (el.classList.contains('btn-disabled')) { e.preventDefault(); return; }
+        var href = el.getAttribute('href');
+        if (!href || href === '#') { e.preventDefault(); return; }
+        e.preventDefault();
+        var params = new URLSearchParams(href.split('?')[1] || '');
+        BuildingMain.build(
+          params.get('building_type'),
+          parseInt(params.get('target_level'), 10),
+          el
+        );
+      });
+    });
+  }
+};
+
+// Boot
+document.addEventListener('DOMContentLoaded', function() { BuildingMain.init(); });
 </script>
-</body></html>
+
+</body>
+</html>
