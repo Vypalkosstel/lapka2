@@ -1,14 +1,7 @@
-<!DOCTYPE html>
-<html lang="cs">
-<head>
-<meta charset="UTF-8">
-<link rel="icon" type="image/jpeg" href="/favicon.png">
-<title>Mapa – <%= world.name %></title>
-<link rel="stylesheet" href="/styles.css">
-<style>
-body { overflow: hidden; display: block; }
-#map-wrap { position: fixed; top: 140px; left: 0; right: 0; bottom: 0; background: #2a3a1a; display: flex; align-items: center; justify-content: center; overflow: auto; }
-#map-outer { position: relative; border: 2px solid #f0a500; box-shadow: 0 0 30px rgba(240,165,0,0.3); }
+<%
+  pageTitle = 'Mapa – ' + world.name;
+  pageStyles = `<style>
+#map-outer { position: relative; border: 2px solid #8B6914; display: inline-block; }
 #map-canvas { display: block; cursor: grab; }
 #map-canvas:active { cursor: grabbing; }
 .coord-top, .coord-bottom { position: absolute; left: 0; right: 0; display: flex; pointer-events: none; }
@@ -19,109 +12,150 @@ body { overflow: hidden; display: block; }
 .coord-right { right: -30px; }
 .coord-num { color: #888; font-size: 9px; text-align: center; flex: 1; display: flex; align-items: center; justify-content: center; }
 .map-tooltip { position: fixed; background: linear-gradient(180deg,#2a1f0e,#1a1208); border: 2px solid #c8961e; border-radius: 8px; padding: 10px 14px; pointer-events: none; display: none; z-index: 100; font-size: 0.82rem; min-width: 160px; font-family: Georgia,serif; box-shadow: 0 4px 16px rgba(0,0,0,0.7); color: #f5d78e; }
-.map-controls { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 100; }
-.map-controls button { width: 40px; height: 40px; background: #16213e; border: 1px solid #f0a500; color: #f0a500; font-size: 1.2rem; border-radius: 8px; cursor: pointer; }
-.map-controls button:hover { background: #f0a500; color: #1a1a2e; }
-.map-legend { position: fixed; bottom: 20px; left: 20px; background: rgba(22,33,62,0.95); border: 1px solid #f0a500; border-radius: 8px; padding: 12px 16px; z-index: 100; font-size: 0.82rem; }
-.map-legend h4 { color: #f0a500; margin-bottom: 8px; font-family: Georgia,serif; }
-.legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; color: #f0f0f0; font-family: Georgia,serif; }
-.legend-dot { width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); flex-shrink: 0; }
-</style>
-</head>
-<body>
+.map-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.map-toolbar button { width: 36px; height: 36px; background: linear-gradient(180deg,#a0622a,#6b3a10); border: 1px solid #c8961e; color: #f5d78e; font-size: 1.1rem; border-radius: 4px; cursor: pointer; font-family: Georgia,serif; }
+.map-toolbar button:hover { background: linear-gradient(180deg,#c07a35,#8b4a15); }
+.map-toolbar span { font-size: 0.82rem; color: #7a6040; font-family: Georgia,serif; }
+.map-legend { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-family: Georgia,serif; color: #5a3a1a; }
+.legend-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); flex-shrink: 0; }
+.map-scroll { overflow: auto; width: 100%; }
+.map-scroll-inner { padding: 24px 34px 24px 34px; display: inline-block; min-width: 100%; box-sizing: border-box; }
+</style>`;
+%>
 <%- include('header') %>
-<div id="map-wrap">
-  <div id="map-outer">
-    <canvas id="map-canvas"></canvas>
-    <div class="coord-top" id="coord-top"></div>
-    <div class="coord-bottom" id="coord-bottom"></div>
-    <div class="coord-left" id="coord-left"></div>
-    <div class="coord-right" id="coord-right"></div>
-  </div>
-</div>
-<div class="map-tooltip" id="tooltip"></div>
-<div class="map-controls">
-  <button onclick="zoom(1.25)">+</button>
-  <button onclick="zoom(0.8)">−</button>
-  <button onclick="resetView()">⌂</button>
-</div>
+<%- include('content_top') %>
+
+<!-- Legend + controls -->
 <div class="map-legend">
-  <h4>🗺️ Legenda</h4>
   <div class="legend-item"><div class="legend-dot" style="background:#f0a500"></div> Tvoje vesnice</div>
   <div class="legend-item"><div class="legend-dot" style="background:#4a9eff"></div> Cizí vesnice</div>
   <div class="legend-item"><div class="legend-dot" style="background:#808080"></div> Barbarská vesnice</div>
 </div>
+
+<div class="map-toolbar">
+  <button onclick="zoom(1.25)" title="Přiblížit">+</button>
+  <button onclick="zoom(0.8)" title="Oddálit">−</button>
+  <button onclick="resetView()" title="Výchozí zobrazení">⌂</button>
+  <span id="zoom-label">Zoom: 24px/pole</span>
+</div>
+
+<!-- Scrollable map container -->
+<div class="map-scroll" id="map-scroll">
+  <div class="map-scroll-inner" id="map-scroll-inner">
+    <div id="map-outer">
+      <canvas id="map-canvas"></canvas>
+      <div class="coord-top"    id="coord-top"></div>
+      <div class="coord-bottom" id="coord-bottom"></div>
+      <div class="coord-left"   id="coord-left"></div>
+      <div class="coord-right"  id="coord-right"></div>
+    </div>
+  </div>
+</div>
+
+<div class="map-tooltip" id="tooltip"></div>
+
+<%- include('content_bottom') %>
+
 <script>
-const villages = <%- JSON.stringify(villages) %>;
-const barbVillages = <%- JSON.stringify(typeof barbVillages !== "undefined" ? barbVillages : []) %>;
-const myVillageId = <%= myVillage ? myVillage.id : 'null' %>;
-const myVid = <%= myVillage ? myVillage.id : 'null' %>;
-const worldId = <%= world.id %>;
-const outgoingAttacks = <%- JSON.stringify(outgoingAttacks || []) %>;
-const outgoingBarbAttacks = <%- JSON.stringify(outgoingBarbAttacks || []) %>;
-const outgoingSupports = <%- JSON.stringify(outgoingSupports || []) %>;
+const villages         = <%- JSON.stringify(villages) %>;
+const barbVillages     = <%- JSON.stringify(typeof barbVillages !== 'undefined' ? barbVillages : []) %>;
+const myVillageId      = <%= myVillage ? myVillage.id : 'null' %>;
+const myVid            = <%= myVillage ? myVillage.id : 'null' %>;
+const worldId          = <%= world.id %>;
+const outgoingAttacks      = <%- JSON.stringify(outgoingAttacks      || []) %>;
+const outgoingBarbAttacks  = <%- JSON.stringify(outgoingBarbAttacks  || []) %>;
+const outgoingSupports     = <%- JSON.stringify(outgoingSupports     || []) %>;
+
 const WORLD_SIZE = 25;
 const HALF = Math.floor(WORLD_SIZE / 2);
 let CELL = 24;
-const canvas = document.getElementById('map-canvas');
-const ctx = canvas.getContext('2d');
-const outer = document.getElementById('map-outer');
+
+const canvas  = document.getElementById('map-canvas');
+const ctx     = canvas.getContext('2d');
+const outer   = document.getElementById('map-outer');
 const tooltip = document.getElementById('tooltip');
-const wrap = document.getElementById('map-wrap');
+const scroll  = document.getElementById('map-scroll');
 
 function getMapSize() { return WORLD_SIZE * CELL; }
+
 function setCanvasSize() {
   const size = getMapSize();
-  canvas.width = size; canvas.height = size;
-  outer.style.width = size + 'px'; outer.style.height = size + 'px';
+  canvas.width  = size;
+  canvas.height = size;
+  outer.style.width  = size + 'px';
+  outer.style.height = size + 'px';
+  document.getElementById('zoom-label').textContent = 'Zoom: ' + CELL + 'px/pole';
 }
+
 function buildCoords() {
-  ['coord-top','coord-bottom'].forEach(id => {
-    const el = document.getElementById(id); el.innerHTML = '';
+  ['coord-top','coord-bottom'].forEach(function(id) {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
     for (let x = 0; x < WORLD_SIZE; x++) {
       const d = document.createElement('div');
-      d.className = 'coord-num'; d.style.width = CELL + 'px'; d.style.flex = 'none'; d.textContent = x;
+      d.className = 'coord-num';
+      d.style.width = CELL + 'px';
+      d.style.flex = 'none';
+      d.textContent = x;
       el.appendChild(d);
     }
   });
-  ['coord-left','coord-right'].forEach(id => {
-    const el = document.getElementById(id); el.innerHTML = '';
+  ['coord-left','coord-right'].forEach(function(id) {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
     for (let y = 0; y < WORLD_SIZE; y++) {
       const d = document.createElement('div');
-      d.className = 'coord-num'; d.style.height = CELL + 'px'; d.style.flex = 'none'; d.textContent = y;
+      d.className = 'coord-num';
+      d.style.height = CELL + 'px';
+      d.style.flex = 'none';
+      d.textContent = y;
       el.appendChild(d);
     }
   });
 }
+
 function draw() {
   const size = getMapSize();
   ctx.clearRect(0, 0, size, size);
+
+  // Grid background
   for (let x = 0; x < WORLD_SIZE; x++) {
     for (let y = 0; y < WORLD_SIZE; y++) {
       ctx.fillStyle = (x + y) % 2 === 0 ? '#3a5a2a' : '#325222';
       ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
     }
   }
+
+  // Grid lines
   ctx.strokeStyle = '#2a4a1a'; ctx.lineWidth = 0.5;
   for (let x = 0; x <= WORLD_SIZE; x++) { ctx.beginPath(); ctx.moveTo(x*CELL,0); ctx.lineTo(x*CELL,size); ctx.stroke(); }
   for (let y = 0; y <= WORLD_SIZE; y++) { ctx.beginPath(); ctx.moveTo(0,y*CELL); ctx.lineTo(size,y*CELL); ctx.stroke(); }
+
+  // Continent dividers
   ctx.strokeStyle = 'rgba(240,165,0,0.7)'; ctx.lineWidth = 2; ctx.setLineDash([6,4]);
   ctx.beginPath(); ctx.moveTo(HALF*CELL,0); ctx.lineTo(HALF*CELL,size); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(0,HALF*CELL); ctx.lineTo(size,HALF*CELL); ctx.stroke();
   ctx.setLineDash([]);
+
+  // Continent labels
   ctx.font = 'bold 22px Arial'; ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.textAlign = 'center';
-  ctx.fillText('K00', HALF*CELL/2, HALF*CELL/2);
-  ctx.fillText('K01', HALF*CELL + HALF*CELL/2, HALF*CELL/2);
-  ctx.fillText('K10', HALF*CELL/2, HALF*CELL + HALF*CELL/2);
-  ctx.fillText('K11', HALF*CELL + HALF*CELL/2, HALF*CELL + HALF*CELL/2);
-  barbVillages.forEach(v => {
+  ctx.fillText('K00', HALF*CELL/2,           HALF*CELL/2);
+  ctx.fillText('K01', HALF*CELL+HALF*CELL/2, HALF*CELL/2);
+  ctx.fillText('K10', HALF*CELL/2,           HALF*CELL+HALF*CELL/2);
+  ctx.fillText('K11', HALF*CELL+HALF*CELL/2, HALF*CELL+HALF*CELL/2);
+
+  // Barbarian villages
+  barbVillages.forEach(function(v) {
     const px = v.x * CELL + CELL/2, py = v.y * CELL + CELL/2;
     ctx.beginPath(); ctx.arc(px, py, CELL/2 - 2, 0, Math.PI*2);
     ctx.fillStyle = '#808080'; ctx.fill();
     ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.stroke();
     if (CELL >= 20) { ctx.font = '13px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = '#ddd'; ctx.fillText('🏚️', px, py + 5); }
   });
-  villages.forEach(v => {
+
+  // Player villages
+  villages.forEach(function(v) {
     const px = v.x * CELL + CELL/2, py = v.y * CELL + CELL/2;
     const isMe = v.id === myVillageId;
     ctx.beginPath(); ctx.arc(px, py, CELL/2 - 2, 0, Math.PI*2);
@@ -129,55 +163,70 @@ function draw() {
     if (CELL >= 20) { ctx.font = '14px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = isMe ? '#1a1a2e' : '#fff'; ctx.fillText('🏘️', px, py + 5); }
   });
 }
+
 function zoom(factor) {
   CELL = Math.max(8, Math.min(60, Math.round(CELL * factor)));
   setCanvasSize(); buildCoords(); draw();
 }
 function resetView() { CELL = 24; setCanvasSize(); buildCoords(); draw(); }
 
+// Drag to scroll
 let isDragging = false, startX, startY, scrollLeft, scrollTop;
-canvas.addEventListener('mousedown', e => { isDragging = true; startX = e.pageX; startY = e.pageY; scrollLeft = wrap.scrollLeft; scrollTop = wrap.scrollTop; });
-window.addEventListener('mouseup', () => isDragging = false);
-window.addEventListener('mousemove', e => {
-  if (isDragging) { wrap.scrollLeft = scrollLeft - (e.pageX - startX); wrap.scrollTop = scrollTop - (e.pageY - startY); return; }
+canvas.addEventListener('mousedown', function(e) {
+  isDragging = true;
+  startX = e.pageX; startY = e.pageY;
+  scrollLeft = scroll.scrollLeft; scrollTop = scroll.scrollTop;
+});
+window.addEventListener('mouseup',   function() { isDragging = false; });
+window.addEventListener('mousemove', function(e) {
+  if (isDragging) {
+    scroll.scrollLeft = scrollLeft - (e.pageX - startX);
+    scroll.scrollTop  = scrollTop  - (e.pageY - startY);
+    return;
+  }
   const rect = canvas.getBoundingClientRect();
   const mx = Math.floor((e.clientX - rect.left) / CELL);
-  const my = Math.floor((e.clientY - rect.top) / CELL);
-  const barb = barbVillages.find(v => v.x === mx && v.y === my);
+  const my = Math.floor((e.clientY - rect.top)  / CELL);
+
+  const barb = barbVillages.find(function(v) { return v.x === mx && v.y === my; });
   if (barb) {
     tooltip.style.display = 'block';
     tooltip.style.left = (e.clientX + 14) + 'px';
-    tooltip.style.top = (e.clientY + 14) + 'px';
+    tooltip.style.top  = (e.clientY + 14) + 'px';
     tooltip.innerHTML = '<strong style="color:#ccc">🏚️ ' + barb.name + '</strong><br><span style="color:#e0d0b0">📍 [' + barb.x + ', ' + barb.y + ']<br>⭐ ' + (barb.points||0) + ' bodů</span>';
     return;
   }
-  const v = villages.find(v => v.x === mx && v.y === my);
+  const v = villages.find(function(v) { return v.x === mx && v.y === my; });
   if (v && !document.getElementById('village-menu')) {
     tooltip.style.display = 'block';
     tooltip.style.left = (e.clientX + 14) + 'px';
-    tooltip.style.top = (e.clientY + 14) + 'px';
+    tooltip.style.top  = (e.clientY + 14) + 'px';
     const cont = 'K' + (mx >= HALF ? 1 : 0) + (my >= HALF ? 1 : 0);
     tooltip.innerHTML = '<strong style="color:#f0a500">🏘️ ' + v.name + '</strong><br><span style="color:#e0d0b0">👤 ' + v.username + '<br>📍 [' + v.x + ', ' + v.y + '] ' + cont + '<br>⭐ ' + (v.points||0) + ' bodů</span>';
-  } else if (!v) { tooltip.style.display = 'none'; }
+  } else if (!v) {
+    tooltip.style.display = 'none';
+  }
 });
-canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }, { passive: false });
-canvas.addEventListener('click', e => {
+
+canvas.addEventListener('wheel', function(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }, { passive: false });
+
+canvas.addEventListener('click', function(e) {
   const rect = canvas.getBoundingClientRect();
   const mx = Math.floor((e.clientX - rect.left) / CELL);
-  const my = Math.floor((e.clientY - rect.top) / CELL);
+  const my = Math.floor((e.clientY - rect.top)  / CELL);
   tooltip.style.display = 'none';
   const old = document.getElementById('village-menu');
   if (old) { old.remove(); return; }
-  const barb = barbVillages.find(v => v.x === mx && v.y === my);
+  const barb = barbVillages.find(function(v) { return v.x === mx && v.y === my; });
   if (barb) { showBarbMenu(barb, e.clientX, e.clientY); return; }
-  const v = villages.find(v => v.x === mx && v.y === my);
+  const v = villages.find(function(v) { return v.x === mx && v.y === my; });
   if (v) { showVillageMenu(v, e.clientX, e.clientY); }
 });
 
 function makeMenu(px, py, h) {
   const menu = document.createElement('div');
   menu.id = 'village-menu';
-  const top = (py + h > window.innerHeight - 10) ? Math.max(10, window.innerHeight - h - 10) : py;
+  const top  = (py + h > window.innerHeight - 10) ? Math.max(10, window.innerHeight - h - 10) : py;
   const left = Math.min(px + 10, window.innerWidth - 270);
   menu.style.cssText = 'position:fixed;left:' + left + 'px;top:' + top + 'px;background:linear-gradient(180deg,#2a1f0e,#1a1208);border:2px solid #c8961e;border-radius:8px;padding:10px 12px;z-index:200;width:255px;font-family:Georgia,serif;box-shadow:0 4px 20px rgba(0,0,0,0.8);color:#f5d78e';
   return menu;
@@ -185,7 +234,11 @@ function makeMenu(px, py, h) {
 function closeMenu(menu) {
   menu.innerHTML += '<div onclick="document.getElementById(\'village-menu\').remove()" style="text-align:center;color:#8B6914;font-size:0.72rem;margin-top:8px;cursor:pointer;border-top:1px solid #8B6914;padding-top:5px">✕ Zavřít</div>';
   document.body.appendChild(menu);
-  setTimeout(() => { document.addEventListener('click', function h(e) { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', h); } }); }, 100);
+  setTimeout(function() {
+    document.addEventListener('click', function h(e) {
+      if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', h); }
+    });
+  }, 100);
 }
 
 function showBarbMenu(barb, px, py) {
@@ -227,4 +280,6 @@ function showVillageMenu(v, px, py) {
 
 setCanvasSize(); buildCoords(); draw();
 </script>
-</body></html>
+
+</body>
+</html>

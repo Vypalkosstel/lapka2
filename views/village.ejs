@@ -1,275 +1,45 @@
-<!DOCTYPE html>
-<html lang="cs">
-<head>
-  <meta charset="UTF-8">
-  <title><%= village.name %> (<%= village.x %>|<%= village.y %>) - Divoké Kmeny</title>
-  <link rel="stylesheet" type="text/css" href="/game.css">
-  <link rel="stylesheet" type="text/css" href="/overview.css">
-  <link rel="shortcut icon" href="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/favicon-32x32.webp">
-</head>
-<body id="ds_body" class="desktop" dir="ltr">
+<%
+  pageTitle = village.name + ' (' + village.x + '|' + village.y + ') - Divoké Kmeny';
+%>
+<%- include('header') %>
+<%- include('content_top') %>
 
-<div class="top_bar"><div class="bg_left"></div><div class="bg_right"></div></div>
-<div class="top_shadow"></div>
-<div class="top_background"></div>
-<div class="questlog_placeholder">&nbsp;</div>
+<%
+  const dbToTW = {
+    townhall:'main', wood_camp:'wood', clay_pit:'stone', iron_mine:'iron',
+    warehouse:'storage', hiding_place:'hide', barracks:'barracks',
+    smithy:'smith', stable:'stable', workshop:'garage', market:'market',
+    farm:'farm', wall:'wall', statue:'statue', courtyard:'place',
+  };
+  const bldMap = {};
+  buildings.forEach(b => { bldMap[dbToTW[b.type]||b.type] = b.level; });
 
-<table id="main_layout" cellspacing="0">
-  <tbody>
-  <tr style="height:48px;">
-    <td class="topbar left fixed"></td>
-    <td class="topbar center fixed">
-      <div id="topContainer">
-        <table id="topTable" style="text-align:center;" cellspacing="0">
-          <tbody><tr><td style="text-align:center;">
-            <table class="menu nowrap" style="white-space:nowrap;">
-              <tbody><tr id="menu_row">
-                <td class="menu-side"></td>
+  const twToRoute = {
+    main:'townhall', barracks:'barracks', place:'courtyard', statue:'statue', smith:'smithy',
+    wood:'building/wood_camp', stone:'building/clay_pit', iron:'building/iron_mine',
+    farm:'building/farm', storage:'building/warehouse', hide:'building/hiding_place',
+    market:'building/market', stable:'barracks', garage:'barracks', wall:'building/wall',
+  };
 
-                <td class="menu-item <%= currentPage==='village'?'active':'' %>">
-                  <a href="/village/<%= village.id %>">
-                    <span class="icon header overview"></span> Náhled
-                  </a>
-                </td>
+  function getSprite(id, level) {
+    if (!level) return 0;
+    switch(id) {
+      case 'main':    return level<=4?1:level<=14?2:3;
+      case 'barracks':return level<=4?1:level<=19?2:3;
+      case 'stable': case 'garage': return level<=4?1:level<=9?2:3;
+      case 'smith':  case 'market': return level<=4?1:level<=14?2:3;
+      case 'wood': case 'stone': case 'iron': case 'farm': case 'storage':
+        return level<=9?1:level<=19?2:3;
+      case 'wall': return level<=4?1:level<=14?2:3;
+      default: return 1;
+    }
+  }
 
-                <td class="menu-item <%= currentPage==='map'?'active':'' %>">
-                  <a href="/world/<%= village.world_id %>/map">
-                    <span class="icon header map2"></span> Mapa
-                  </a>
-                </td>
+  const VISUAL_ORDER = ['wall','main','barracks','place','statue',
+    'wood','stone','iron','farm','storage','hide','smith','market','stable','garage'];
+%>
 
-                <td class="menu-item <%= currentPage==='notifications'?'active':'' %>">
-                  <a href="/notifications">
-                    <span class="icon header new_report"></span>
-                    Oznámení<% if(globalUnreadNotif>0){%><span class="badge badge-report"> (<%= globalUnreadNotif %>)</span><%}%>
-                  </a>
-                </td>
-
-                <td class="menu-item <%= currentPage==='messages'?'active':'' %>">
-                  <a href="/messages">
-                    <span class="icon header new_mail"></span>
-                    Zprávy<% if(globalUnreadCount>0){%><span class="badge badge-mail"> (<%= globalUnreadCount %>)</span><%}%>
-                  </a>
-                </td>
-
-                <td class="menu-item lpad"> </td>
-                <td class="menu-item" id="topdisplay">
-                  <div class="bg">
-                    <a href="/world/<%= village.world_id %>/ranking">Žebříček</a>
-                    <div class="rank">(<span id="rank_points"><%= villagePoints %></span> B)</div>
-                  </div>
-                </td>
-                <td class="menu-item rpad"> </td>
-
-                <td class="menu-item <%= currentPage==='tribes'?'active':'' %>">
-                  <a href="/world/<%= village.world_id %>/tribes"><span class="icon header no_new_post"></span>Kmen</a>
-                </td>
-
-                <td class="menu-item <%= currentPage==='profile'?'active':'' %>">
-                  <a href="/profile/<%= globalUserId %>">
-                    <span class="icon header profile"></span> Profil
-                  </a>
-                </td>
-
-                <td class="menu-item">
-                  <a href="/settings">
-                    <span class="icon header settings"></span> Nastavení
-                  </a>
-                </td>
-
-              </tr></tbody>
-            </table>
-          </td></tr></tbody>
-        </table>
-      </div>
-    </td>
-    <td class="topbar right fixed"></td>
-  </tr>
-
-  <tr class="shadedBG">
-    <td class="bg_left"><div class="bg_left"></div></td>
-
-    <td class="maincell">
-
-      <!-- header_info -->
-      <table id="header_info" align="center" width="100%" cellspacing="0";>
-        <colgroup>
-          <col width="1%"><col width="96%"><col width="1%"><col width="1%"><col width="1%">
-        </colgroup>
-        <tbody><tr>
-
-          <!-- Village name -->
-          <td class="topAlign">
-            <table class="header-border">
-              <tbody><tr><td>
-                <table class="box menu nowrap">
-                  <tbody><tr id="menu_row2">
-                    <td style="white-space:nowrap;" id="menu_row2_village" class="firstcell box-item icon-box nowrap">
-                      <a class="nowrap" href="/village/<%= village.id %>">
-                        <span class="icon header village"></span><%= village.name %>
-                      </a>
-                    </td>
-                    <td class="box-item" style="padding-right:6px;">
-                      <b class="nowrap">(<%= village.x %>|<%= village.y %>)</b>
-                    </td>
-                  </tr></tbody>
-                </table>
-              </td></tr>
-              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
-              </tbody>
-            </table>
-          </td>
-
-          <td align="right" class="topAlign"> </td>
-          <td align="right" class="topAlign"></td>
-
-          <!-- Resources -->
-          <td align="right" class="topAlign">
-            <table align="right" class="header-border menu_block_right">
-              <tbody><tr><td>
-                <table class="box smallPadding" cellspacing="0" style="empty-cells:show;">
-                  <tbody><tr style="height:20px;">
-                    <td class="box-item icon-box firstcell">
-                      <a href="/village/<%= village.id %>/building/wood_camp" title="Dřevo - <%= production.wood %> za hodinu"><span class="icon header wood"> </span></a>
-                    </td>
-                    <td class="box-item" style="position:relative;">
-                      <span id="wood_res" class="res <%= resources.wood>=cap*0.99?'at-cap':resources.wood>=cap*0.9?'near-cap':'' %>" title="Dřevo - <%= production.wood %> za hodinu"><%= Math.floor(resources.wood) %></span>
-                    </td>
-                    <td class="box-item icon-box">
-                      <a href="/village/<%= village.id %>/building/clay_pit" title="Hlína - <%= production.clay %> za hodinu"><span class="icon header stone"> </span></a>
-                    </td>
-                    <td class="box-item">
-                      <span id="stone_res" class="res <%= resources.clay>=cap*0.99?'at-cap':resources.clay>=cap*0.9?'near-cap':'' %>" title="Hlína - <%= production.clay %> za hodinu"><%= Math.floor(resources.clay) %></span>
-                    </td>
-                    <td class="box-item icon-box">
-                      <a href="/village/<%= village.id %>/building/iron_mine" title="Železo - <%= production.iron %> za hodinu"><span class="icon header iron"> </span></a>
-                    </td>
-                    <td class="box-item">
-                      <span id="iron_res" class="res <%= resources.iron>=cap*0.99?'at-cap':resources.iron>=cap*0.9?'near-cap':'' %>" title="Železo - <%= production.iron %> za hodinu"><%= Math.floor(resources.iron) %></span>
-                    </td>
-                    <td class="box-item icon-box">
-                      <a href="/village/<%= village.id %>/building/warehouse" title="Kapacita Skladiště"><span class="icon header resources"> </span></a>
-                    </td>
-                    <td class="box-item">
-                      <span id="storage_res" title="Kapacita Skladiště"><%= cap %></span>
-                    </td>
-                    <td class="box-item icon-box">
-                      <a href="/village/<%= village.id %>/building/farm" title="Selský dvůr"><span class="icon header population"> </span></a>
-                    </td>
-                    <td class="box-item" align="center" style="margin:0;padding:0;" title="Selský dvůr">
-                      <span id="pop_current_label" class="<%= usedPop>=farmCap*0.9?'near-cap':'' %>"><%= usedPop %></span>/<span id="pop_max_label"><%= farmCap %></span>
-                    </td>
-                  </tr></tbody>
-                </table>
-              </td></tr>
-              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
-              </tbody>
-            </table>
-          </td>
-
-          <!-- Inventory / flags / paladin / relic -->
-          <td align="right" class="topAlign">
-            <table class="header-border menu_block_right" style="border-collapse:collapse;">
-              <tbody><tr><td>
-                <table class="box" cellspacing="0">
-                  <tbody><tr>
-                    <td class="box-item icon-box firstcell" style="white-space:nowrap;text-align:center;">
-                      <a href="/village/<%= village.id %>/inventory" style="vertical-align:middle;" title="Inventář">
-                        <span class="icon header inventory" style="margin:0;"></span>
-                      </a>
-                    </td>
-                    <td class="box-item icon-box" style="white-space:nowrap;">
-                      <a href="/village/<%= village.id %>/flags" style="vertical-align:middle;" title="Vlajky">
-                        <span class="icon header flags_new"></span>
-                      </a>
-                    </td>
-                    <td class="box-item icon-box">
-                      <a href="/village/<%= village.id %>/statue" title="Paladin"><span class="icon header knight"></span></a>
-                    </td>
-                    <td class="box-item icon-box">
-                      <a href="/village/<%= village.id %>/relics" title="Relikvie">
-                        <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/relic_system/relic_icon.webp" alt="">
-                      </a>
-                    </td>
-                  </tr></tbody>
-                </table>
-              </td></tr>
-              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
-              </tbody>
-            </table>
-          </td>
-
-          <!-- Incoming attacks / support -->
-          <td class="topAlign" id="header_commands">
-            <table class="header-border menu_block_right">
-              <tbody><tr><td>
-                <table class="box smallPadding no-gap" cellspacing="0">
-                  <tbody><tr>
-                    <td id="incomings_cell" style="text-align:center;padding:0 4px;" class="box-item firstcell nowrap">
-                      <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/unit/att.webp" style="vertical-align:-2px" title="Příchozí útoky">
-                      <span id="incomings_amount">0</span>
-                    </td>
-                    <td id="supports_cell" style="text-align:center;padding:0 4px;" class="box-item separate nowrap">
-                      <a href="/village/<%= village.id %>/courtyard">
-                        <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/command/support.webp" style="vertical-align:-2px" title="Příchozí podpory">
-                        <span id="supports_amount">0</span>
-                      </a>
-                    </td>
-                  </tr></tbody>
-                </table>
-              </td></tr>
-              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
-              </tbody>
-            </table>
-          </td>
-
-        </tr></tbody>
-      </table>
-
-      <!-- contentContainer -->
-      <table align="center" id="contentContainer" width="100%">
-        <tbody><tr><td>
-          <table class="content-border" width="100%" cellspacing="0">
-            <tbody><tr><td id="inner-border">
-              <table class="main" align="left">
-                <tbody><tr><td id="content_value">
-
-                  <%
-                    const dbToTW = {
-                      townhall:'main', wood_camp:'wood', clay_pit:'stone', iron_mine:'iron',
-                      warehouse:'storage', hiding_place:'hide', barracks:'barracks',
-                      smithy:'smith', stable:'stable', workshop:'garage', market:'market',
-                      farm:'farm', wall:'wall', statue:'statue', courtyard:'place',
-                    };
-                    const bldMap = {};
-                    buildings.forEach(b => { bldMap[dbToTW[b.type]||b.type] = b.level; });
-
-                    const twToRoute = {
-                      main:'townhall', barracks:'barracks', place:'courtyard', statue:'statue', smith:'smithy',
-                      wood:'building/wood_camp', stone:'building/clay_pit', iron:'building/iron_mine',
-                      farm:'building/farm', storage:'building/warehouse', hide:'building/hiding_place',
-                      market:'building/market', stable:'barracks', garage:'barracks', wall:'building/wall',
-                    };
-
-                    function getSprite(id, level) {
-                      if (!level) return 0;
-                      switch(id) {
-                        case 'main':    return level<=4?1:level<=14?2:3;
-                        case 'barracks':return level<=4?1:level<=19?2:3;
-                        case 'stable': case 'garage': return level<=4?1:level<=9?2:3;
-                        case 'smith':  case 'market': return level<=4?1:level<=14?2:3;
-                        case 'wood': case 'stone': case 'iron': case 'farm': case 'storage':
-                          return level<=9?1:level<=19?2:3;
-                        case 'wall': return level<=4?1:level<=14?2:3;
-                        default: return 1;
-                      }
-                    }
-
-                    const VISUAL_ORDER = ['wall','main','barracks','place','statue',
-                      'wood','stone','iron','farm','storage','hide','smith','market','stable','garage'];
-                  %>
-
-                  <table cellspacing="0" cellpadding="0" id="overviewtable">
+<table cellspacing="0" cellpadding="0" id="overviewtable">
                     <tbody><tr>
 
                       <!-- LEFT COLUMN -->
@@ -543,45 +313,9 @@
                     &nbsp;<span id="server-date"></span>
                   </p>
 
-                </td></tr></tbody>
-              </table>
-            </td></tr></tbody>
-          </table>
-        </td></tr></tbody>
-      </table><!-- #contentContainer -->
+                
 
-    </td><!-- .maincell -->
-    <td class="bg_right"></td>
-  </tr>
-
-  <tr>
-    <td class="bg_leftborder"></td><td></td><td class="bg_rightborder"></td>
-  </tr>
-  <tr class="newStyleOnly">
-    <td class="bg_bottomleft">&nbsp;</td>
-    <td class="bg_bottomcenter">&nbsp;</td>
-    <td class="bg_bottomright">&nbsp;</td>
-  </tr>
-  </tbody>
-</table><!-- #main_layout -->
-
-<div id="bottom">
-  <div id="footer">
-    <div id="linkContainer">
-      <a href="/world/<%= village.world_id %>/overview" class="footer-link">Přehled světa</a>
-      &nbsp;-&nbsp;
-      <a href="#" class="footer-link" target="_blank">Veřejné fórum</a>
-      &nbsp;-&nbsp;
-      <a href="#" class="footer-link" target="_blank">Nápověda</a>
-      &nbsp;-&nbsp;
-      <a href="/village/<%= village.id %>/courtyard" class="footer-link">Nádvoří</a>
-      &nbsp;-&nbsp;
-      <a href="/logout" class="footer-link">Odhlášení</a>
-    </div>
-  </div>
-</div>
-
-<div id="toast"></div>
+<%- include('content_bottom') %>
 
 <script src="/game.js"></script>
 <script>

@@ -1,122 +1,115 @@
-<!-- ══ HORNÍ LIŠTA ══ -->
-<div class="top_bar">
-  <div class="bg_left"></div>
-  <div class="bg_right"></div>
-</div>
+<%
+  /* ── Defensive defaults ─────────────────────────────────────────────────────
+   * header.ejs is included by many pages. Not every route passes every variable,
+   * so we fall back to safe values here rather than crashing.
+   * Routes that DO have a village should pass all of these properly.
+   * ────────────────────────────────────────────────────────────────────────── */
+  const _village      = (typeof village      !== 'undefined' && village)      ? village      : null;
+  const _villagePoints= (typeof villagePoints !== 'undefined')                 ? villagePoints : 0;
+  const _resources    = (typeof resources    !== 'undefined' && resources)    ? resources    : { wood:0, clay:0, iron:0 };
+  const _production   = (typeof production   !== 'undefined' && production)   ? production   : { wood:0, clay:0, iron:0 };
+  const _cap          = (typeof cap          !== 'undefined')                  ? cap          : 0;
+  const _usedPop      = (typeof usedPop      !== 'undefined')                  ? usedPop      : 0;
+  const _farmCap      = (typeof farmCap      !== 'undefined')                  ? farmCap      : 0;
+  const _unreadCount  = (typeof globalUnreadCount !== 'undefined')             ? globalUnreadCount : 0;
+  const _unreadNotif  = (typeof globalUnreadNotif !== 'undefined')             ? globalUnreadNotif : 0;
+  const _currentPage  = (typeof currentPage  !== 'undefined')                  ? currentPage  : '';
+  const _userId       = (typeof globalUserId !== 'undefined')                  ? globalUserId : '';
+  const _pageTitle    = (typeof pageTitle    !== 'undefined')                  ? pageTitle    : 'Divoké Kmeny';
+  const _pageStyles   = (typeof pageStyles   !== 'undefined')                  ? pageStyles   : '';
+%><!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <title><%= _pageTitle %></title>
+  <link rel="shortcut icon" href="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/favicon-32x32.webp">
+  <link rel="stylesheet" type="text/css" href="/game.css">
+  <link rel="stylesheet" type="text/css" href="/overview.css">
+  <%- _pageStyles %>
+</head>
+<body id="ds_body" class="desktop" dir="ltr">
+
+<div class="top_bar"><div class="bg_left"></div><div class="bg_right"></div></div>
 <div class="top_shadow"></div>
+<div class="top_background"></div>
+<div class="questlog_placeholder">&nbsp;</div>
 
-<!-- User info (top right) -->
-<div class="tw-user-info">
-  <span><%= globalUsername %></span>
-  <a href="/logout" class="tw-logout-btn">Odhlásit se</a>
-</div>
+<table id="main_layout" cellspacing="0">
+  <tbody>
+  <tr style="height:48px;">
+    <td class="topbar left fixed"></td>
+    <td class="topbar center fixed">
 
-<!-- Navigační menu -->
-<div id="topContainer">
-  <div id="topTable">
-    <div class="menu-tw">
-      <% const navVillageId = globalVillage ? globalVillage.id : null; %>
-      <% const navWorldId = globalVillage ? globalVillage.world_id : null; %>
+      <div id="topContainer">
+        <table id="topTable" style="text-align:center;" cellspacing="0">
+          <tbody><tr><td style="text-align:center;">
+            <table class="menu nowrap" style="white-space:nowrap;">
+              <tbody><tr id="menu_row">
+                <td class="menu-side"></td>
 
-      <div class="menu-item-tw <%= typeof currentPage !== 'undefined' && currentPage === 'overview' ? 'active' : '' %>">
-        <a href="<%= navWorldId ? '/world/' + navWorldId + '/overview' : '/game' %>">
-          <span style="display:inline-block;width:14px;height:14px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/icons/overview.webp') no-repeat center/contain;vertical-align:middle;margin-right:3px;"></span>
-          Náhled
-        </a>
+                <td class="menu-item <%= _currentPage==='village'?'active':'' %>">
+                  <a href="/village/<%= _village ? _village.id : '#' %>">
+                    <span class="icon header overview"></span> Náhled
+                  </a>
+                </td>
+
+                <td class="menu-item <%= _currentPage==='map'?'active':'' %>">
+                  <a href="/world/<%= _village ? _village.world_id : '#' %>/map">
+                    <span class="icon header map2"></span> Mapa
+                  </a>
+                </td>
+
+                <td class="menu-item <%= _currentPage==='notifications'?'active':'' %>">
+                  <a href="/notifications">
+                    <span class="icon header new_report"></span>
+                    Oznámení<% if(_unreadNotif>0){ %><span class="badge badge-report"> (<%= _unreadNotif %>)</span><% } %>
+                  </a>
+                </td>
+
+                <td class="menu-item <%= _currentPage==='messages'?'active':'' %>">
+                  <a href="/messages">
+                    <span class="icon header new_mail"></span>
+                    Zprávy<% if(_unreadCount>0){ %><span class="badge badge-mail"> (<%= _unreadCount %>)</span><% } %>
+                  </a>
+                </td>
+
+                <td class="menu-item lpad"> </td>
+                <td class="menu-item" id="topdisplay">
+                  <div class="bg">
+                    <a href="/world/<%= _village ? _village.world_id : '#' %>/ranking">Žebříček</a>
+                    <div class="rank">(<span id="rank_points"><%= _villagePoints %></span> B)</div>
+                  </div>
+                </td>
+                <td class="menu-item rpad"> </td>
+
+                <td class="menu-item <%= _currentPage==='tribes'?'active':'' %>">
+                  <a href="/world/<%= _village ? _village.world_id : '#' %>/tribes">
+                    <span class="icon header no_new_post"></span>Kmen
+                  </a>
+                </td>
+
+                <td class="menu-item <%= _currentPage==='profile'?'active':'' %>">
+                  <a href="/profile/<%= _userId %>">
+                    <span class="icon header profile"></span> Profil
+                  </a>
+                </td>
+
+                <td class="menu-item <%= _currentPage==='settings'?'active':'' %>">
+                  <a href="/settings">
+                    <span class="icon header settings"></span> Nastavení
+                  </a>
+                </td>
+
+              </tr></tbody>
+            </table>
+          </td></tr></tbody>
+        </table>
       </div>
 
-      <% if (navVillageId) { %>
-      <div class="menu-item-tw <%= typeof currentPage !== 'undefined' && (currentPage === 'village' || currentPage === 'townhall' || currentPage === 'building') ? 'active' : '' %>">
-        <a href="/village/<%= navVillageId %>">
-          🏘️ <%= globalVillage.name %>
-        </a>
-      </div>
-      <% } %>
+    </td>
+    <td class="topbar right fixed"></td>
+  </tr>
 
-      <div class="menu-item-tw <%= typeof currentPage !== 'undefined' && currentPage === 'map' ? 'active' : '' %>">
-        <a href="<%= navWorldId ? '/world/' + navWorldId + '/map' : '/game' %>">
-          <span style="display:inline-block;width:14px;height:14px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/icons/map2.webp') no-repeat center/contain;vertical-align:middle;margin-right:3px;"></span>
-          Mapa
-        </a>
-      </div>
-
-      <div id="topdisplay">
-        <div class="bg">
-          <a href="<%= navWorldId ? '/world/' + navWorldId + '/ranking' : '/game' %>">Žebříček</a>
-          <div class="rank"><%= globalVillage ? globalVillage.world_name : '' %></div>
-        </div>
-      </div>
-
-      <div class="menu-item-tw <%= typeof currentPage !== 'undefined' && currentPage === 'tribes' ? 'active' : '' %>">
-        <a href="<%= navWorldId ? '/world/' + navWorldId + '/tribes' : '/game' %>">⚔️ Kmeny</a>
-      </div>
-
-      <div class="menu-item-tw <%= typeof currentPage !== 'undefined' && currentPage === 'profile' ? 'active' : '' %>">
-        <a href="/profile/<%= globalUserId %>">
-          <span style="display:inline-block;width:14px;height:14px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/icons/settings2.webp') no-repeat center/contain;vertical-align:middle;margin-right:3px;"></span>
-          Profil
-        </a>
-      </div>
-
-      <div class="menu-item-tw <%= typeof currentPage !== 'undefined' && currentPage === 'messages' ? 'active' : '' %>">
-        <a href="/messages">✉️ Zprávy<% if (globalUnreadCount > 0) { %> <span class="nav-badge"><%= globalUnreadCount %></span><% } %></a>
-      </div>
-
-      <div class="menu-item-tw <%= typeof currentPage !== 'undefined' && currentPage === 'notifications' ? 'active' : '' %>">
-        <a href="/notifications" onclick="markNotifRead()">🔔 Oznámení<% if (globalUnreadNotif > 0) { %> <span id="notif-badge" class="nav-badge"><%= globalUnreadNotif %></span><% } %></a>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Resource bar -->
-<% if (globalResources) { %>
-<div class="game-nav">
-  <div class="nav-resources">
-    <div class="nav-res-box" style="<%= globalResources.wood >= globalCap*0.99 ? 'border-color:#c84040;color:#cc2200;' : '' %>">
-      <span style="display:inline-block;width:14px;height:14px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/holz.webp') no-repeat center/contain;vertical-align:middle;margin-right:2px;"></span><span id="g-wood"><%= Math.floor(globalResources.wood) %></span>/<%= globalCap %>
-    </div>
-    <div class="nav-res-box" style="<%= globalResources.clay >= globalCap*0.99 ? 'border-color:#c84040;color:#cc2200;' : '' %>">
-      <span style="display:inline-block;width:14px;height:14px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/lehm.webp') no-repeat center/contain;vertical-align:middle;margin-right:2px;"></span><span id="g-clay"><%= Math.floor(globalResources.clay) %></span>/<%= globalCap %>
-    </div>
-    <div class="nav-res-box" style="<%= globalResources.iron >= globalCap*0.99 ? 'border-color:#c84040;color:#cc2200;' : '' %>">
-      <span style="display:inline-block;width:14px;height:14px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/eisen.webp') no-repeat center/contain;vertical-align:middle;margin-right:2px;"></span><span id="g-iron"><%= Math.floor(globalResources.iron) %></span>/<%= globalCap %>
-    </div>
-    <div class="nav-res-box" style="border-color:<%= globalUsedPop > globalFarmCap*0.9 ? '#c84040' : 'rgba(139,105,20,0.4)' %>">
-      <span style="display:inline-block;width:14px;height:14px;background:url('https://dscs.innogamescdn.com/asset/7a2845af/graphic/haupt.webp') no-repeat center/contain;vertical-align:middle;margin-right:2px;"></span><%= globalUsedPop %>/<%= globalFarmCap %>
-    </div>
-  </div>
-</div>
-<% } else { %>
-<div class="game-nav"></div>
-<% } %>
-
-<script>
-function markNotifRead() {
-  fetch('/notifications/mark-read', { method: 'POST' });
-  const b = document.getElementById('notif-badge');
-  if (b) b.remove();
-}
-</script>
-<% if (globalResources) { %>
-<script>
-(function() {
-  const prod = <%- JSON.stringify(typeof production !== 'undefined' ? production : {wood:0,clay:0,iron:0}) %>;
-  let w = <%= Math.floor(globalResources.wood) %>;
-  let cl = <%= Math.floor(globalResources.clay) %>;
-  let ir = <%= Math.floor(globalResources.iron) %>;
-  const cap = <%= globalCap %>;
-  setInterval(() => {
-    w  = Math.min(w  + prod.wood/3600,  cap);
-    cl = Math.min(cl + prod.clay/3600,  cap);
-    ir = Math.min(ir + prod.iron/3600,  cap);
-    const ew = document.getElementById('g-wood');
-    const ec = document.getElementById('g-clay');
-    const ei = document.getElementById('g-iron');
-    if(ew){ ew.textContent=Math.floor(w);  ew.parentElement.style.borderColor=w >=cap*0.99?'#c84040':''; ew.parentElement.style.color=w >=cap*0.99?'#cc2200':''; }
-    if(ec){ ec.textContent=Math.floor(cl); ec.parentElement.style.borderColor=cl>=cap*0.99?'#c84040':''; ec.parentElement.style.color=cl>=cap*0.99?'#cc2200':''; }
-    if(ei){ ei.textContent=Math.floor(ir); ei.parentElement.style.borderColor=ir>=cap*0.99?'#c84040':''; ei.parentElement.style.color=ir>=cap*0.99?'#cc2200':''; }
-  }, 1000);
-})();
-</script>
-<% } %>
+  <tr class="shadedBG">
+    <td class="bg_left"><div class="bg_left"></div></td>
+    <td class="maincell">

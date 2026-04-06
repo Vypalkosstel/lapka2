@@ -1,0 +1,167 @@
+<%
+  const _ct_village    = (typeof village    !== 'undefined' && village)    ? village    : null;
+  const _ct_resources  = (typeof resources  !== 'undefined' && resources)  ? resources  : { wood:0, clay:0, iron:0 };
+  const _ct_production = (typeof production !== 'undefined' && production) ? production : { wood:0, clay:0, iron:0 };
+  const _ct_cap        = (typeof cap        !== 'undefined')               ? cap        : 0;
+  const _ct_usedPop    = (typeof usedPop    !== 'undefined')               ? usedPop    : 0;
+  const _ct_farmCap    = (typeof farmCap    !== 'undefined')               ? farmCap    : 0;
+%>
+      <!-- header_info -->
+      <table id="header_info" align="center" width="100%" cellspacing="0">
+        <colgroup>
+          <col width="1%"><col width="96%"><col width="1%"><col width="1%"><col width="1%">
+        </colgroup>
+        <tbody><tr>
+
+          <!-- Village name -->
+          <td class="topAlign">
+            <table class="header-border">
+              <tbody><tr><td>
+                <table class="box menu nowrap">
+                  <tbody><tr id="menu_row2">
+                    <td style="white-space:nowrap;" id="menu_row2_village" class="firstcell box-item icon-box nowrap">
+                      <a class="nowrap" href="/village/<%= _ct_village ? _ct_village.id : '#' %>">
+                        <span class="icon header village"></span><%= _ct_village ? _ct_village.name : '' %>
+                      </a>
+                    </td>
+                    <td class="box-item" style="padding-right:6px;">
+                      <b class="nowrap">(<%= _ct_village ? _ct_village.x : '' %>|<%= _ct_village ? _ct_village.y : '' %>)</b>
+                    </td>
+                  </tr></tbody>
+                </table>
+              </td></tr>
+              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
+              </tbody>
+            </table>
+          </td>
+
+          <td align="right" class="topAlign"> </td>
+          <td align="right" class="topAlign"></td>
+
+          <!-- Resources -->
+          <td align="right" class="topAlign">
+            <table align="right" class="header-border menu_block_right">
+              <tbody><tr><td>
+                <table class="box smallPadding" cellspacing="0" style="empty-cells:show;">
+                  <tbody><tr style="height:20px;">
+                    <td class="box-item icon-box firstcell">
+                      <a href="/village/<%= _ct_village ? _ct_village.id : '#' %>/building/wood_camp" title="Dřevo - <%= _ct_production.wood %> za hodinu">
+                        <span class="icon header wood"> </span>
+                      </a>
+                    </td>
+                    <td class="box-item" style="position:relative;">
+                      <span id="wood_res" class="res <%= _ct_resources.wood>=_ct_cap*0.99?'at-cap':_ct_resources.wood>=_ct_cap*0.9?'near-cap':'' %>"
+                            title="Dřevo - <%= _ct_production.wood %> za hodinu"><%= Math.floor(_ct_resources.wood) %></span>
+                    </td>
+                    <td class="box-item icon-box">
+                      <a href="/village/<%= _ct_village ? _ct_village.id : '#' %>/building/clay_pit" title="Hlína - <%= _ct_production.clay %> za hodinu">
+                        <span class="icon header stone"> </span>
+                      </a>
+                    </td>
+                    <td class="box-item">
+                      <span id="stone_res" class="res <%= _ct_resources.clay>=_ct_cap*0.99?'at-cap':_ct_resources.clay>=_ct_cap*0.9?'near-cap':'' %>"
+                            title="Hlína - <%= _ct_production.clay %> za hodinu"><%= Math.floor(_ct_resources.clay) %></span>
+                    </td>
+                    <td class="box-item icon-box">
+                      <a href="/village/<%= _ct_village ? _ct_village.id : '#' %>/building/iron_mine" title="Železo - <%= _ct_production.iron %> za hodinu">
+                        <span class="icon header iron"> </span>
+                      </a>
+                    </td>
+                    <td class="box-item">
+                      <span id="iron_res" class="res <%= _ct_resources.iron>=_ct_cap*0.99?'at-cap':_ct_resources.iron>=_ct_cap*0.9?'near-cap':'' %>"
+                            title="Železo - <%= _ct_production.iron %> za hodinu"><%= Math.floor(_ct_resources.iron) %></span>
+                    </td>
+                    <td class="box-item icon-box">
+                      <a href="/village/<%= _ct_village ? _ct_village.id : '#' %>/building/warehouse" title="Kapacita Skladiště">
+                        <span class="icon header resources"> </span>
+                      </a>
+                    </td>
+                    <td class="box-item">
+                      <span id="storage_res" title="Kapacita Skladiště"><%= _ct_cap %></span>
+                    </td>
+                    <td class="box-item icon-box">
+                      <a href="/village/<%= _ct_village ? _ct_village.id : '#' %>/building/farm" title="Selský dvůr">
+                        <span class="icon header population"> </span>
+                      </a>
+                    </td>
+                    <td class="box-item" align="center" style="margin:0;padding:0;" title="Selský dvůr">
+                      <span id="pop_current_label" class="<%= _ct_usedPop>=_ct_farmCap*0.9?'near-cap':'' %>"><%= _ct_usedPop %></span>/<span id="pop_max_label"><%= _ct_farmCap %></span>
+                    </td>
+                  </tr></tbody>
+                </table>
+              </td></tr>
+              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
+              </tbody>
+            </table>
+          </td>
+
+          <!-- Inventory / flags / paladin / relic -->
+          <td align="right" class="topAlign">
+            <table class="header-border menu_block_right" style="border-collapse:collapse;">
+              <tbody><tr><td>
+                <table class="box" cellspacing="0">
+                  <tbody><tr>
+                    <td class="box-item icon-box firstcell" style="white-space:nowrap;text-align:center;">
+                      <a href="/village/<%= _ct_village ? _ct_village.id : '#' %>/inventory" style="vertical-align:middle;" title="Inventář">
+                        <span class="icon header inventory" style="margin:0;"></span>
+                      </a>
+                    </td>
+                    <td class="box-item icon-box" style="white-space:nowrap;">
+                      <a href="/village/<%= _ct_village ? _ct_village.id : '#' %>/flags" style="vertical-align:middle;" title="Vlajky">
+                        <span class="icon header flags_new"></span>
+                      </a>
+                    </td>
+                    <td class="box-item icon-box">
+                      <a href="/village/<%= _ct_village ? _ct_village.id : '#' %>/statue" title="Paladin">
+                        <span class="icon header knight"></span>
+                      </a>
+                    </td>
+                    <td class="box-item icon-box">
+                      <a href="/village/<%= _ct_village ? _ct_village.id : '#' %>/relics" title="Relikvie">
+                        <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/relic_system/relic_icon.webp" alt="">
+                      </a>
+                    </td>
+                  </tr></tbody>
+                </table>
+              </td></tr>
+              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
+              </tbody>
+            </table>
+          </td>
+
+          <!-- Incoming attacks / support -->
+          <td class="topAlign" id="header_commands">
+            <table class="header-border menu_block_right">
+              <tbody><tr><td>
+                <table class="box smallPadding no-gap" cellspacing="0">
+                  <tbody><tr>
+                    <td id="incomings_cell" style="text-align:center;padding:0 4px;" class="box-item firstcell nowrap">
+                      <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/unit/att.webp"
+                           style="vertical-align:-2px" title="Příchozí útoky">
+                      <span id="incomings_amount">0</span>
+                    </td>
+                    <td id="supports_cell" style="text-align:center;padding:0 4px;" class="box-item separate nowrap">
+                      <a href="/village/<%= _ct_village ? _ct_village.id : '#' %>/courtyard">
+                        <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/command/support.webp"
+                             style="vertical-align:-2px" title="Příchozí podpory">
+                        <span id="supports_amount">0</span>
+                      </a>
+                    </td>
+                  </tr></tbody>
+                </table>
+              </td></tr>
+              <tr class="newStyleOnly"><td class="shadow"><div class="leftshadow"></div><div class="rightshadow"></div></td></tr>
+              </tbody>
+            </table>
+          </td>
+
+        </tr></tbody>
+      </table>
+
+      <!-- contentContainer -->
+      <table align="center" id="contentContainer" width="100%">
+        <tbody><tr><td>
+          <table class="content-border" width="100%" cellspacing="0">
+            <tbody><tr><td id="inner-border">
+              <table class="main" align="left">
+                <tbody><tr><td id="content_value">
