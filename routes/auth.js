@@ -490,11 +490,26 @@ router.use((req, res, next) => {
       globalUsedPop = getUsedPopulation(currentVillage.id);
     }
     
+    // Add production and points to globals
+    let globalProduction = { wood:0, clay:0, iron:0 };
+    let globalVillagePoints = 0;
+    if (currentVillage && globalResources) {
+      const _mwBuildings = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(currentVillage.id);
+      const _mwWs = currentVillage.world_speed || 1;
+      globalProduction = {
+        wood:  getProduction(_mwBuildings.find(b=>b.type==='wood_camp')?.level||0) * _mwWs,
+        clay:  getProduction(_mwBuildings.find(b=>b.type==='clay_pit')?.level||0)  * _mwWs,
+        iron:  getProduction(_mwBuildings.find(b=>b.type==='iron_mine')?.level||0) * _mwWs,
+      };
+      globalVillagePoints = getVillagePoints(currentVillage.id, db);
+    }
     res.locals.globalVillage = currentVillage;
     res.locals.globalResources = globalResources;
     res.locals.globalCap = globalCap;
     res.locals.globalFarmCap = globalFarmCap;
     res.locals.globalUsedPop = globalUsedPop;
+    res.locals.globalProduction = globalProduction;
+    res.locals.globalVillagePoints = globalVillagePoints;
     res.locals.globalPlayerWorlds = playerWorlds;
     res.locals.globalUnreadCount = unreadCount;
     const unreadNotif = db.prepare('SELECT COUNT(*) as c FROM battle_reports WHERE (defender_user_id = ? OR attacker_user_id = ?) AND read = 0').get(userId, userId).c;
@@ -679,24 +694,7 @@ router.get('/world/:worldId/map', requireLogin, (req, res) => {
   const outgoingAttacks = myVillageId ? db.prepare("SELECT a.*, v.x as tx, v.y as ty FROM attacks a JOIN villages v ON a.defender_village_id = v.id WHERE a.attacker_village_id = ? AND a.status = 'traveling'").all(myVillageId) : [];
   const outgoingBarbAttacks = myVillageId ? db.prepare("SELECT a.*, b.x as tx, b.y as ty FROM barbarian_attacks a JOIN barbarian_villages b ON a.barb_village_id = b.id WHERE a.attacker_village_id = ? AND a.status = 'traveling'").all(myVillageId) : [];
   const outgoingSupports = myVillageId ? db.prepare("SELECT s.*, v.x as tx, v.y as ty FROM support s JOIN villages v ON s.to_village_id = v.id WHERE s.from_village_id = ? AND s.status = 'traveling'").all(myVillageId) : [];
-  // Village resource data for header
-  let village = null, resources = null, production = { wood:0, clay:0, iron:0 }, cap = 0, farmCap = 0, usedPop = 0, villagePoints = 0;
-  if (myVillage) {
-    village = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ?').get(myVillage.id);
-    updateResources(village.id);
-    resources = db.prepare('SELECT * FROM resources WHERE village_id = ?').get(village.id);
-    const buildings = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(village.id);
-    const ws = village.world_speed || 1;
-    const woodLevel  = buildings.find(b => b.type === 'wood_camp')?.level || 0;
-    const clayLevel  = buildings.find(b => b.type === 'clay_pit')?.level  || 0;
-    const ironLevel  = buildings.find(b => b.type === 'iron_mine')?.level || 0;
-    production = { wood: getProduction(woodLevel)*ws, clay: getProduction(clayLevel)*ws, iron: getProduction(ironLevel)*ws };
-    cap        = getCapacity(buildings.find(b => b.type === 'warehouse')?.level || 1);
-    farmCap    = getFarmCapacity(buildings.find(b => b.type === 'farm')?.level || 1);
-    usedPop    = getUsedPopulation(village.id);
-    villagePoints = getVillagePoints(village.id, db);
-  }
-  res.render('map', { world, villages, barbVillages, myVillage, village, resources, production, cap, farmCap, usedPop, villagePoints, username: req.session.username, unreadCount: unreadCountM, outgoingAttacks, outgoingBarbAttacks, outgoingSupports, currentPage: 'map' });
+  res.render('map', { world, villages, barbVillages, myVillage, username: req.session.username, unreadCount: unreadCountM, outgoingAttacks, outgoingBarbAttacks, outgoingSupports, currentPage: 'map' });
 });
 
 router.get('/village/:id/building/:type', requireLogin, (req, res) => {

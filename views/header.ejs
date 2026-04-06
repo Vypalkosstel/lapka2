@@ -5,7 +5,7 @@
    * Routes that DO have a village should pass all of these properly.
    * ────────────────────────────────────────────────────────────────────────── */
   const _village      = (typeof village      !== 'undefined' && village)      ? village      : null;
-  const _villagePoints= (typeof villagePoints !== 'undefined')                 ? villagePoints : 0;
+  const _villagePoints= (typeof villagePoints !== 'undefined')                 ? villagePoints : (typeof globalVillagePoints !== 'undefined' ? globalVillagePoints : 0);
   const _resources    = (typeof resources    !== 'undefined' && resources)    ? resources    : { wood:0, clay:0, iron:0 };
   const _production   = (typeof production   !== 'undefined' && production)   ? production   : { wood:0, clay:0, iron:0 };
   const _cap          = (typeof cap          !== 'undefined')                  ? cap          : 0;

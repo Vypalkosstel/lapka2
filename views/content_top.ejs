@@ -1,10 +1,11 @@
 <%
-  const _ct_village    = (typeof village    !== 'undefined' && village)    ? village    : null;
-  const _ct_resources  = (typeof resources  !== 'undefined' && resources)  ? resources  : { wood:0, clay:0, iron:0 };
-  const _ct_production = (typeof production !== 'undefined' && production) ? production : { wood:0, clay:0, iron:0 };
-  const _ct_cap        = (typeof cap        !== 'undefined')               ? cap        : 0;
-  const _ct_usedPop    = (typeof usedPop    !== 'undefined')               ? usedPop    : 0;
-  const _ct_farmCap    = (typeof farmCap    !== 'undefined')               ? farmCap    : 0;
+  // Prefer per-route vars, fall back to globals set by middleware
+  const _ct_village    = (typeof village    !== 'undefined' && village)    ? village    : (typeof globalVillage    !== 'undefined' ? globalVillage    : null);
+  const _ct_resources  = (typeof resources  !== 'undefined' && resources)  ? resources  : (typeof globalResources  !== 'undefined' ? globalResources  : { wood:0, clay:0, iron:0 });
+  const _ct_production = (typeof production !== 'undefined' && production) ? production : (typeof globalProduction !== 'undefined' ? globalProduction : { wood:0, clay:0, iron:0 });
+  const _ct_cap        = (typeof cap        !== 'undefined' && cap)        ? cap        : (typeof globalCap        !== 'undefined' ? globalCap        : 0);
+  const _ct_usedPop    = (typeof usedPop    !== 'undefined')               ? usedPop    : (typeof globalUsedPop    !== 'undefined' ? globalUsedPop    : 0);
+  const _ct_farmCap    = (typeof farmCap    !== 'undefined')               ? farmCap    : (typeof globalFarmCap    !== 'undefined' ? globalFarmCap    : 0);
 %>
       <!-- header_info -->
       <table id="header_info" align="center" width="100%" cellspacing="0">

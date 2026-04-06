@@ -37,6 +37,13 @@
 
   const VISUAL_ORDER = ['wall','main','barracks','place','statue',
     'wood','stone','iron','farm','storage','hide','smith','market','stable','garage'];
+  
+  const twNames = {
+    main:'Hlavní budova', barracks:'Kasárna', place:'Nádvoří', statue:'Socha',
+    wood:'Dřevorubec', stone:'Lom na těžbu hlíny', iron:'Železný důl',
+    farm:'Selský dvůr', storage:'Skladiště', hide:'Skrýš',
+    smith:'Kovárna', market:'Tržiště', stable:'Stáj', garage:'Dílna', wall:'Hradby',
+  };
 %>
 
 <table cellspacing="0" cellpadding="0" id="overviewtable">
@@ -69,7 +76,7 @@
                               <a href="/village/<%= village.id %>/<%= route %>"
                                  class="visual-building visual-building-<%= twType %><%= sp %>"
                                  id="vb-<%= twType %>"
-                                 title="<%= twType %>"
+                                 title="<%= twNames[twType]||twType %>"
                                  style="<%= lvl===0?'display:none;':'' %>"></a>
                               <% }); %>
 
