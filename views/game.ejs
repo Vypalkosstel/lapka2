@@ -1,68 +1,56 @@
-<!DOCTYPE html>
-<html lang="cs">
-<head>
-<meta charset="UTF-8">
-<link rel="icon" type="image/jpeg" href="/favicon.png">
-<title>Divoké kmeny</title>
-<link rel="stylesheet" href="/styles.css">
-<style>
-.overview-wrap { max-width: 600px; margin: 90px auto 0; padding: 16px; }
-.world-section { margin-bottom: 24px; }
-.world-title { color: #f5d78e; font-size: 0.9rem; text-shadow: 1px 1px 2px #000; margin-bottom: 10px; border-bottom: 1px solid #8B6914; padding-bottom: 6px; }
-.village-row { display: flex; align-items: center; gap: 12px; background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; padding: 10px 14px; margin-bottom: 8px; text-decoration: none; color: #3d1f00; transition: border-color 0.15s; }
-.village-row:hover { border-color: #c8961e; }
-.village-row-icon { font-size: 1.6rem; }
-.village-row-info { flex: 1; }
-.village-row-info h3 { font-size: 0.9rem; color: #3d1f00; margin-bottom: 2px; }
-.village-row-info p { font-size: 0.75rem; color: #5a3a1a; }
-.village-row-points { font-size: 0.85rem; color: #8B4513; font-weight: bold; text-align: right; }
-.village-row-pos { font-size: 0.75rem; color: #888; text-align: right; }
-.btn-add-world { display: block; text-align: center; background: linear-gradient(180deg,#a0622a,#6b3a10); border: 1px solid #c8961e; color: #f5d78e; padding: 8px; border-radius: 4px; text-decoration: none; font-family: Georgia,serif; font-size: 0.82rem; margin-top: 8px; }
-.btn-add-world:hover { background: linear-gradient(180deg,#c07a35,#8b4a15); }
-</style>
-</head>
-<body>
+<%
+  pageTitle = 'Přehled vesnic – Divoké kmeny';
+%>
 <%- include('header') %>
-<div class="overview-wrap">
-  <%
-  const worldMap = {};
-  villages.forEach(v => {
-    if (!worldMap[v.world_id]) worldMap[v.world_id] = { name: v.world_name, id: v.world_id, villages: [] };
-    worldMap[v.world_id].villages.push(v);
-  });
-  %>
-  <% if (villages.length === 0) { %>
-  <div style="text-align:center;color:#f5d78e;padding:40px">
-    <p style="font-size:1.1rem;margin-bottom:16px">Nejsi v žádném světě.</p>
-    <a href="/join" class="btn-add-world" style="max-width:200px;margin:0 auto">⚔️ Vstoupit do světa</a>
-  </div>
-  <% } %>
+<%- include('content_top') %>
 
-  <% Object.values(worldMap).forEach(world => { %>
-  <div class="world-section">
-    <div class="world-title">
+<%
+const worldMap = {};
+villages.forEach(function(v) {
+  if (!worldMap[v.world_id]) worldMap[v.world_id] = { name: v.world_name, id: v.world_id, villages: [] };
+  worldMap[v.world_id].villages.push(v);
+});
+%>
+
+<% if (villages.length===0) { %>
+<div class="inactive center" style="padding:40px;">
+  <p style="font-size:1.1rem;margin-bottom:16px;">Nejsi v žádném světě.</p>
+  <a href="/join" class="btn btn-build">⚔️ Vstoupit do světa</a>
+</div>
+<% } %>
+
+<% Object.values(worldMap).forEach(function(world) { %>
+<table class="vis" style="width:100%;margin-bottom:16px;">
+  <tbody>
+  <tr>
+    <th colspan="3">
       🌍 <%= world.name %>
       &nbsp;·&nbsp;
-      <a href="/world/<%= world.id %>/map" style="color:#c8961e;font-size:0.78rem">🗺️ Mapa</a>
+      <a href="/world/<%= world.id %>/map" style="font-size:0.78rem;font-weight:normal;">🗺️ Mapa</a>
       &nbsp;·&nbsp;
-      <a href="/world/<%= world.id %>/ranking" style="color:#c8961e;font-size:0.78rem">🏆 Žebříček</a>
-    </div>
-    <% world.villages.forEach(v => { %>
-    <a href="/village/<%= v.id %>" class="village-row">
-      <div class="village-row-icon">🏘️</div>
-      <div class="village-row-info">
-        <h3><%= v.name %></h3>
-        <p>Svět: <%= v.world_name %></p>
-      </div>
-      <div>
-        <div class="village-row-points"><%= v.points %> bodů</div>
-        <div class="village-row-pos">[<%= v.x %>, <%= v.y %>]</div>
-      </div>
-    </a>
-    <% }) %>
-  </div>
+      <a href="/world/<%= world.id %>/ranking" style="font-size:0.78rem;font-weight:normal;">🏆 Žebříček</a>
+    </th>
+  </tr>
+  <% world.villages.forEach(function(v) { %>
+  <tr>
+    <td style="width:32px;text-align:center;font-size:1.4rem;">🏘️</td>
+    <td>
+      <a href="/village/<%= v.id %>" style="text-decoration:none;color:#3d1f00;">
+        <strong style="font-size:0.9rem;"><%= v.name %></strong>
+        <span style="font-size:0.75rem;color:#5a3a1a;margin-left:6px;">[<%= v.x %>, <%= v.y %>]</span>
+      </a>
+    </td>
+    <td style="text-align:right;white-space:nowrap;">
+      <strong style="font-size:0.85rem;color:#8B4513;"><%= v.points %> bodů</strong>
+    </td>
+  </tr>
   <% }) %>
+  </tbody>
+</table>
+<% }) %>
 
-  <a href="/join" class="btn-add-world">+ Připojit se do dalšího světa</a>
-</div>
-</body></html>
+<a href="/join" class="btn btn-build">+ Připojit se do dalšího světa</a>
+
+<%- include('content_bottom') %>
+</body>
+</html>

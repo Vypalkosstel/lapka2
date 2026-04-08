@@ -1,6 +1,11 @@
 <%
   pageTitle = 'Mapa – ' + world.name;
   pageStyles = `<style>
+/* ── Map layout ── */
+#map_big { vertical-align: top; width: 750px; }
+#map_topo { vertical-align: top; padding-left: 8px; width: 90px; margin-left: 50px; }
+#map_whole { display: inline-block; }
+.map_container { background-color: #f4e4bc !important; border: 1px solid #8c5f0d; direction: ltr; }
 #map-outer { position: relative; border: 2px solid #8B6914; display: inline-block; }
 #map-canvas { display: block; cursor: grab; }
 #map-canvas:active { cursor: grabbing; }
@@ -11,158 +16,349 @@
 .coord-left { left: -30px; }
 .coord-right { right: -30px; }
 .coord-num { color: #888; font-size: 9px; text-align: center; flex: 1; display: flex; align-items: center; justify-content: center; }
-.map-tooltip { position: fixed; background: linear-gradient(180deg,#2a1f0e,#1a1208); border: 2px solid #c8961e; border-radius: 8px; padding: 10px 14px; pointer-events: none; display: none; z-index: 100; font-size: 0.82rem; min-width: 160px; font-family: Georgia,serif; box-shadow: 0 4px 16px rgba(0,0,0,0.7); color: #f5d78e; }
-.map-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-.map-toolbar button { width: 36px; height: 36px; background: linear-gradient(180deg,#a0622a,#6b3a10); border: 1px solid #c8961e; color: #f5d78e; font-size: 1.1rem; border-radius: 4px; cursor: pointer; font-family: Georgia,serif; }
-.map-toolbar button:hover { background: linear-gradient(180deg,#c07a35,#8b4a15); }
-.map-toolbar span { font-size: 0.82rem; color: #7a6040; font-family: Georgia,serif; }
-.map-legend { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
-.legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-family: Georgia,serif; color: #5a3a1a; }
-.legend-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); flex-shrink: 0; }
-.map-scroll { overflow: auto; width: 100%; }
-.map-scroll-inner { padding: 24px 34px 24px 34px; display: inline-block; min-width: 100%; box-sizing: border-box; }
+.map-scroll { overflow: auto; }
+.map-scroll-inner { padding: 24px 34px; display: inline-block; }
+/* ── Tooltip ── */
+.map-tooltip { position: fixed; background: linear-gradient(180deg,#2a1f0e,#1a1208); border: 2px solid #c8961e; border-radius: 8px; padding: 10px 14px; pointer-events: none; display: none; z-index: 30000; font-size: 0.82rem; min-width: 160px; font-family: Georgia,serif; box-shadow: 0 4px 16px rgba(0,0,0,0.7); color: #f5d78e; }
+/* ── Minimap ── */
+#minimap_whole { margin-bottom: 8px; }
+.minimap_container { background-color: #f4e4bc !important; border: 1px; solid #8c5f0d; }
+#minimap { overflow: hidden; position: relative; width: 250px; height: 250px; background: #3a5a2a; }
+#minimap-canvas { display: block; }
+#minimap-viewport { border: 2px solid white; position: absolute; z-index: 10; pointer-events: none; }
+.dir_arrow { cursor: pointer; }
+/* ── Side panel ── */
+#map_config { text-align: left; margin-top: 8px; }
+#map_legend table { border: 1px solid #8c5f0d; background-color: #f4e4bc; margin-left: 0; border-collapse: separate; }
+.map_legend { float: left; min-width: 135px; font-size: xx-small; padding-right: 3px; }
+.map_legend div { height: 15px; width: 15px; display: inline-block; }
+.map_legend span { vertical-align: 5px; }
+.containerBorder { border: 1px solid #8c5f0d; background-color: #f4e4bc; padding: 4px; margin-bottom: 8px; }
+.map_navigation { cursor: pointer; }
+/* ── Search ── */
+.target-input { background-color: #fff; border: 1px solid #91775e; overflow: hidden; width: 100%; box-sizing: border-box; margin-bottom: 5px; }
+.target-input input[type=text] { height: 20px; width: 100%; padding: 2px; border: none; box-sizing: border-box; outline: none; font-family: Georgia,serif; font-size: 0.82rem; }
+.target-types label { font-size: 0.78rem; font-family: Georgia,serif; display: block; margin-bottom: 3px; }
+.centercoord { width: 38px; font-family: Georgia,serif; font-size: 0.82rem; padding: 2px 4px; border: 1px solid #8B6914; background: #fffbf0; }
 </style>`;
 %>
 <%- include('header') %>
 <%- include('content_top') %>
 
-<!-- Legend + controls -->
-<div class="map-legend">
-  <div class="legend-item"><div class="legend-dot" style="background:#f0a500"></div> Tvoje vesnice</div>
-  <div class="legend-item"><div class="legend-dot" style="background:#4a9eff"></div> Cizí vesnice</div>
-  <div class="legend-item"><div class="legend-dot" style="background:#808080"></div> Barbarská vesnice</div>
-</div>
+<table cellspacing="0" cellpadding="0">
+<tbody><tr>
 
-<div class="map-toolbar">
-  <button onclick="zoom(1.25)" title="Přiblížit">+</button>
-  <button onclick="zoom(0.8)" title="Oddálit">−</button>
-  <button onclick="resetView()" title="Výchozí zobrazení">⌂</button>
-  <span id="zoom-label">Zoom: 24px/pole</span>
-</div>
-
-<!-- Scrollable map container -->
-<div class="map-scroll" id="map-scroll">
-  <div class="map-scroll-inner" id="map-scroll-inner">
-    <div id="map-outer">
-      <canvas id="map-canvas"></canvas>
-      <div class="coord-top"    id="coord-top"></div>
-      <div class="coord-bottom" id="coord-bottom"></div>
-      <div class="coord-left"   id="coord-left"></div>
-      <div class="coord-right"  id="coord-right"></div>
-    </div>
+<!-- ── LEFT: Map canvas ── -->
+<td id="map_big" valign="top">
+  <div class="containerBorder narrow" id="map_whole">
+    <table cellspacing="0" cellpadding="0" class="map_container" style="border-spacing:0;">
+      <tbody>
+      <tr>
+        <td></td>
+        <td align="center" class="map_navigation" onclick="scrollBlock(0,-1)">
+          <img src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_n.webp" alt="N" style="z-index:1;position:relative;">
+        </td>
+        <td></td>
+      </tr>
+      <tr>
+        <td align="center" class="map_navigation" onclick="scrollBlock(-1,0)">
+          <img src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_w.webp" alt="W" style="z-index:1;position:relative;">
+        </td>
+        <td style="padding:0;">
+          <div class="map-scroll" id="map-scroll">
+            <div class="map-scroll-inner">
+              <div id="map-outer">
+                <canvas id="map-canvas"></canvas>
+                <div class="coord-top"    id="coord-top"></div>
+                <div class="coord-bottom" id="coord-bottom"></div>
+                <div class="coord-left"   id="coord-left"></div>
+                <div class="coord-right"  id="coord-right"></div>
+              </div>
+            </div>
+          </div>
+        </td>
+        <td align="center" class="map_navigation" onclick="scrollBlock(1,0)">
+          <img src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_e.webp" alt="E" style="z-index:1;position:relative;">
+        </td>
+      </tr>
+      <tr>
+        <td></td>
+        <td align="center" class="map_navigation" onclick="scrollBlock(0,1)">
+          <img src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_s.webp" alt="S" style="z-index:1;position:relative;">
+        </td>
+        <td></td>
+      </tr>
+      </tbody>
+    </table>
   </div>
-</div>
+
+  <!-- ── Legend ── -->
+  <div id="map_legend" class="containerBorder map-legend-container" style="margin-top:8px;">
+    <table><tbody>
+    <tr class="nowrap">
+      <td class="small" valign="top">Standard:</td>
+      <td>
+        <div class="map_legend"><div style="background-color:rgb(255,255,255)"></div> <span>Tvá aktuální vesnice</span></div>
+        <div class="map_legend"><div style="background-color:rgb(240,200,0)"></div> <span>Vlastní vesnice</span></div>
+        <div class="map_legend"><div style="background-color:rgb(150,150,150)"></div> <span>Barbaři</span></div>
+        <div class="map_legend"><div style="background-color:rgb(74,158,255)"></div> <span>Cizí vesnice</span></div>
+      </td>
+    </tr>
+    </tbody></table>
+  </div>
+</td>
+
+<!-- ── RIGHT: Minimap + controls ── -->
+<td id="map_topo" valign="top">
+
+  <!-- Minimap -->
+  <div id="minimap_whole" class="containerBorder">
+    <table cellspacing="0" cellpadding="0" class="map_container minimap_container" style="border-spacing:0;">
+      <tbody>
+      <tr>
+        <td align="center"><img alt="NW" class="dir_arrow" onclick="scrollBlock(-1,-1)" src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_nw.webp" style="z-index:1;position:relative;"></td>
+        <td align="center"><img alt="N"  class="dir_arrow" onclick="scrollBlock(0,-1)"  src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_n.webp"  style="z-index:1;position:relative;"></td>
+        <td align="center"><img alt="NE" class="dir_arrow" onclick="scrollBlock(1,-1)"  src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_ne.webp" style="z-index:1;position:relative;"></td>
+      </tr>
+      <tr>
+        <td align="center"><img alt="W"  class="dir_arrow" onclick="scrollBlock(-1,0)"  src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_w.webp"  style="z-index:1;position:relative;"></td>
+        <td style="padding:0;" id="minimap_cont">
+          <div id="minimap">
+            <div id="minimap-viewport"></div>
+            <canvas id="minimap-canvas" width="250" height="250"></canvas>
+          </div>
+        </td>
+        <td align="center"><img alt="E"  class="dir_arrow" onclick="scrollBlock(1,0)"   src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_e.webp"  style="z-index:1;position:relative;"></td>
+      </tr>
+      <tr>
+        <td align="center"><img alt="SW" class="dir_arrow" onclick="scrollBlock(-1,1)"  src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_sw.webp" style="z-index:1;position:relative;"></td>
+        <td align="center"><img alt="S"  class="dir_arrow" onclick="scrollBlock(0,1)"   src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_s.webp"  style="z-index:1;position:relative;"></td>
+        <td align="center"><img alt="SE" class="dir_arrow" onclick="scrollBlock(1,1)"   src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_se.webp" style="z-index:1;position:relative;"></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Controls -->
+  <div id="map_config">
+
+    <!-- Search -->
+    <table id="map_search" class="vis target-select" style="width:100%;margin-bottom:8px;">
+      <tbody>
+      <tr><th>Hledat</th></tr>
+      <tr><td>
+        <div class="target-types">
+          <label><input type="radio" name="target_type" value="player_name" checked> Jméno hráče</label>
+          <label><input type="radio" name="target_type" value="village_name"> Jméno vesnice</label>
+        </div>
+        <div class="target-input">
+          <input type="text" id="map-search-input" placeholder="Zadej jméno hráče">
+        </div>
+        <div id="map-search-results" style="display:none;border:1px solid #7d510f;background:#f4e4bc;max-height:200px;overflow-y:auto;font-family:Georgia,serif;font-size:0.82rem;"></div>
+      </td></tr>
+      </tbody>
+    </table>
+
+    <!-- Display options -->
+    <table class="vis" style="width:100%;margin-bottom:8px;">
+      <tbody>
+      <tr><th colspan="2">Možnosti zobrazení</th></tr>
+      <tr>
+        <td><input type="checkbox" id="hide_barbs" onchange="redraw()"></td>
+        <td><label for="hide_barbs" style="font-family:Georgia,serif;font-size:0.82rem;">Skrýt barbarské vesnice</label></td>
+      </tr>
+      <tr>
+        <td><input type="checkbox" id="show_names" onchange="redraw()"></td>
+        <td><label for="show_names" style="font-family:Georgia,serif;font-size:0.82rem;">Zobrazit jména vesnic</label></td>
+      </tr>
+      </tbody>
+    </table>
+
+    <!-- Center map -->
+    <table class="vis" style="width:100%;">
+      <tbody>
+      <tr><th colspan="2">Centrovat mapu</th></tr>
+      <tr><td class="nowrap" style="font-family:Georgia,serif;font-size:0.82rem;">
+        x:&nbsp;<input type="text" id="mapx" class="centercoord" value="12">
+        y:&nbsp;<input type="text" id="mapy" class="centercoord" value="12">
+      </td>
+      <td>
+        <button class="btn btn-build" onclick="centerOnCoords()" style="white-space:nowrap;">Centrovat</button>
+      </td></tr>
+      </tbody>
+    </table>
+
+    <!-- Zoom -->
+    <table class="vis" style="width:100%;margin-top:8px;">
+      <tbody>
+      <tr><th colspan="3">Přiblížení</th></tr>
+      <tr>
+        <td><button class="btn btn-build" onclick="zoom(1.25)">+</button></td>
+        <td><button class="btn btn-build" onclick="zoom(0.8)">−</button></td>
+        <td><button class="btn" onclick="resetView()">⌂</button></td>
+      </tr>
+      </tbody>
+    </table>
+
+  </div><!-- #map_config -->
+</td><!-- #map_topo -->
+
+</tr></tbody>
+</table>
 
 <div class="map-tooltip" id="tooltip"></div>
 
 <%- include('content_bottom') %>
 
 <script>
-const villages         = <%- JSON.stringify(villages) %>;
-const barbVillages     = <%- JSON.stringify(typeof barbVillages !== 'undefined' ? barbVillages : []) %>;
-const myVillageId      = <%= myVillage ? myVillage.id : 'null' %>;
-const myVid            = <%= myVillage ? myVillage.id : 'null' %>;
-const worldId          = <%= world.id %>;
-const outgoingAttacks      = <%- JSON.stringify(outgoingAttacks      || []) %>;
-const outgoingBarbAttacks  = <%- JSON.stringify(outgoingBarbAttacks  || []) %>;
-const outgoingSupports     = <%- JSON.stringify(outgoingSupports     || []) %>;
+var villages        = <%- JSON.stringify(villages) %>;
+var barbVillages    = <%- JSON.stringify(typeof barbVillages !== 'undefined' ? barbVillages : []) %>;
+var myVillageId     = <%= myVillage ? myVillage.id : 'null' %>;
+var myVid           = <%= myVillage ? myVillage.id : 'null' %>;
+var worldId         = <%= world.id %>;
+var WORLD_SIZE      = 25;
+var HALF            = Math.floor(WORLD_SIZE / 2);
+var outgoingAttacks     = <%- JSON.stringify(outgoingAttacks     || []) %>;
+var outgoingBarbAttacks = <%- JSON.stringify(outgoingBarbAttacks || []) %>;
+var outgoingSupports    = <%- JSON.stringify(outgoingSupports    || []) %>;
 
-const WORLD_SIZE = 25;
-const HALF = Math.floor(WORLD_SIZE / 2);
-let CELL = 24;
-
-const canvas  = document.getElementById('map-canvas');
-const ctx     = canvas.getContext('2d');
-const outer   = document.getElementById('map-outer');
-const tooltip = document.getElementById('tooltip');
-const scroll  = document.getElementById('map-scroll');
+var CELL = 24;
+var canvas      = document.getElementById('map-canvas');
+var ctx         = canvas.getContext('2d');
+var outer       = document.getElementById('map-outer');
+var tooltip     = document.getElementById('tooltip');
+var scroll      = document.getElementById('map-scroll');
+var mmCanvas    = document.getElementById('minimap-canvas');
+var mmCtx       = mmCanvas.getContext('2d');
+var mmViewport  = document.getElementById('minimap-viewport');
 
 function getMapSize() { return WORLD_SIZE * CELL; }
 
 function setCanvasSize() {
-  const size = getMapSize();
+  var size = getMapSize();
   canvas.width  = size;
   canvas.height = size;
   outer.style.width  = size + 'px';
   outer.style.height = size + 'px';
-  document.getElementById('zoom-label').textContent = 'Zoom: ' + CELL + 'px/pole';
 }
 
 function buildCoords() {
   ['coord-top','coord-bottom'].forEach(function(id) {
-    const el = document.getElementById(id);
-    el.innerHTML = '';
-    for (let x = 0; x < WORLD_SIZE; x++) {
-      const d = document.createElement('div');
-      d.className = 'coord-num';
-      d.style.width = CELL + 'px';
-      d.style.flex = 'none';
-      d.textContent = x;
+    var el = document.getElementById(id); el.innerHTML = '';
+    for (var x = 0; x < WORLD_SIZE; x++) {
+      var d = document.createElement('div');
+      d.className = 'coord-num'; d.style.width = CELL + 'px'; d.style.flex = 'none'; d.textContent = x;
       el.appendChild(d);
     }
   });
   ['coord-left','coord-right'].forEach(function(id) {
-    const el = document.getElementById(id);
-    el.innerHTML = '';
-    for (let y = 0; y < WORLD_SIZE; y++) {
-      const d = document.createElement('div');
-      d.className = 'coord-num';
-      d.style.height = CELL + 'px';
-      d.style.flex = 'none';
-      d.textContent = y;
+    var el = document.getElementById(id); el.innerHTML = '';
+    for (var y = 0; y < WORLD_SIZE; y++) {
+      var d = document.createElement('div');
+      d.className = 'coord-num'; d.style.height = CELL + 'px'; d.style.flex = 'none'; d.textContent = y;
       el.appendChild(d);
     }
   });
 }
 
 function draw() {
-  const size = getMapSize();
+  var size = getMapSize();
+  var hideBarbs = document.getElementById('hide_barbs').checked;
+  var showNames = document.getElementById('show_names').checked;
   ctx.clearRect(0, 0, size, size);
 
-  // Grid background
-  for (let x = 0; x < WORLD_SIZE; x++) {
-    for (let y = 0; y < WORLD_SIZE; y++) {
+  // Grid
+  for (var x = 0; x < WORLD_SIZE; x++) {
+    for (var y = 0; y < WORLD_SIZE; y++) {
       ctx.fillStyle = (x + y) % 2 === 0 ? '#3a5a2a' : '#325222';
       ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
     }
   }
-
-  // Grid lines
   ctx.strokeStyle = '#2a4a1a'; ctx.lineWidth = 0.5;
-  for (let x = 0; x <= WORLD_SIZE; x++) { ctx.beginPath(); ctx.moveTo(x*CELL,0); ctx.lineTo(x*CELL,size); ctx.stroke(); }
-  for (let y = 0; y <= WORLD_SIZE; y++) { ctx.beginPath(); ctx.moveTo(0,y*CELL); ctx.lineTo(size,y*CELL); ctx.stroke(); }
+  for (var x = 0; x <= WORLD_SIZE; x++) { ctx.beginPath(); ctx.moveTo(x*CELL,0); ctx.lineTo(x*CELL,size); ctx.stroke(); }
+  for (var y = 0; y <= WORLD_SIZE; y++) { ctx.beginPath(); ctx.moveTo(0,y*CELL); ctx.lineTo(size,y*CELL); ctx.stroke(); }
 
   // Continent dividers
   ctx.strokeStyle = 'rgba(240,165,0,0.7)'; ctx.lineWidth = 2; ctx.setLineDash([6,4]);
-  ctx.beginPath(); ctx.moveTo(HALF*CELL,0); ctx.lineTo(HALF*CELL,size); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(0,HALF*CELL); ctx.lineTo(size,HALF*CELL); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(HALF*CELL,0);    ctx.lineTo(HALF*CELL,size); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,HALF*CELL);    ctx.lineTo(size,HALF*CELL); ctx.stroke();
   ctx.setLineDash([]);
 
   // Continent labels
   ctx.font = 'bold 22px Arial'; ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.textAlign = 'center';
-  ctx.fillText('K00', HALF*CELL/2,           HALF*CELL/2);
-  ctx.fillText('K01', HALF*CELL+HALF*CELL/2, HALF*CELL/2);
-  ctx.fillText('K10', HALF*CELL/2,           HALF*CELL+HALF*CELL/2);
-  ctx.fillText('K11', HALF*CELL+HALF*CELL/2, HALF*CELL+HALF*CELL/2);
+  ctx.fillText('K00', HALF*CELL/2,            HALF*CELL/2);
+  ctx.fillText('K01', HALF*CELL+HALF*CELL/2,  HALF*CELL/2);
+  ctx.fillText('K10', HALF*CELL/2,            HALF*CELL+HALF*CELL/2);
+  ctx.fillText('K11', HALF*CELL+HALF*CELL/2,  HALF*CELL+HALF*CELL/2);
 
   // Barbarian villages
-  barbVillages.forEach(function(v) {
-    const px = v.x * CELL + CELL/2, py = v.y * CELL + CELL/2;
-    ctx.beginPath(); ctx.arc(px, py, CELL/2 - 2, 0, Math.PI*2);
-    ctx.fillStyle = '#808080'; ctx.fill();
-    ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.stroke();
-    if (CELL >= 20) { ctx.font = '13px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = '#ddd'; ctx.fillText('🏚️', px, py + 5); }
-  });
+  if (!hideBarbs) {
+    barbVillages.forEach(function(v) {
+      var px = v.x * CELL + CELL/2, py = v.y * CELL + CELL/2;
+      ctx.beginPath(); ctx.arc(px, py, CELL/2 - 2, 0, Math.PI*2);
+      ctx.fillStyle = '#808080'; ctx.fill();
+      ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.stroke();
+      if (CELL >= 20) { ctx.font = '13px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = '#ddd'; ctx.fillText('🏚️', px, py+5); }
+    });
+  }
 
   // Player villages
   villages.forEach(function(v) {
-    const px = v.x * CELL + CELL/2, py = v.y * CELL + CELL/2;
-    const isMe = v.id === myVillageId;
+    var px = v.x * CELL + CELL/2, py = v.y * CELL + CELL/2;
+    var isMe = v.id === myVillageId;
     ctx.beginPath(); ctx.arc(px, py, CELL/2 - 2, 0, Math.PI*2);
     ctx.fillStyle = isMe ? '#f0a500' : '#4a9eff'; ctx.fill();
-    if (CELL >= 20) { ctx.font = '14px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = isMe ? '#1a1a2e' : '#fff'; ctx.fillText('🏘️', px, py + 5); }
+    ctx.strokeStyle = isMe ? '#c87800' : '#2266cc'; ctx.lineWidth = 1; ctx.stroke();
+    if (CELL >= 20) { ctx.font = '14px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = isMe ? '#1a1a2e' : '#fff'; ctx.fillText('🏘️', px, py+5); }
+    if (showNames && CELL >= 20) {
+      ctx.font = '9px Arial'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+      ctx.fillText(v.name.substr(0,10), px, py + CELL/2 + 10);
+    }
   });
+
+  drawMinimap();
 }
+
+function drawMinimap() {
+  var mSize = 250;
+  var cellMM = mSize / WORLD_SIZE;
+  mmCtx.clearRect(0, 0, mSize, mSize);
+
+  // Background
+  for (var x = 0; x < WORLD_SIZE; x++) {
+    for (var y = 0; y < WORLD_SIZE; y++) {
+      mmCtx.fillStyle = (x + y) % 2 === 0 ? '#3a5a2a' : '#325222';
+      mmCtx.fillRect(x * cellMM, y * cellMM, cellMM, cellMM);
+    }
+  }
+  // Villages on minimap
+  barbVillages.forEach(function(v) {
+    mmCtx.fillStyle = '#808080';
+    mmCtx.fillRect(v.x * cellMM, v.y * cellMM, Math.max(2, cellMM-1), Math.max(2, cellMM-1));
+  });
+  villages.forEach(function(v) {
+    mmCtx.fillStyle = v.id === myVillageId ? '#f0a500' : '#4a9eff';
+    mmCtx.fillRect(v.x * cellMM, v.y * cellMM, Math.max(2, cellMM-1), Math.max(2, cellMM-1));
+  });
+
+  // Viewport indicator
+  var scrollEl = document.getElementById('map-scroll');
+  var visW = scrollEl.clientWidth;
+  var visH = scrollEl.clientHeight;
+  var scrollX = scrollEl.scrollLeft;
+  var scrollY = scrollEl.scrollTop;
+  var padding = 24 + 34; // map-scroll-inner padding
+  var vpX = Math.max(0, (scrollX - padding) / getMapSize() * mSize);
+  var vpY = Math.max(0, (scrollY - padding) / getMapSize() * mSize);
+  var vpW = Math.min(mSize, visW / getMapSize() * mSize);
+  var vpH = Math.min(mSize, visH / getMapSize() * mSize);
+  mmViewport.style.left   = vpX + 'px';
+  mmViewport.style.top    = vpY + 'px';
+  mmViewport.style.width  = vpW + 'px';
+  mmViewport.style.height = vpH + 'px';
+}
+
+function redraw() { draw(); }
 
 function zoom(factor) {
   CELL = Math.max(8, Math.min(60, Math.round(CELL * factor)));
@@ -170,65 +366,117 @@ function zoom(factor) {
 }
 function resetView() { CELL = 24; setCanvasSize(); buildCoords(); draw(); }
 
-// Drag to scroll
-let isDragging = false, startX, startY, scrollLeft, scrollTop;
+function scrollBlock(dx, dy) {
+  var stepPx = CELL * 3;
+  scroll.scrollLeft += dx * stepPx;
+  scroll.scrollTop  += dy * stepPx;
+  drawMinimap();
+}
+
+function centerOnCoords() {
+  var x = parseInt(document.getElementById('mapx').value) || 0;
+  var y = parseInt(document.getElementById('mapy').value) || 0;
+  var targetScrollX = x * CELL - scroll.clientWidth / 2  + 58; // 58 = padding offset
+  var targetScrollY = y * CELL - scroll.clientHeight / 2 + 58;
+  scroll.scrollLeft = Math.max(0, targetScrollX);
+  scroll.scrollTop  = Math.max(0, targetScrollY);
+  drawMinimap();
+}
+
+// Drag scroll
+var isDragging = false, startX, startY, startScrollX, startScrollY;
 canvas.addEventListener('mousedown', function(e) {
   isDragging = true;
   startX = e.pageX; startY = e.pageY;
-  scrollLeft = scroll.scrollLeft; scrollTop = scroll.scrollTop;
+  startScrollX = scroll.scrollLeft; startScrollY = scroll.scrollTop;
+  canvas.style.cursor = 'grabbing';
 });
-window.addEventListener('mouseup',   function() { isDragging = false; });
+window.addEventListener('mouseup', function() { isDragging = false; canvas.style.cursor = 'grab'; });
 window.addEventListener('mousemove', function(e) {
   if (isDragging) {
-    scroll.scrollLeft = scrollLeft - (e.pageX - startX);
-    scroll.scrollTop  = scrollTop  - (e.pageY - startY);
+    scroll.scrollLeft = startScrollX - (e.pageX - startX);
+    scroll.scrollTop  = startScrollY - (e.pageY - startY);
+    drawMinimap();
     return;
   }
-  const rect = canvas.getBoundingClientRect();
-  const mx = Math.floor((e.clientX - rect.left) / CELL);
-  const my = Math.floor((e.clientY - rect.top)  / CELL);
-
-  const barb = barbVillages.find(function(v) { return v.x === mx && v.y === my; });
+  var rect = canvas.getBoundingClientRect();
+  var mx = Math.floor((e.clientX - rect.left) / CELL);
+  var my = Math.floor((e.clientY - rect.top)  / CELL);
+  var barb = barbVillages.find(function(v) { return v.x===mx && v.y===my; });
   if (barb) {
     tooltip.style.display = 'block';
-    tooltip.style.left = (e.clientX + 14) + 'px';
-    tooltip.style.top  = (e.clientY + 14) + 'px';
-    tooltip.innerHTML = '<strong style="color:#ccc">🏚️ ' + barb.name + '</strong><br><span style="color:#e0d0b0">📍 [' + barb.x + ', ' + barb.y + ']<br>⭐ ' + (barb.points||0) + ' bodů</span>';
+    tooltip.style.left = (e.clientX+14)+'px'; tooltip.style.top = (e.clientY+14)+'px';
+    tooltip.innerHTML = '<strong style="color:#ccc">🏚️ '+barb.name+'</strong><br><span style="color:#e0d0b0">📍 ['+barb.x+', '+barb.y+']<br>⭐ '+(barb.points||0)+' bodů</span>';
     return;
   }
-  const v = villages.find(function(v) { return v.x === mx && v.y === my; });
+  var v = villages.find(function(v) { return v.x===mx && v.y===my; });
   if (v && !document.getElementById('village-menu')) {
     tooltip.style.display = 'block';
-    tooltip.style.left = (e.clientX + 14) + 'px';
-    tooltip.style.top  = (e.clientY + 14) + 'px';
-    const cont = 'K' + (mx >= HALF ? 1 : 0) + (my >= HALF ? 1 : 0);
-    tooltip.innerHTML = '<strong style="color:#f0a500">🏘️ ' + v.name + '</strong><br><span style="color:#e0d0b0">👤 ' + v.username + '<br>📍 [' + v.x + ', ' + v.y + '] ' + cont + '<br>⭐ ' + (v.points||0) + ' bodů</span>';
-  } else if (!v) {
-    tooltip.style.display = 'none';
-  }
+    tooltip.style.left = (e.clientX+14)+'px'; tooltip.style.top = (e.clientY+14)+'px';
+    var cont = 'K'+(mx>=HALF?1:0)+(my>=HALF?1:0);
+    tooltip.innerHTML = '<strong style="color:#f0a500">🏘️ '+v.name+'</strong><br><span style="color:#e0d0b0">👤 '+v.username+'<br>📍 ['+v.x+', '+v.y+'] '+cont+'<br>⭐ '+(v.points||0)+' bodů</span>';
+  } else if (!v && !barb) { tooltip.style.display = 'none'; }
 });
 
-canvas.addEventListener('wheel', function(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }, { passive: false });
+canvas.addEventListener('wheel', function(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }, {passive:false});
 
 canvas.addEventListener('click', function(e) {
-  const rect = canvas.getBoundingClientRect();
-  const mx = Math.floor((e.clientX - rect.left) / CELL);
-  const my = Math.floor((e.clientY - rect.top)  / CELL);
+  var rect = canvas.getBoundingClientRect();
+  var mx = Math.floor((e.clientX - rect.left) / CELL);
+  var my = Math.floor((e.clientY - rect.top)  / CELL);
   tooltip.style.display = 'none';
-  const old = document.getElementById('village-menu');
+  var old = document.getElementById('village-menu');
   if (old) { old.remove(); return; }
-  const barb = barbVillages.find(function(v) { return v.x === mx && v.y === my; });
+  var barb = barbVillages.find(function(v) { return v.x===mx && v.y===my; });
   if (barb) { showBarbMenu(barb, e.clientX, e.clientY); return; }
-  const v = villages.find(function(v) { return v.x === mx && v.y === my; });
+  var v = villages.find(function(v) { return v.x===mx && v.y===my; });
   if (v) { showVillageMenu(v, e.clientX, e.clientY); }
 });
 
+// Minimap click to center
+mmCanvas.addEventListener('click', function(e) {
+  var rect = mmCanvas.getBoundingClientRect();
+  var mx = Math.floor((e.clientX - rect.left) / (250 / WORLD_SIZE));
+  var my = Math.floor((e.clientY - rect.top)  / (250 / WORLD_SIZE));
+  document.getElementById('mapx').value = mx;
+  document.getElementById('mapy').value = my;
+  centerOnCoords();
+});
+
+// Search
+document.getElementById('map-search-input').addEventListener('input', function() {
+  var q = this.value.toLowerCase().trim();
+  var results = document.getElementById('map-search-results');
+  if (q.length < 2) { results.style.display = 'none'; return; }
+  var found = villages.filter(function(v) {
+    return v.name.toLowerCase().includes(q) || v.username.toLowerCase().includes(q);
+  }).slice(0, 8);
+  if (!found.length) { results.style.display = 'none'; return; }
+  results.innerHTML = found.map(function(v) {
+    return '<div style="padding:6px 10px;border-bottom:1px solid #c8961e;cursor:pointer;" '
+      + 'onmouseover="this.style.background=\'#ffe0a2\'" onmouseout="this.style.background=\'\'" '
+      + 'onclick="centerOnVillage('+v.x+','+v.y+')">'
+      + '<strong>'+v.name+'</strong> ['+v.x+'|'+v.y+']<br>'
+      + '<span style="font-size:0.72rem;color:#5a3a1a;">'+v.username+'</span>'
+      + '</div>';
+  }).join('');
+  results.style.display = 'block';
+});
+
+function centerOnVillage(x, y) {
+  document.getElementById('mapx').value = x;
+  document.getElementById('mapy').value = y;
+  document.getElementById('map-search-results').style.display = 'none';
+  document.getElementById('map-search-input').value = '';
+  centerOnCoords();
+}
+
+// Context menus
 function makeMenu(px, py, h) {
-  const menu = document.createElement('div');
-  menu.id = 'village-menu';
-  const top  = (py + h > window.innerHeight - 10) ? Math.max(10, window.innerHeight - h - 10) : py;
-  const left = Math.min(px + 10, window.innerWidth - 270);
-  menu.style.cssText = 'position:fixed;left:' + left + 'px;top:' + top + 'px;background:linear-gradient(180deg,#2a1f0e,#1a1208);border:2px solid #c8961e;border-radius:8px;padding:10px 12px;z-index:200;width:255px;font-family:Georgia,serif;box-shadow:0 4px 20px rgba(0,0,0,0.8);color:#f5d78e';
+  var menu = document.createElement('div'); menu.id = 'village-menu';
+  var top  = (py + h > window.innerHeight - 10) ? Math.max(10, window.innerHeight - h - 10) : py;
+  var left = Math.min(px + 10, window.innerWidth - 270);
+  menu.style.cssText = 'position:fixed;left:'+left+'px;top:'+top+'px;background:linear-gradient(180deg,#2a1f0e,#1a1208);border:2px solid #c8961e;border-radius:8px;padding:10px 12px;z-index:20000;width:255px;font-family:Georgia,serif;box-shadow:0 4px 20px rgba(0,0,0,0.8);color:#f5d78e';
   return menu;
 }
 function closeMenu(menu) {
@@ -240,43 +488,42 @@ function closeMenu(menu) {
     });
   }, 100);
 }
-
 function showBarbMenu(barb, px, py) {
-  const menu = makeMenu(px, py, 210);
-  let html = '<div style="font-weight:bold;font-size:0.92rem;border-bottom:1px solid #8B6914;padding-bottom:5px;margin-bottom:8px;color:#ccc">🏚️ ' + barb.name + '</div>';
+  var menu = makeMenu(px, py, 200);
+  var html = '<div style="font-weight:bold;font-size:0.92rem;border-bottom:1px solid #8B6914;padding-bottom:5px;margin-bottom:8px;color:#ccc">🏚️ '+barb.name+'</div>';
   html += '<div style="font-size:0.8rem;color:#e0d0b0;margin-bottom:8px;line-height:1.8">';
-  html += '📍 <strong style="color:#f5d78e">[' + barb.x + ', ' + barb.y + ']</strong><br>';
-  html += '⭐ <strong style="color:#f0a500">' + (barb.points||0) + ' bodů</strong></div>';
+  html += '📍 <strong style="color:#f5d78e">['+barb.x+', '+barb.y+']</strong><br>';
+  html += '⭐ <strong style="color:#f0a500">'+(barb.points||0)+' bodů</strong></div>';
   if (myVid) {
     html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">';
-    html += '<a href="/village/' + myVid + '/courtyard?barb=' + barb.id + '" style="background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #c84040;font-weight:bold">⚔️ Útok</a>';
-    html += '<a href="/village/' + myVid + '/attack/barbarian/' + barb.id + '" style="background:linear-gradient(180deg,#1a4a1a,#0f2f0f);color:#90ee90;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a8a4a;font-weight:bold">🛡️ Podpora</a>';
+    html += '<a href="/village/'+myVid+'/courtyard?barb='+barb.id+'" style="background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #c84040;font-weight:bold">⚔️ Útok</a>';
+    html += '<a href="/village/'+myVid+'/attack/barbarian/'+barb.id+'" style="background:linear-gradient(180deg,#1a4a1a,#0f2f0f);color:#90ee90;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a8a4a;font-weight:bold">🛡️ Podpora</a>';
     html += '</div>';
   }
-  menu.innerHTML = html;
-  closeMenu(menu);
+  menu.innerHTML = html; closeMenu(menu);
 }
-
 function showVillageMenu(v, px, py) {
-  const isOwn = v.id === myVid;
-  const menu = makeMenu(px, py, isOwn ? 150 : 210);
-  let html = '<div style="font-weight:bold;font-size:0.92rem;border-bottom:1px solid #8B6914;padding-bottom:5px;margin-bottom:8px">🏘️ ' + v.name + '</div>';
+  var isOwn = v.id === myVid;
+  var menu = makeMenu(px, py, isOwn ? 150 : 220);
+  var html = '<div style="font-weight:bold;font-size:0.92rem;border-bottom:1px solid #8B6914;padding-bottom:5px;margin-bottom:8px">🏘️ '+v.name+'</div>';
   html += '<div style="font-size:0.8rem;color:#e0d0b0;margin-bottom:8px;line-height:1.8">';
-  html += '👤 <a href="/profile/' + v.user_id + '" style="color:#f5d78e;text-decoration:underline;font-weight:bold">' + v.username + '</a>' + (v.tribe_tag ? ' <a href="/world/' + worldId + '/tribes/' + v.tribe_id + '" style="color:#c8961e;font-size:0.78rem;text-decoration:underline">[' + v.tribe_tag + ']</a>' : '') + '<br>';
-  html += '📍 <strong style="color:#f5d78e">[' + v.x + ', ' + v.y + ']</strong><br>';
-  html += '⭐ <strong style="color:#f0a500">' + (v.points||0) + ' bodů</strong></div>';
+  html += '👤 <a href="/profile/'+v.user_id+'" style="color:#f5d78e;text-decoration:underline;font-weight:bold">'+v.username+'</a>'+(v.tribe_tag?' <a href="/world/'+worldId+'/tribes/'+v.tribe_id+'" style="color:#c8961e;font-size:0.78rem;text-decoration:underline">['+v.tribe_tag+']</a>':'')+'<br>';
+  html += '📍 <strong style="color:#f5d78e">['+v.x+', '+v.y+']</strong><br>';
+  html += '⭐ <strong style="color:#f0a500">'+(v.points||0)+' bodů</strong></div>';
   if (!isOwn && myVid) {
     html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px">';
-    html += '<a href="/messages?new=' + v.user_id + '" style="background:linear-gradient(180deg,#2a2a6a,#1a1a4a);color:#e0e0ff;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a4a8a;font-weight:bold">✉️ Zpráva</a>';
-    html += '<a href="/village/' + myVid + '/courtyard?target=' + v.id + '" style="background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #c84040;font-weight:bold">⚔️ Útok</a>';
+    html += '<a href="/messages?new='+v.user_id+'" style="background:linear-gradient(180deg,#2a2a6a,#1a1a4a);color:#e0e0ff;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a4a8a;font-weight:bold">✉️ Zpráva</a>';
+    html += '<a href="/village/'+myVid+'/courtyard?target='+v.id+'" style="background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #c84040;font-weight:bold">⚔️ Útok</a>';
     html += '</div>';
-    html += '<a href="/village/' + myVid + '/courtyard?support=' + v.id + '" style="display:block;background:linear-gradient(180deg,#1a4a1a,#0f2f0f);color:#90ee90;text-decoration:none;padding:7px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a8a4a;font-weight:bold">🛡️ Podpora</a>';
+    html += '<a href="/village/'+myVid+'/courtyard?support='+v.id+'" style="display:block;background:linear-gradient(180deg,#1a4a1a,#0f2f0f);color:#90ee90;text-decoration:none;padding:7px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a8a4a;font-weight:bold">🛡️ Podpora</a>';
   } else if (isOwn) {
-    html += '<a href="/village/' + myVid + '" style="display:block;background:linear-gradient(180deg,#a0622a,#6b3a10);color:#f5d78e;text-decoration:none;padding:7px;border-radius:4px;font-size:0.82rem;text-align:center;border:1px solid #c8961e">🏘️ Jít do vesnice</a>';
+    html += '<a href="/village/'+myVid+'" style="display:block;background:linear-gradient(180deg,#a0622a,#6b3a10);color:#f5d78e;text-decoration:none;padding:7px;border-radius:4px;font-size:0.82rem;text-align:center;border:1px solid #c8961e">🏘️ Jít do vesnice</a>';
   }
-  menu.innerHTML = html;
-  closeMenu(menu);
+  menu.innerHTML = html; closeMenu(menu);
 }
+
+// Update minimap on scroll
+scroll.addEventListener('scroll', function() { drawMinimap(); });
 
 setCanvasSize(); buildCoords(); draw();
 </script>
