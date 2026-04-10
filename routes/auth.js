@@ -129,7 +129,8 @@ function calculateBattle(attackerUnits, defenderUnits, defenderBuildings) {
 
   // Špehové ztráty
   attackerLosses.spy = attackerSpyLoss;
-  defenderLosses.spy = defenderSpyLoss;
+  // Špehy obránce zemřou všichni pokud útočník vyhrál, jinak jen spy vs spy ztráty
+  defenderLosses.spy = attackerWins ? defenderSpies : defenderSpyLoss;
 
   // Poškození hradeb beranidly po boji
   const survivingRams = (attackerUnits.ram || 0) - (attackerLosses.ram || 0);
@@ -760,7 +761,7 @@ router.post('/join', requireLogin, (req, res) => {
   initVillage(v.lastInsertRowid);
   db.prepare('UPDATE resources SET wood = 800, clay = 800, iron = 800 WHERE village_id = ?').run(v.lastInsertRowid);
   req.session.worldId = world_id;
-  generateBarbarianVillages(world_id, 5);
+  generateBarbarianVillages(world_id, 10);
   res.redirect('/game');
 });
 
@@ -1912,49 +1913,58 @@ setInterval(() => {
   barbs.forEach(b => updateBarbarianResources(b.id));
 }, 5 * 60 * 1000);
 
-// Barbaři rostou každých 10 sekund
-setInterval(() => {
+// Barbaři rostou každou hodinu - vážený algoritmus
+setInterval(function() {
   try {
-    const MAX_BARB_LEVELS = {townhall:30,barracks:25,smithy:20,stable:20,workshop:15,market:15,wood_camp:30,clay_pit:30,iron_mine:30,warehouse:30,farm:30,hiding_place:10,wall:10};
-    const worlds = db.prepare('SELECT * FROM worlds WHERE active = 1').all();
-    worlds.forEach(world => {
-      const barbs = db.prepare('SELECT * FROM barbarian_villages WHERE world_id = ?').all(world.id);
-      const worldSpeed = world.speed || 1;
-      const elapsed = 10 / 3600;
-      barbs.forEach(b => {
-        // Inicializuj budovy pokud chybí
-        let buildings = b.buildings ? JSON.parse(b.buildings) : [];
+    var MAX_BARB_LEVELS = {townhall:30,barracks:25,smithy:20,stable:20,workshop:15,market:15,wood_camp:30,clay_pit:30,iron_mine:30,warehouse:30,farm:30,hiding_place:10,wall:10};
+    var MAX_POINTS = 3000;
+    var BASE_RATE = 0.02;
+    var worlds = db.prepare('SELECT * FROM worlds WHERE active = 1').all();
+    worlds.forEach(function(world) {
+      var barbs = db.prepare('SELECT * FROM barbarian_villages WHERE world_id = ?').all(world.id);
+      var worldSpeed = Math.sqrt(world.speed || 1); // sqrt tlumí vliv vysokého speeda
+      var elapsed = 10 / 3600; // tick každých 10 sekund, převod na hodiny
+      barbs.forEach(function(b) {
+        var buildings = b.buildings ? JSON.parse(b.buildings) : [];
         if (buildings.length === 0) {
-          buildings = Object.keys(MAX_BARB_LEVELS).map(type => ({ type, level: type === 'townhall' || type === 'farm' || type === 'warehouse' ? 1 : 0 }));
+          buildings = Object.keys(MAX_BARB_LEVELS).map(function(type) {
+            return { type: type, level: (type === 'townhall' || type === 'farm' || type === 'warehouse') ? 1 : 0 };
+          });
         }
-        // Každých 10 sekund má každá budova šanci vyrůst o 1 level
-        // Šance = worldSpeed * 0.002 za sekundu = ~1 level za ~8 minut na speed 1
-        // Normální budovy: ~1 level za 2h na speed 1
-        const buildChance = Math.min(0.95, worldSpeed * elapsed * 0.15);
-        // Hradby rostou 20x pomaleji než ostatní budovy
-        const wallChance = Math.min(0.95, worldSpeed * elapsed * 0.0075);
-        let changed = false;
-        // Max 1 budova vyroste za jeden tick
-        const eligibleNormal = buildings.filter(bld => bld.type !== 'wall' && bld.level < (MAX_BARB_LEVELS[bld.type] || 30));
-        const wallBld = buildings.find(bld => bld.type === 'wall');
-        const wallEligible = wallBld && wallBld.level < (MAX_BARB_LEVELS['wall'] || 10);
-        if (eligibleNormal.length > 0 && Math.random() < buildChance) {
-          const randomBld = eligibleNormal[Math.floor(Math.random() * eligibleNormal.length)];
-          buildings = buildings.map(bld => bld.type === randomBld.type ? {...bld, level: bld.level + 1} : bld);
-          changed = true;
-        } else if (wallEligible && Math.random() < wallChance) {
-          buildings = buildings.map(bld => bld.type === 'wall' ? {...bld, level: bld.level + 1} : bld);
-          changed = true;
+        var currentPoints = b.points || 26;
+        // Bodový limit - barbaři nerostou nad 3000 bodů
+        if (currentPoints >= MAX_POINTS) return;
+        // growth_chance = base_rate * (1 - current_points / max_points) * world_speed * elapsed
+        var growthChance = BASE_RATE * (1 - currentPoints / MAX_POINTS) * worldSpeed * elapsed;
+        if (Math.random() >= growthChance) return;
+        // Kandidáti = budovy které nejsou na max levelu
+        var candidates = buildings.filter(function(bld) {
+          return bld.level < (MAX_BARB_LEVELS[bld.type] || 30);
+        });
+        if (candidates.length === 0) return;
+        // Vážený výběr: váha = 1 / (level + 1) - nízké levely mají větší šanci
+        var weights = candidates.map(function(bld) { return 1 / (bld.level + 1); });
+        var totalWeight = weights.reduce(function(a, b) { return a + b; }, 0);
+        var rand = Math.random() * totalWeight;
+        var chosen = candidates[0];
+        var cumulative = 0;
+        for (var i = 0; i < candidates.length; i++) {
+          cumulative += weights[i];
+          if (rand <= cumulative) { chosen = candidates[i]; break; }
         }
-        if (changed) {
-          const newPoints = calcBarbPoints(buildings);
-          const wallLevel = buildings.find(bld => bld.type === 'wall')?.level || 0;
-          db.prepare('UPDATE barbarian_villages SET points = ?, wall_level = ?, buildings = ? WHERE id = ?').run(newPoints, wallLevel, JSON.stringify(buildings), b.id);
+        buildings = buildings.map(function(bld) {
+          return bld.type === chosen.type ? {type: bld.type, level: bld.level + 1} : bld;
+        });
+        var newPoints = calcBarbPoints(buildings);
+        var wallLevel = 0;
+        for (var j = 0; j < buildings.length; j++) {
+          if (buildings[j].type === 'wall') { wallLevel = buildings[j].level; break; }
         }
+        db.prepare('UPDATE barbarian_villages SET points = ?, wall_level = ?, buildings = ? WHERE id = ?').run(newPoints, wallLevel, JSON.stringify(buildings), b.id);
       });
     });
   } catch(e) {}
-}, 10000);
+}, 5 * 60 * 1000); // barbaři rostou každých 5 minut
 
 router.post('/village/:id/cancel-train', requireLogin, (req, res) => {
   const { queue_id } = req.body;
@@ -2237,5 +2247,15 @@ router.post('/village/:id/withdraw-support/:supportId', requireLogin, (req, res)
   res.redirect('/village/' + village.id + '/courtyard');
 });
 
-module.exports.processBuildQueueAll = processBuildQueueAll;
+
+router.post('/village/:id/rename', requireLogin, function(req, res) {
+  const village = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
+  if (!village) return res.redirect('/game');
+  const newName = (req.body.new_name || '').trim();
+  if (!newName || newName.length < 2 || newName.length > 30) return res.redirect('/village/' + village.id + '/townhall?error=rename');
+  db.prepare('UPDATE villages SET name = ? WHERE id = ?').run(newName, village.id);
+  res.redirect('/village/' + village.id + '/townhall?success=rename');
+});
+
+router.processBuildQueueAll = processBuildQueueAll;
 module.exports = router;

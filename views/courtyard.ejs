@@ -46,25 +46,44 @@
       <% allOutgoing.forEach(a => { %>
       <div class="move-row">
         <span>⚔️ Útok na <strong><%= a.target_name %></strong> [<%= a.tx %>, <%= a.ty %>]</span>
-        <span class="move-timer">Dorazí za: <span class="timer" data-finish="<%= a.arrive_time %>"></span></span>
+        <div style="text-align:right">
+          <div class="move-timer">Dorazí za: <span class="timer" data-finish="<%= a.arrive_time %>"></span> (<span class="arrive-abs" data-ts="<%= a.arrive_time %>"></span>)</div>
+          <% if (a.return_time && a.return_time > 0) { %>
+          <div class="move-timer" style="color:#2a6a2a;font-size:0.75rem">Vrátí se za: <span class="timer" data-finish="<%= a.return_time %>"></span> (<span class="arrive-abs" data-ts="<%= a.return_time %>"></span>)</div>
+          <% } %>
+        </div>
       </div>
       <% }) %>
     </div>
 
-    <!-- Příchozí útoky -->
+    <!-- Příchozí pohyby -->
     <div class="cy-section" style="<%= incoming.length > 0 ? 'border-color:#c84040' : '' %>">
       <div class="cy-header" style="<%= incoming.length > 0 ? 'background:linear-gradient(180deg,#8b2020,#5c1010)' : '' %>">
-        🛡️ Příchozí útoky (<%= incoming.length %>)
+        🛡️ Příchozí pohyby (<%= incoming.length + (returning ? returning.length : 0) %>)
       </div>
-      <% if (incoming.length === 0) { %>
-        <div class="empty">Žádné příchozí útoky</div>
+      <% if (incoming.length === 0 && (!returning || returning.length === 0)) { %>
+        <div class="empty">Žádné příchozí pohyby</div>
       <% } %>
-      <% incoming.forEach(a => { %>
+      <% incoming.forEach(function(a) { %>
       <div class="move-row">
         <span>⚠️ Útok od <strong><%= a.attacker_name %></strong> [<%= a.ax %>, <%= a.ay %>]</span>
-        <span class="move-timer danger">Dorazí za: <span class="timer" data-finish="<%= a.arrive_time %>"></span></span>
+        <div style="text-align:right">
+          <div class="move-timer danger">Dorazí za: <span class="timer" data-finish="<%= a.arrive_time %>"></span></div>
+          <div style="font-size:0.75rem;color:#c84040;font-family:Georgia,serif"><span class="arrive-abs" data-ts="<%= a.arrive_time %>"></span></div>
+        </div>
       </div>
       <% }) %>
+      <% if (returning && returning.length > 0) { %>
+      <% returning.forEach(function(a) { %>
+      <div class="move-row">
+        <span>↩️ Návrat z <strong><%= a.target_name %></strong> [<%= a.tx %>, <%= a.ty %>]</span>
+        <div style="text-align:right">
+          <div class="move-timer" style="color:#2a6a2a">Vrátí se za: <span class="timer" data-finish="<%= a.return_time %>"></span></div>
+          <div style="font-size:0.75rem;color:#2a6a2a;font-family:Georgia,serif"><span class="arrive-abs" data-ts="<%= a.return_time %>"></span></div>
+        </div>
+      </div>
+      <% }) %>
+      <% } %>
     </div>
 
     <!-- Odchozí podpory -->
@@ -250,6 +269,8 @@
 </div>
 
 <script>
+function fmtAbs(ts){const d=new Date(ts*1000);const h=d.getHours().toString().padStart(2,'0');const m=d.getMinutes().toString().padStart(2,'0');const s=d.getSeconds().toString().padStart(2,'0');return h+':'+m+':'+s;}
+document.querySelectorAll('.arrive-abs').forEach(function(el){el.textContent=fmtAbs(parseInt(el.dataset.ts));});
 function fmt(s){if(s<=0){location.reload();return'Dorazilo!';}const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
 document.querySelectorAll('.timer').forEach(el=>{
   const f=parseInt(el.dataset.finish);

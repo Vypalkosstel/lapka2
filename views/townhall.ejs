@@ -229,6 +229,19 @@
       <p>Svět: <strong><%= village.world_name %></strong></p>
       <p>Pozice: <strong>[<%= village.x %>, <%= village.y %>]</strong></p>
     </div>
+    <div class="sidebar-card">
+      <h3>✏️ Přejmenovat vesnici</h3>
+      <% if (query && query.success === 'rename') { %>
+      <p style="color:#2a6a2a;font-size:0.82rem;font-family:Georgia,serif">✅ Vesnice přejmenována!</p>
+      <% } %>
+      <% if (query && query.error === 'rename') { %>
+      <p style="color:#c84040;font-size:0.82rem;font-family:Georgia,serif">❌ Název musí mít 2–30 znaků.</p>
+      <% } %>
+      <form method="POST" action="/village/<%= village.id %>/rename">
+        <input type="text" name="new_name" value="<%= village.name %>" maxlength="30" style="width:100%;padding:5px 8px;background:#fffbf0;border:1px solid #8B6914;border-radius:3px;font-family:Georgia,serif;font-size:0.82rem;color:#3d1f00;box-sizing:border-box;margin-bottom:6px">
+        <button type="submit" style="width:100%;padding:6px;background:linear-gradient(180deg,#8B4513,#5C2E00);color:#f5d78e;border:1px solid #c8961e;border-radius:3px;font-family:Georgia,serif;font-size:0.82rem;cursor:pointer">✏️ Přejmenovat</button>
+      </form>
+    </div>
   </div>
 </div>
 
