@@ -34,6 +34,12 @@
 
 <div class="overview-wrap">
   <p class="ov-title">👁️ Přehled vesnic – <%= world.name %></p>
+  <% if (totalIncoming > 0) { %>
+  <div style="background:linear-gradient(180deg,#8b2020,#5c1010);border:1px solid #c84040;border-radius:6px;padding:8px 16px;margin-bottom:14px;font-family:Georgia,serif;display:flex;align-items:center;gap:10px">
+    <span style="font-size:1.2rem">⚔️</span>
+    <span style="color:#ffaaaa;font-size:0.92rem">Příchozí útoky na tvé vesnice: <strong style="color:#fff;font-size:1rem"><%= totalIncoming %></strong></span>
+  </div>
+  <% } %>
 
   <% if (villages.length === 0) { %>
   <div style="background:linear-gradient(180deg,#f4e4bc,#e8d5a0);border:1px solid #8B6914;border-radius:6px;padding:24px;text-align:center;font-family:Georgia,serif;color:#5a3a1a">

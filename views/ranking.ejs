@@ -32,22 +32,24 @@
     <tr>
       <th>#</th>
       <th>Hráč</th>
+      <th>Kmen</th>
+      <th>Body celkem</th>
       <th>Vesnice</th>
-      <th>Body</th>
-      <th>Pozice</th>
+      <th>Body/vesnice</th>
     </tr>
     <% ranking.forEach((v, i) => { %>
-    <tr class="<%= v.user_id === myUserId ? 'my-row' : '' %>">
+    <tr class="<%= v.userId === myUserId ? 'my-row' : '' %>">
       <td>
         <% if(i===0) { %><span class="rank-medal">🥇</span>
         <% } else if(i===1) { %><span class="rank-medal">🥈</span>
         <% } else if(i===2) { %><span class="rank-medal">🥉</span>
         <% } else { %><%= i+1 %><% } %>
       </td>
-      <td><a href="/profile/<%= v.user_id %>" style="color:#3d1f00;text-decoration:none;font-weight:bold"><%= v.username %></a></td>
-      <td><a href="/world/<%= world.id %>/map?cx=<%= v.x %>&cy=<%= v.y %>" style="color:#8B4513"><%= v.name %></a></td>
-      <td><strong><%= v.points %></strong></td>
-      <td>[<%= v.x %>, <%= v.y %>]</td>
+      <td><a href="/profile/<%= v.userId %>" style="color:#3d1f00;text-decoration:none;font-weight:bold"><%= v.username %></a></td>
+      <td><% const tribe = tribeRanking.find(t => false); %><span style="color:#8B4513">–</span></td>
+      <td><strong><%= v.totalPoints %></strong></td>
+      <td><%= v.villageCount %></td>
+      <td><%= v.avgPoints %></td>
     </tr>
     <% }) %>
   </table>

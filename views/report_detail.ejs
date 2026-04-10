@@ -31,30 +31,37 @@
   <br><br>
 
   <%
-  const isAttacker = report.attacker_village_id == village.id;
+  const isAttacker = report.attacker_user_id == currentUserId;
   const won = isAttacker ? report.attacker_wins : !report.attacker_wins;
   const unitsSent = JSON.parse(report.attacker_units_sent);
   const atkLosses = JSON.parse(report.attacker_losses);
   const defLosses = JSON.parse(report.defender_losses);
+  const defUnits = report.defender_units ? JSON.parse(report.defender_units) : null;
   %>
 
   <div class="result-banner <%= won ? 'result-win' : 'result-loss' %>">
     <%= won ? '🏆 VÍTĚZSTVÍ' : '💀 PORÁŽKA' %>
   </div>
   <br>
-
   <div class="rep-card">
     <div class="rep-card-header">
-      ⚔️ <%= report.attacker_name %> (<%= report.attacker_village_name %>) útočil na <%= report.defender_name %> (<%= report.defender_village_name %>)
+      <% const worldId = village.world_id; %>
+      ⚔️ <% if (report.attacker_user_id) { %><a href="/profile/<%= report.attacker_user_id %>" style="color:#f5d78e;font-weight:bold;text-decoration:none"><%= report.attacker_name %></a><% } else { %><strong><%= report.attacker_name %></strong><% } %>
+      (<a href="/world/<%= worldId %>/map" style="color:#c8961e;text-decoration:none"><%= report.attacker_village_name %></a>)
+      útočil na
+      <% if (report.defender_user_id) { %><a href="/profile/<%= report.defender_user_id %>" style="color:#f5d78e;font-weight:bold;text-decoration:none"><%= report.defender_name %></a><% } else { %><strong><%= report.defender_name %></strong><% } %>
+      (<a href="/world/<%= worldId %>/map" style="color:#c8961e;text-decoration:none"><%= report.defender_village_name %></a>)
     </div>
     <div class="rep-card-body">
       <p>📅 <%= new Date(report.created_at*1000).toLocaleString('cs-CZ') %></p>
-      <p style="margin-top:6px">⚔️ Útočná síla: <strong><%= report.total_attack %></strong> &nbsp;|&nbsp; 🛡️ Obranná síla: <strong><%= report.total_defense %></strong></p>
-    </div>
+        <p style="margin-top:4px">⚔️ Útočná síla: <strong><%= report.total_attack %></strong> &nbsp;|&nbsp; 🛡️ Obranná síla: <strong><%= report.total_defense %></strong></p>
+      <% if (report.luck !== null && report.luck !== undefined) { %>
+      <p style="margin-top:4px">🍀 Štěstí útočníka: <strong style="color:<%= report.luck >= 0 ? `#90ee90` : `#ff8080` %>"><%= report.luck >= 0 ? "+" : "" %><%= report.luck %>%</strong></p>
+      <% } %>
   </div>
 
   <div class="rep-card">
-    <div class="rep-card-header">⚔️ Útočník – <%= report.attacker_name %></div>
+    <div class="rep-card-header">⚔️ Útočník – <% if (report.attacker_user_id) { %><a href="/profile/<%= report.attacker_user_id %>" style="color:#f5d78e;text-decoration:none"><%= report.attacker_name %></a><% } else { %><%= report.attacker_name %><% } %> (<a href="/world/<%= village.world_id %>/map" style="color:#c8961e;text-decoration:none"><%= report.attacker_village_name %></a>)</div>
     <div class="rep-card-body">
       <div class="rep-table-wrap"><table class="rep-table">
         <tr>
@@ -81,8 +88,9 @@
     </div>
   </div>
 
+  <% if (!isAttacker || report.attacker_wins) { %>
   <div class="rep-card">
-    <div class="rep-card-header">🛡️ Obránce – <%= report.defender_name %></div>
+    <div class="rep-card-header">🛡️ Obránce – <% if (report.defender_user_id) { %><a href="/profile/<%= report.defender_user_id %>" style="color:#f5d78e;text-decoration:none"><%= report.defender_name %></a><% } else { %><%= report.defender_name %><% } %> (<a href="/world/<%= village.world_id %>/map" style="color:#c8961e;text-decoration:none"><%= report.defender_village_name %></a>)</div>
     <div class="rep-card-body">
       <div class="rep-table-wrap"><table class="rep-table">
         <tr>
@@ -91,7 +99,7 @@
         </tr>
         <tr>
           <td><strong>Počet</strong></td>
-          <% Object.keys(UNITS).forEach(t => { %><td><%= (defLosses[t]||0) %></td><% }) %>
+          <% Object.keys(UNITS).forEach(t => { %><td><%= defUnits ? (defUnits[t]||0) : (defLosses[t]||0) %></td><% }) %>
         </tr>
         <tr>
           <td><strong>Ztráty</strong></td>
@@ -102,13 +110,18 @@
         <tr>
           <td><strong>Přežilo</strong></td>
           <% Object.keys(UNITS).forEach(t => { %>
-          <td class="<%= ((defLosses[t]||0)) === 0 ? 'loss-green' : '' %>">0</td>
+          <% const defSurv = defUnits ? Math.max(0, (defUnits[t]||0) - (defLosses[t]||0)) : 0; %>
+          <td class="<%= defSurv > 0 ? 'loss-green' : '' %>"><%= defSurv %></td>
           <% }) %>
         </tr>
       </table></div>
       <p style="margin-top:8px">🏰 Hradby: úr. <%= report.wall_before %> → úr. <%= report.wall_after %></p>
+      <% if (report.loyalty_before !== null && report.loyalty_before !== undefined) { %>
+      <p style="margin-top:4px">👑 Oddanost: <%= report.loyalty_before %> → <%= report.loyalty_after %></p>
+      <% } %>
     </div>
   </div>
+    <% } %>
 
   <% if (report.attacker_wins && (report.stolen_wood > 0 || report.stolen_clay > 0 || report.stolen_iron > 0)) { %>
   <div class="rep-card">

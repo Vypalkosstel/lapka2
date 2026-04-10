@@ -55,6 +55,7 @@ body { overflow: hidden; display: block; }
 const villages = <%- JSON.stringify(villages) %>;
 const barbVillages = <%- JSON.stringify(typeof barbVillages !== "undefined" ? barbVillages : []) %>;
 const myVillageId = <%= myVillage ? myVillage.id : 'null' %>;
+const myVillageIds = new Set(<%= JSON.stringify(myVillageIds || []) %>);
 const myVid = <%= myVillage ? myVillage.id : 'null' %>;
 const worldId = <%= world.id %>;
 const outgoingAttacks = <%- JSON.stringify(outgoingAttacks || []) %>;
@@ -123,7 +124,7 @@ function draw() {
   });
   villages.forEach(v => {
     const px = v.x * CELL + CELL/2, py = v.y * CELL + CELL/2;
-    const isMe = v.id === myVillageId;
+    const isMe = myVillageIds.has(v.id);
     ctx.beginPath(); ctx.arc(px, py, CELL/2 - 2, 0, Math.PI*2);
     ctx.fillStyle = isMe ? '#f0a500' : '#4a9eff'; ctx.fill();
     if (CELL >= 20) { ctx.font = '14px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = isMe ? '#1a1a2e' : '#fff'; ctx.fillText('🏘️', px, py + 5); }

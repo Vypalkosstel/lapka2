@@ -54,9 +54,9 @@
           <div class="coin-count">🪙 <%= coins.amount %></div>
           <div class="coin-info">
             <div>Vyražených mincí: <strong><%= coins.amount %></strong></div>
-            <div>Šlechtici v armádě: <strong><%= units?.noble||0 %></strong></div>
-            <div style="margin-top:6px;font-size:0.82rem">Pro <strong><%= (units?.noble||0) + 1 %>.</strong> šlechtice potřebuješ: <strong style="color:#ffd700"><%= coinsNeeded %> mincí</strong></div>
-            <div style="font-size:0.78rem;color:#c8961e;margin-top:2px">= <%= Math.floor(coinsNeeded - (units?.noble||0)) %> vesnic + <%= units?.noble||0 %> šlechticů</div>
+            <div>Šlechtici v armádě: <strong><%= nobleCountTotal %></strong></div>
+            <div style="margin-top:6px;font-size:0.82rem">Pro <strong><%= nobleCountTotal + 1 %>.</strong> šlechtice potřebuješ: <strong style="color:#ffd700"><%= coinsNeeded %> mincí</strong></div>
+            <div style="font-size:0.78rem;color:#c8961e;margin-top:2px">= <%= Math.floor(coinsNeeded - nobleCountTotal) %> vesnic + <%= nobleCountTotal %> šlechticů</div>
           </div>
         </div>
         <p style="font-size:0.85rem;margin-bottom:8px">Cena 1 mince:</p>
@@ -102,7 +102,13 @@
           <% queue.forEach((q,i) => { %>
           <div class="queue-item">
             <span>👑 Šlechtic ve výcviku</span>
-            <span style="color:#8B4513;font-weight:bold"><span class="timer" data-finish="<%= q.finish_time %>"></span></span>
+            <span style="display:flex;align-items:center;gap:10px">
+              <span style="color:#8B4513;font-weight:bold"><span class="timer" data-finish="<%= q.finish_time %>"></span></span>
+              <form method="POST" action="/village/<%= village.id %>/cancel-noble" style="margin:0">
+                <input type="hidden" name="queue_id" value="<%= q.id %>">
+                <button type="submit" style="background:#8B2020;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;font-size:0.78rem">Zrušit</button>
+              </form>
+            </span>
           </div>
           <% }) %>
         </div>
@@ -129,7 +135,7 @@
   <div class="sidebar">
     <div class="sidebar-card">
       <h3>👑 Šlechtici</h3>
-      <p>V armádě: <strong><%= units?.noble||0 %></strong></p>
+      <p>V armádě: <strong><%= nobleCountTotal %></strong></p>
       <p>Zlaté mince: <strong><%= coins.amount %></strong></p>
       <p>Potřeba pro dalšího: <strong><%= coinsNeeded %></strong></p>
     </div>

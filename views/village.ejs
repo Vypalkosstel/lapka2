@@ -40,6 +40,21 @@
   <div class="village-wrap">
     <div class="village-scene">
       <div class="scene-name"><%= village.name %> (<%= village.x %>|<%= village.y %>)</div>
+      <% const incomingCount = (villageIncoming||[]).length; const supportCount = (incomingSupport||[]).length; %>
+      <% if (incomingCount > 0 || supportCount > 0) { %>
+      <div style="position:absolute;top:8px;right:12px;z-index:20;display:flex;gap:6px">
+        <% if (incomingCount > 0) { %>
+        <div style="background:rgba(140,20,20,0.85);border:1px solid #c84040;border-radius:4px;padding:2px 8px;font-size:0.8rem;color:#ffaaaa;font-weight:bold">
+          ⚔️ <%= incomingCount %> útok<%= incomingCount > 1 ? 'ů' : '' %>
+        </div>
+        <% } %>
+        <% if (supportCount > 0) { %>
+        <div style="background:rgba(20,80,20,0.85);border:1px solid #4a8a4a;border-radius:4px;padding:2px 8px;font-size:0.8rem;color:#90ee90;font-weight:bold">
+          🛡️ <%= supportCount %> podpora<%= supportCount > 1 ? 'y' : '' %>
+        </div>
+        <% } %>
+      </div>
+      <% } %>
 
       <%
       const wallBuilding = buildings.find(b => b.type === 'wall');
@@ -381,6 +396,47 @@
   </div>
 </div>
 
+
+
+<% 
+  const allMoves = [
+    ...(villageOutgoing||[]).map(a => ({type:'outgoing', label:'⚔️ Útok na', name: a.target_name, x: a.tx, y: a.ty, time: a.arrive_time})),
+    ...(villageOutgoingBarb||[]).map(a => ({type:'outgoing', label:'⚔️ Útok na', name: a.target_name, x: a.tx, y: a.ty, time: a.arrive_time})),
+    ...(villageIncoming||[]).map(a => ({type:'incoming', label:'⚠️ Útok od', name: a.attacker_name, x: a.ax, y: a.ay, time: a.arrive_time})),
+    ...(villageReturning||[]).map(a => ({type:'return', label:'↩️ Návrat z', name: a.target_name, x: a.tx, y: a.ty, time: a.return_time})),
+    ...(villageReturningBarb||[]).map(a => ({type:'return', label:'↩️ Návrat z', name: a.target_name, x: a.tx, y: a.ty, time: a.return_time})),
+  ].sort((a,b) => a.time - b.time).slice(0,20);
+%>
+<% if (allMoves.length > 0) { %>
+<div style="max-width:900px;margin:18px auto 0 auto;padding:0 12px">
+  <div style="background:linear-gradient(180deg,#3a2a0f,#2a1f0a);border:2px solid #8B6914;border-radius:8px;overflow:hidden">
+    <div style="background:linear-gradient(180deg,#5a3e1b,#3a2a0f);padding:8px 14px;font-size:0.95rem;font-weight:bold;color:#f5d78e;letter-spacing:1px">
+      📋 Pohyby (<%= allMoves.length %>)
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:0.82rem">
+      <thead>
+        <tr style="background:rgba(0,0,0,0.2);color:#c8a96e">
+          <th style="padding:5px 10px;text-align:left">Typ</th>
+          <th style="padding:5px 10px;text-align:left">Cíl / Zdroj</th>
+          <th style="padding:5px 10px;text-align:left">Pozice</th>
+          <th style="padding:5px 10px;text-align:right">Čas</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% allMoves.forEach((m,i) => { %>
+        <tr style="border-top:1px solid rgba(139,105,20,0.3);background:<%= m.type==='incoming' ? 'rgba(180,30,30,0.15)' : m.type==='return' ? 'rgba(30,100,30,0.15)' : 'rgba(0,0,0,0.1)' %>">
+          <td style="padding:5px 10px;color:<%= m.type==='incoming' ? '#ff8080' : m.type==='return' ? '#90ee90' : '#f5d78e' %>"><%= m.label %></td>
+          <td style="padding:5px 10px;color:#e8d5a0"><%= m.name %></td>
+          <td style="padding:5px 10px;color:#a89060">[<%= m.x %>, <%= m.y %>]</td>
+          <td style="padding:5px 10px;text-align:right;color:#f5d78e"><span class="timer" data-finish="<%= m.time %>"></span></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<% } %>
+
 <script>
 const production = <%- JSON.stringify(production) %>;
 let wood=<%= resources.wood %>, clay=<%= resources.clay %>, iron=<%= resources.iron %>;
@@ -397,5 +453,23 @@ setInterval(()=>{
 function fmt(s){if(s<=0)return'Hotovo';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
 const cd=document.getElementById('countdown');
 if(cd){const f=parseInt(cd.dataset.finish);setInterval(()=>{const l=f-Math.floor(Date.now()/1000);cd.textContent=fmt(l);if(l<=0)location.reload();},1000);}
+function startTimers(){
+  document.querySelectorAll('.timer[data-finish]').forEach(el=>{
+    if(el._timerStarted) return; el._timerStarted=true;
+    const f=parseInt(el.dataset.finish);
+    function update(){
+      const l=f-Math.floor(Date.now()/1000);
+      const d=new Date(f*1000);
+      const hh=String(d.getHours()).padStart(2,'0');
+      const mm=String(d.getMinutes()).padStart(2,'0');
+      const ss=String(d.getSeconds()).padStart(2,'0');
+      el.textContent=hh+':'+mm+':'+ss+' ('+fmt(l)+')';
+      if(l<=0)location.reload();
+    }
+    update(); setInterval(update,1000);
+  });
+}
+document.addEventListener('DOMContentLoaded', startTimers);
+startTimers();
 </script>
 </body></html>

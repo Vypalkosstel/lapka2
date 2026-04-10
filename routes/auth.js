@@ -1,86 +1,129 @@
 
 function calculateBattle(attackerUnits, defenderUnits, defenderBuildings) {
-  // Špehové bojují jen proti špehům - ostatní jednotky je nemohou zabít
+  // Špehové bojují jen proti špehům
   const attackerSpies = attackerUnits.spy || 0;
   const defenderSpies = defenderUnits.spy || 0;
   let attackerSpyLoss = 0, defenderSpyLoss = 0;
   if (attackerSpies > 0 && defenderSpies > 0) {
-    attackerSpyLoss = Math.min(attackerSpies, Math.round(attackerSpies * (defenderSpies / (attackerSpies + defenderSpies)) * (0.8 + Math.random() * 0.4)));
-    defenderSpyLoss = Math.min(defenderSpies, Math.round(defenderSpies * (attackerSpies / (attackerSpies + defenderSpies)) * (0.8 + Math.random() * 0.4)));
+    const spyRatio = defenderSpies / (attackerSpies + defenderSpies);
+    attackerSpyLoss = Math.min(attackerSpies, Math.round(attackerSpies * spyRatio));
+    defenderSpyLoss = Math.min(defenderSpies, Math.round(defenderSpies * (1 - spyRatio)));
+  } else if (attackerSpies > 0 && defenderSpies === 0) {
+    attackerSpyLoss = 0; // bez obranných špehů útočníci přežijí
   }
-  // Pokud útočník poslal POUZE špehy - není to bojový útok
+
+  // Pouze špehové = průzkum
   const onlySpies = Object.keys(attackerUnits).every(t => t === 'spy' || (attackerUnits[t] || 0) === 0);
   if (onlySpies) {
     const survivingSpies = attackerSpies - attackerSpyLoss;
     return {
-      attackerWins: survivingSpies > 0,
-      totalAttack: 0,
-      totalDefense: 0,
+      attackerWins: survivingSpies > 0, luck: 0,
+      totalAttack: 0, totalDefense: 0,
       attackerLosses: { spy: attackerSpyLoss },
       defenderLosses: { spy: defenderSpyLoss },
-      wallDamage: 0,
-      spySuccess: survivingSpies > 0,
+      wallDamage: 0, spySuccess: survivingSpies > 0,
       stolenResources: { _capacity: 0 }
     };
   }
 
-  // Bojové jednotky (bez špehů)
   const combatTypes = Object.keys(UNITS).filter(t => t !== 'spy');
-  let totalAttack = 0;
+
+  // Luck: ±25% aplikované na útočnou sílu (z pohledu útočníka)
+  const luck = (Math.random() * 0.5) - 0.25; // -0.25 až +0.25
+  const luckMultiplier = 1 + luck;
+
+  // Útočná síla
+  let totalAttackBase = 0;
   combatTypes.forEach(type => {
     const amt = attackerUnits[type] || 0;
     const u = UNITS[type];
-    if (u && amt > 0) totalAttack += u.attack * amt;
+    if (u && amt > 0) totalAttackBase += u.attack * amt;
   });
+  const totalAttack = Math.round(totalAttackBase * luckMultiplier);
 
-  // Obrana jednotek (bez špehů)
-  let totalDefense = 0, totalDefenseCav = 0;
+  // Obrana jednotek - pěchota vs pěchota, kavalérie vs kavalérie
+  let totalDefenseInf = 0, totalDefenseCav = 0;
   combatTypes.forEach(type => {
     const amt = defenderUnits[type] || 0;
     const u = UNITS[type];
     if (u && amt > 0) {
-      totalDefense += u.defense * amt;
+      totalDefenseInf += u.defense * amt;
       totalDefenseCav += (u.defense_cav || u.defense) * amt;
     }
   });
 
-  // Hradby přidávají bonus k obraně JEDNOTEK (pouze pokud jsou jednotky)
-  // Vzorec z DK: bonus = (20 * wallLevel + 7) / 100 → hradby 20 = 107% bonus
+  // Rozděl útok na pěchotní a kavalérní část
+  let infAttack = 0, cavAttack = 0;
+  combatTypes.forEach(type => {
+    const amt = attackerUnits[type] || 0;
+    const u = UNITS[type];
+    if (!u || amt === 0) return;
+    const str = u.attack * amt * luckMultiplier;
+    if (['light_cav','archer_cav','heavy_cav'].includes(type)) cavAttack += str;
+    else infAttack += str;
+  });
+  const totalAttackForWall = infAttack + cavAttack;
+
+  // Beranidla snižují efektivní level hradeb - vzorec: ramsNeeded = 2*1.09^wallLevel per level
   const wallBuilding = defenderBuildings.find(b => b.type === 'wall');
   const wallLevel = wallBuilding ? wallBuilding.level : 0;
-  const hasDefenders = totalDefense > 0 || totalDefenseCav > 0;
-  // Beranidla snižují efektivní úroveň hradeb při útoku
   const rams = attackerUnits.ram || 0;
-  // Každých ~10 beranidel snižuje efekt hradeb o 1 úroveň (max snížení = wallLevel)
-  const wallReduction = Math.min(wallLevel, Math.floor(rams / 10));
+  let wallReduction = 0;
+  if (rams > 0 && wallLevel > 0) {
+    // Kolik levelů hradeb dokáží beranidla snížit
+    for (let lvl = wallLevel; lvl > 0; lvl--) {
+      const ramsNeeded = Math.ceil(2 * Math.pow(1.09, lvl));
+      if (rams >= ramsNeeded * (wallReduction + 1)) wallReduction++;
+      else break;
+    }
+    wallReduction = Math.min(wallLevel, wallReduction);
+  }
   const effectiveWallLevel = wallLevel - wallReduction;
-  if (hasDefenders && effectiveWallLevel > 0) {
-    const wallBonusPct = (20 * effectiveWallLevel + 7) / 100;
-    totalDefense = Math.round(totalDefense * (1 + wallBonusPct));
-    totalDefenseCav = Math.round(totalDefenseCav * (1 + wallBonusPct));
+
+  // Hradební bonus: 1.037^wallLevel na obranu jednotek
+  // + základní obrana hradeb: 20 + 50*wallLevel (rozdělena dle složení útoku)
+  const wallMultiplier = effectiveWallLevel > 0 ? Math.pow(1.037, effectiveWallLevel) : 1;
+  const wallBaseTotal = effectiveWallLevel > 0 ? (20 + 50 * effectiveWallLevel) : 0;
+
+  // Základní obrana hradeb rozdělena dle složení útoku
+  const wallBaseInf = totalAttackForWall > 0 ? wallBaseTotal * (infAttack / totalAttackForWall) : wallBaseTotal / 2;
+  const wallBaseCav = totalAttackForWall > 0 ? wallBaseTotal * (cavAttack / totalAttackForWall) : wallBaseTotal / 2;
+
+  const effectiveDefenseInf = Math.round(totalDefenseInf * wallMultiplier + wallBaseInf);
+  const effectiveDefenseCav = Math.round(totalDefenseCav * wallMultiplier + wallBaseCav);
+
+  // Celková efektivní obrana (vážený průměr dle složení útoku)
+  let effectiveDefense;
+  if (infAttack + cavAttack === 0) {
+    effectiveDefense = Math.max(1, Math.round((effectiveDefenseInf + effectiveDefenseCav) / 2));
+  } else {
+    effectiveDefense = Math.max(1, Math.round(
+      (effectiveDefenseInf * infAttack + effectiveDefenseCav * cavAttack) / (infAttack + cavAttack)
+    ));
   }
 
-  // Základní obrana hradeb (funguje i bez jednotek)
-  const wallBaseDefVal = WALL_BASE_DEFENSE[effectiveWallLevel] || 0;
-  const effectiveDefense = Math.max(1, Math.round((totalDefense + totalDefenseCav) / 2) + wallBaseDefVal);
-  const attackerWins = totalAttack > (hasDefenders ? effectiveDefense : 0);
+  const attackerWins = totalAttack > effectiveDefense;
 
-  // Ztráty
+  // Ztráty - square root formula z originálního DK
+  // winner_loss_ratio = (loser/winner)^0.5 / (winner/loser)
   let attackerLosses = {}, defenderLosses = {};
   if (attackerWins) {
-    // Ratio zahrnuje i základní obranu hradeb (wallBaseDefVal)
-    const ratio = effectiveDefense / Math.max(1, totalAttack);
+    // Obránce ztrácí vše
+    combatTypes.forEach(type => { defenderLosses[type] = defenderUnits[type] || 0; });
+    // Útočník: winner_loss_ratio = (def/atk)^1.5
+    const ratio = Math.pow(effectiveDefense / Math.max(1, totalAttack), 1.5);
     combatTypes.forEach(type => {
       const amt = attackerUnits[type] || 0;
-      attackerLosses[type] = Math.min(amt, Math.round(amt * ratio * (0.5 + Math.random() * 0.3)));
+      attackerLosses[type] = Math.min(amt, Math.round(amt * ratio));
     });
-    combatTypes.forEach(type => { defenderLosses[type] = defenderUnits[type] || 0; });
   } else {
+    // Útočník ztrácí vše
     combatTypes.forEach(type => { attackerLosses[type] = attackerUnits[type] || 0; });
-    const ratio = totalAttack / Math.max(1, effectiveDefense);
+    // Obránce: winner_loss_ratio = (atk/def)^1.5
+    const ratio = Math.pow(totalAttack / Math.max(1, effectiveDefense), 1.5);
     combatTypes.forEach(type => {
       const amt = defenderUnits[type] || 0;
-      defenderLosses[type] = Math.min(amt, Math.round(amt * ratio * (0.5 + Math.random() * 0.3)));
+      defenderLosses[type] = Math.min(amt, Math.round(amt * ratio));
     });
   }
 
@@ -88,36 +131,72 @@ function calculateBattle(attackerUnits, defenderUnits, defenderBuildings) {
   attackerLosses.spy = attackerSpyLoss;
   defenderLosses.spy = defenderSpyLoss;
 
-  // Fyzické poškození hradeb po útoku - POUZE beranidly (katapulty ničí budovy, ne hradby)
+  // Poškození hradeb beranidly po boji
   const survivingRams = (attackerUnits.ram || 0) - (attackerLosses.ram || 0);
   let wallDamage = 0;
-  if (attackerWins && wallLevel > 0 && survivingRams > 0) {
-    // Každých 20 přeživších beranidel sníží hradby o 1 úroveň
-    wallDamage = Math.min(wallLevel, Math.floor(survivingRams / 20));
+  if (wallLevel > 0 && survivingRams > 0) {
+    // Vzorec: levels_downgraded = (rams - 2*1.09^wallLevel) / (4*1.09^wallLevel) + 1
+    const ramsBase = 2 * Math.pow(1.09, wallLevel);
+    if (attackerWins) {
+      wallDamage = Math.max(0, Math.min(wallLevel, Math.floor((survivingRams - ramsBase) / (2 * ramsBase) + 1)));
+    } else {
+      // Při prohře - poměrné poškození
+      const defLostRatio = effectiveDefense > 0 ? Math.min(1, totalAttack / effectiveDefense) : 0;
+      const effectiveRams = Math.floor(survivingRams * defLostRatio);
+      wallDamage = Math.max(0, Math.min(wallLevel, Math.floor((effectiveRams - ramsBase) / (2 * ramsBase) + 1)));
+    }
   }
 
   // Kapacita rabování
   let carryCapacity = 0;
   combatTypes.forEach(type => {
-    const amt = (attackerUnits[type] || 0) - (attackerLosses[type] || 0);
+    const surviving = (attackerUnits[type] || 0) - (attackerLosses[type] || 0);
     const u = UNITS[type];
-    if (u && amt > 0) carryCapacity += u.carry * amt;
+    if (u && surviving > 0) carryCapacity += u.carry * surviving;
   });
 
-  return { attackerWins, totalAttack, totalDefense: effectiveDefense, attackerLosses, defenderLosses, wallDamage, spySuccess: false, stolenResources: { _capacity: carryCapacity } };
+  // Katapulty
+  const survivingCatapults = (attackerUnits.catapult || 0) - (attackerLosses.catapult || 0);
+  const catapultDamage = attackerWins ? Math.floor(survivingCatapults / 5) : 0;
+
+  const survivingSpiesCombined = attackerSpies - attackerSpyLoss;
+  return {
+    attackerWins, luck: Math.round(luck * 100),
+    totalAttack, totalDefense: effectiveDefense,
+    attackerLosses, defenderLosses,
+    wallDamage, catapultDamage,
+    spySuccess: survivingSpiesCombined > 0,
+    stolenResources: { _capacity: carryCapacity }
+  };
 }
 
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
 const Database = require('better-sqlite3');
-const db = new Database('./game.sqlite');
+const db = new Database('/var/www/lapka2-game/game.sqlite');
 db.exec('CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, password TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)');
 db.exec('CREATE TABLE IF NOT EXISTS worlds (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, speed INTEGER DEFAULT 1, active INTEGER DEFAULT 1)');
 db.exec('CREATE TABLE IF NOT EXISTS barbarian_attacks (id INTEGER PRIMARY KEY AUTOINCREMENT, attacker_village_id INTEGER, barb_village_id INTEGER, units_sent TEXT, arrive_time INTEGER, status TEXT DEFAULT \'traveling\', created_at INTEGER)');
 db.exec('CREATE TABLE IF NOT EXISTS villages (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, world_id INTEGER, name TEXT, x INTEGER, y INTEGER, last_updated INTEGER DEFAULT 0, FOREIGN KEY(user_id) REFERENCES users(id), FOREIGN KEY(world_id) REFERENCES worlds(id))');
 db.exec('CREATE TABLE IF NOT EXISTS resources (id INTEGER PRIMARY KEY AUTOINCREMENT, village_id INTEGER UNIQUE, wood REAL DEFAULT 100, clay REAL DEFAULT 100, iron REAL DEFAULT 100, FOREIGN KEY(village_id) REFERENCES villages(id))');
 db.exec('CREATE TABLE IF NOT EXISTS buildings (id INTEGER PRIMARY KEY AUTOINCREMENT, village_id INTEGER, type TEXT, level INTEGER DEFAULT 0, upgrade_finish INTEGER DEFAULT 0, FOREIGN KEY(village_id) REFERENCES villages(id))');
+db.exec('CREATE TABLE IF NOT EXISTS units (id INTEGER PRIMARY KEY AUTOINCREMENT, village_id INTEGER UNIQUE, spear INTEGER DEFAULT 0, sword INTEGER DEFAULT 0, axe INTEGER DEFAULT 0, archer INTEGER DEFAULT 0, spy INTEGER DEFAULT 0, light_cav INTEGER DEFAULT 0, archer_cav INTEGER DEFAULT 0, heavy_cav INTEGER DEFAULT 0, ram INTEGER DEFAULT 0, catapult INTEGER DEFAULT 0, paladin INTEGER DEFAULT 0, noble INTEGER DEFAULT 0)');
+db.exec('CREATE TABLE IF NOT EXISTS attacks (id INTEGER PRIMARY KEY AUTOINCREMENT, attacker_village_id INTEGER, defender_village_id INTEGER, units_sent TEXT, arrive_time INTEGER, status TEXT DEFAULT \'traveling\', created_at INTEGER, return_time INTEGER DEFAULT 0, catapult_target TEXT DEFAULT \'townhall\')');
+db.exec('CREATE TABLE IF NOT EXISTS support (id INTEGER PRIMARY KEY AUTOINCREMENT, from_village_id INTEGER, to_village_id INTEGER, units TEXT, arrive_time INTEGER, status TEXT DEFAULT \'traveling\', created_at INTEGER)');
+db.exec('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, from_user_id INTEGER, to_user_id INTEGER, subject TEXT, body TEXT, read INTEGER DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)');
+db.exec('CREATE TABLE IF NOT EXISTS battle_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, attacker_user_id INTEGER, defender_user_id INTEGER, attacker_village_id INTEGER, defender_village_id INTEGER, attacker_units_sent TEXT, attacker_losses TEXT, defender_losses TEXT, stolen_wood INTEGER DEFAULT 0, stolen_clay INTEGER DEFAULT 0, stolen_iron INTEGER DEFAULT 0, wall_before INTEGER DEFAULT 0, wall_after INTEGER DEFAULT 0, attacker_wins INTEGER DEFAULT 0, total_attack INTEGER DEFAULT 0, total_defense INTEGER DEFAULT 0, created_at INTEGER, spy_buildings TEXT, spy_units TEXT, spy_resources TEXT, read INTEGER DEFAULT 0)');
+db.exec('CREATE TABLE IF NOT EXISTS build_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, village_id INTEGER, building_type TEXT, target_level INTEGER, finish_time INTEGER)');
+db.exec('CREATE TABLE IF NOT EXISTS training_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, village_id INTEGER, unit_type TEXT, amount INTEGER, finish_time INTEGER, given INTEGER DEFAULT 0, created_at INTEGER)');
+db.exec('CREATE TABLE IF NOT EXISTS research (id INTEGER PRIMARY KEY AUTOINCREMENT, village_id INTEGER, unit_type TEXT, researched INTEGER DEFAULT 0)');
+db.exec('CREATE TABLE IF NOT EXISTS research_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, village_id INTEGER, unit_type TEXT, finish_time INTEGER)');
+db.exec('CREATE TABLE IF NOT EXISTS spy_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, attacker_user_id INTEGER, defender_village_id INTEGER, buildings TEXT, units TEXT, resources TEXT, created_at INTEGER)');
+db.exec('CREATE TABLE IF NOT EXISTS coins (id INTEGER PRIMARY KEY AUTOINCREMENT, village_id INTEGER UNIQUE, amount INTEGER DEFAULT 0)');
+db.exec('CREATE TABLE IF NOT EXISTS tribes (id INTEGER PRIMARY KEY AUTOINCREMENT, world_id INTEGER, name TEXT, tag TEXT, leader_id INTEGER, description TEXT, created_at INTEGER)');
+db.exec('CREATE TABLE IF NOT EXISTS tribe_members (id INTEGER PRIMARY KEY AUTOINCREMENT, tribe_id INTEGER, user_id INTEGER, role TEXT DEFAULT \'member\', joined_at INTEGER)');
+db.exec('CREATE TABLE IF NOT EXISTS tribe_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, tribe_id INTEGER, user_id INTEGER, message TEXT, created_at INTEGER)');
+db.exec('CREATE TABLE IF NOT EXISTS tribe_diplomacy (id INTEGER PRIMARY KEY AUTOINCREMENT, tribe1_id INTEGER, tribe2_id INTEGER, status TEXT, created_at INTEGER)');
+db.exec('CREATE TABLE IF NOT EXISTS barbarian_villages (id INTEGER PRIMARY KEY AUTOINCREMENT, world_id INTEGER, name TEXT, x INTEGER, y INTEGER, points INTEGER DEFAULT 26, wall_level INTEGER DEFAULT 0, wood REAL DEFAULT 500, clay REAL DEFAULT 500, iron REAL DEFAULT 500, last_updated INTEGER DEFAULT 0, buildings TEXT, loyalty INTEGER DEFAULT 100)');
 const world = db.prepare('SELECT id FROM worlds WHERE slug = ?').get('s1');
 if (!world) { db.prepare('INSERT INTO worlds (name, slug, speed) VALUES (?, ?, ?)').run('Svět 1', 's1', 1); }
 function initVillage(villageId) {
@@ -137,7 +216,7 @@ function initVillage(villageId) {
 }
 function getProduction(level) { return Math.round(30 * Math.pow(1.2, level)); }
 function getFarmCapacity(level) {
-  const caps = [240,299,372,463,577,719,897,1120,1398,1744,2176,2717,3390,4232,5280,6589,8225,10267,12812,15989,19952,24896,31073,38784,48388,60379,75341,94000,117288,146315,182609];
+  const caps = [0,240,281,329,386,452,530,622,729,854,1002,1174,1376,1613,1891,2216,2598,3045,3569,4183,4904,5748,6737,7896,9255,10848,12715,14904,17469,20476,24000];
   return caps[Math.min(level, caps.length-1)] || 182609;
 }
 
@@ -154,6 +233,9 @@ function getUsedPopulation(villageId) {
   });
   // Jednotky ve vesnici
   if (units) Object.keys(UNITS).forEach(t => { pop += (units[t] || 0) * (UNITS[t]?.pop || 1); });
+  // Jednotky ve výrobní frontě
+  const trainingQueue = db.prepare("SELECT unit_type, amount FROM training_queue WHERE village_id = ?").all(villageId);
+  trainingQueue.forEach(q => { if(UNITS[q.unit_type]) pop += (q.amount || 0) * (UNITS[q.unit_type].pop || 1); });
   // Cestující jednotky (útoky, barb útoky, podpory)
   const travelAttacks = db.prepare("SELECT units_sent FROM attacks WHERE attacker_village_id = ? AND status = 'traveling'").all(villageId);
   travelAttacks.forEach(a => { const u=JSON.parse(a.units_sent); Object.keys(u).forEach(t => { if(UNITS[t]) pop += (u[t]||0)*(UNITS[t].pop||1); }); });
@@ -235,7 +317,7 @@ const UNITS = {
 };
 
 function getTrainTime(unitType, barrackLevel, worldSpeed) {
-  const base = { spear:960,sword:1200,axe:1080,archer:1440,spy:900,light_cav:1800,archer_cav:2400,heavy_cav:3600,ram:3600,catapult:7200,paladin:14400,noble:86400 };
+  const base = { spear:2880,sword:3600,axe:3240,archer:4320,spy:2700,light_cav:5400,archer_cav:7200,heavy_cav:10800,ram:10800,catapult:21600,paladin:43200,noble:259200 };
   const t = base[unitType] || 960;
   const speed = worldSpeed || 1;
   // Kasárna zkracuje čas podle vzorce z DK: bonus = 1 + (level-1) * 0.02
@@ -279,7 +361,7 @@ const BUILDING_COSTS = {
   stable:    { wood: 270, clay: 240, iron: 260, factor: 1.26 },
   workshop:  { wood: 300, clay: 240, iron: 260, factor: 1.26 },
   statue:    { wood: 220, clay: 220, iron: 220, factor: 1.26 },
-  manor:     { wood: 580, clay: 460, iron: 420, factor: 1.26 },
+  manor:     { wood: 15000, clay: 25000, iron: 10000, factor: 1.26 },
   wall:      { wood: 50,  clay: 100, iron: 20,  factor: 1.26 }
 };
 
@@ -414,29 +496,30 @@ function calcBarbPoints(buildings) {
 
 function generateBarbBuildings(points, wallLevel) {
   // Barbaři stavějí budovy náhodně podle bodů
-  // Přibližná úroveň budov podle bodů (26 = start, 12154 = full)
-  const ratio = Math.min(1, points / 12154);
-  const lvl = (max) => Math.round(ratio * max * (0.7 + Math.random() * 0.3));
+  // 26 bodů = start (level 1 budovy), 12154 = plná vesnice
+  const ratio = Math.min(1, Math.max(0, (points - 26) / (12154 - 26)));
+  const rnd = () => 0.8 + Math.random() * 0.4;
+  const lvl = (min, max) => Math.min(max, Math.max(min, Math.round(min + ratio * (max - min) * rnd())));
   return [
-    { type: 'townhall',     level: Math.max(1, lvl(30)) },
-    { type: 'barracks',     level: lvl(25) },
-    { type: 'smithy',       level: lvl(20) },
-    { type: 'stable',       level: lvl(20) },
-    { type: 'workshop',     level: lvl(15) },
-    { type: 'market',       level: lvl(25) },
-    { type: 'wood_camp',    level: Math.max(1, lvl(30)) },
-    { type: 'clay_pit',     level: Math.max(1, lvl(30)) },
-    { type: 'iron_mine',    level: Math.max(1, lvl(30)) },
-    { type: 'warehouse',    level: Math.max(1, lvl(30)) },
-    { type: 'farm',         level: Math.max(1, lvl(30)) },
-    { type: 'hiding_place', level: lvl(10) },
+    { type: 'townhall',     level: lvl(1, 30) },
+    { type: 'barracks',     level: lvl(1, 25) },
+    { type: 'smithy',       level: lvl(1, 20) },
+    { type: 'stable',       level: lvl(0, 20) },
+    { type: 'workshop',     level: lvl(0, 15) },
+    { type: 'market',       level: lvl(1, 25) },
+    { type: 'wood_camp',    level: lvl(1, 30) },
+    { type: 'clay_pit',     level: lvl(1, 30) },
+    { type: 'iron_mine',    level: lvl(1, 30) },
+    { type: 'warehouse',    level: lvl(1, 30) },
+    { type: 'farm',         level: lvl(1, 30) },
+    { type: 'hiding_place', level: lvl(0, 10) },
     { type: 'wall',         level: wallLevel || 0 }
   ];
 }
 
 function getBuildTime(level, townhallLevel) {
-  const base = Math.round(60 * Math.pow(1.5, level));
-  const thBonus = 1 + (townhallLevel || 0) * 0.05; // každá úroveň HB snižuje čas o 5%
+  const base = Math.round(2700 * Math.pow(1.17, level - 1));
+  const thBonus = 1 + (townhallLevel || 0) * 0.05;
   return Math.round(base / thBonus);
 }
 function updateResources(villageId) {
@@ -469,14 +552,20 @@ router.use((req, res, next) => {
     // Najdi aktuální vesnici
     const worldId = req.session.worldId;
     let currentVillage = null;
-    if (worldId) {
+    const urlVillageMatch = req.path.match(/^\/village\/(\d+)/);
+    const mapVidMatch = req.path.match(/^\/world\/\d+\/map/) ? req.query.vid : null;
+    const villageId = urlVillageMatch ? urlVillageMatch[1] : (mapVidMatch || req.session.villageId);
+    if (villageId) {
+      currentVillage = db.prepare('SELECT v.*, w.name as world_name, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(villageId, userId);
+    }
+    if (!currentVillage && worldId) {
       currentVillage = db.prepare('SELECT v.*, w.name as world_name, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.user_id = ? AND v.world_id = ? LIMIT 1').get(userId, worldId);
     }
     if (!currentVillage) {
       currentVillage = db.prepare('SELECT v.*, w.name as world_name FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.user_id = ? LIMIT 1').get(userId);
     }
     
-    const playerWorlds = db.prepare('SELECT w.*, v.id as village_id FROM worlds w JOIN villages v ON v.world_id = w.id WHERE v.user_id = ?').all(userId);
+    const playerWorlds = db.prepare('SELECT DISTINCT w.*, MIN(v.id) as village_id FROM worlds w JOIN villages v ON v.world_id = w.id WHERE v.user_id = ? GROUP BY w.id').all(userId);
     const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(userId).c;
     
     let globalResources = null, globalCap = 1000, globalFarmCap = 240, globalUsedPop = 0;
@@ -492,6 +581,8 @@ router.use((req, res, next) => {
     }
     
     res.locals.globalVillage = currentVillage;
+    const pathMatch = req.path.match(/\/village\/\d+(.*)/);
+    res.locals.currentPath = pathMatch ? pathMatch[1] : '';
     res.locals.globalResources = globalResources;
     res.locals.globalCap = globalCap;
     res.locals.globalFarmCap = globalFarmCap;
@@ -500,8 +591,34 @@ router.use((req, res, next) => {
     res.locals.globalUnreadCount = unreadCount;
     const unreadNotif = db.prepare('SELECT COUNT(*) as c FROM battle_reports WHERE (defender_user_id = ? OR attacker_user_id = ?) AND read = 0').get(userId, userId).c;
     res.locals.globalUnreadNotif = unreadNotif;
+    if (currentVillage) {
+      const nextEvent = db.prepare("SELECT MIN(arrive_time) as t FROM attacks WHERE defender_village_id = ? AND status = 'traveling'").get(currentVillage.id);
+      const nextReturn = db.prepare("SELECT MIN(return_time) as t FROM attacks WHERE attacker_village_id = ? AND status = 'returning'").get(currentVillage.id);
+      const times = [nextEvent?.t, nextReturn?.t].filter(Boolean);
+      res.locals.globalNextEvent = times.length ? Math.min(...times) : null;
+    } else {
+      res.locals.globalNextEvent = null;
+    }
     res.locals.globalUsername = req.session.username;
+    // Celkový počet příchozích útoků na všechny vesnice hráče
+    if (currentVillage) {
+      const allMyVillages = db.prepare('SELECT id FROM villages WHERE user_id = ? AND world_id = ?').all(userId, currentVillage.world_id).map(v => v.id);
+      if (allMyVillages.length > 0) {
+        const ph = allMyVillages.map(() => '?').join(',');
+        res.locals.globalTotalIncoming = db.prepare("SELECT COUNT(*) as c FROM attacks WHERE defender_village_id IN (" + ph + ") AND status = 'traveling'").get(...allMyVillages).c;
+      } else {
+        res.locals.globalTotalIncoming = 0;
+      }
+    } else {
+      res.locals.globalTotalIncoming = 0;
+    }
   res.locals.globalUserId = req.session.userId;
+    if (currentVillage) {
+      const worldVillages = db.prepare("SELECT id, name FROM villages WHERE user_id = ? AND world_id = ? ORDER BY id").all(userId, currentVillage.world_id);
+      res.locals.globalWorldVillages = worldVillages;
+    } else {
+      res.locals.globalWorldVillages = [];
+    }
   } catch(e) {}
   next();
 });
@@ -556,11 +673,20 @@ router.get('/village/:id', requireLogin, (req, res) => {
   const usedPop = getUsedPopulation(village.id);
   const villagePoints = getVillagePoints(village.id, db);
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
-  const playerWorlds = db.prepare('SELECT w.*, v.id as village_id FROM worlds w JOIN villages v ON v.world_id = w.id WHERE v.user_id = ?').all(req.session.userId);
+  const playerWorlds = db.prepare('SELECT DISTINCT w.*, MIN(v.id) as village_id FROM worlds w JOIN villages v ON v.world_id = w.id WHERE v.user_id = ? GROUP BY w.id').all(req.session.userId);
   req.session.worldId = village.world_id;
+  req.session.villageId = village.id;
+  req.session.villageId = village.id;
   const units = db.prepare('SELECT * FROM units WHERE village_id = ?').get(village.id);
   req.session.worldId = village.world_id;
-  res.render('village', { village, resources, buildings, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, villagePoints, unreadCount, farmCap, usedPop, playerWorlds, units });
+  req.session.villageId = village.id;
+  const villageIncomingSupport = db.prepare("SELECT s.*, v.name as from_name FROM support s JOIN villages v ON s.from_village_id = v.id WHERE s.to_village_id = ? AND s.status = 'traveling' ORDER BY s.arrive_time").all(village.id);
+  const villageOutgoing = db.prepare("SELECT a.*, v.name as target_name, v.x as tx, v.y as ty FROM attacks a JOIN villages v ON a.defender_village_id = v.id WHERE a.attacker_village_id = ? AND a.status = 'traveling' ORDER BY a.arrive_time").all(village.id);
+  const villageOutgoingBarb = db.prepare("SELECT ba.*, COALESCE(bv.name,'Barbarská vesnice') as target_name, bv.x as tx, bv.y as ty FROM barbarian_attacks ba LEFT JOIN barbarian_villages bv ON ba.barb_village_id = bv.id WHERE ba.attacker_village_id = ? AND ba.status = 'traveling' ORDER BY ba.arrive_time").all(village.id);
+  const villageIncoming = db.prepare("SELECT a.*, COALESCE(v.name, bv.name, 'Neznámý') as attacker_name, COALESCE(v.x, bv.x, 0) as ax, COALESCE(v.y, bv.y, 0) as ay FROM attacks a LEFT JOIN villages v ON a.attacker_village_id = v.id LEFT JOIN barbarian_villages bv ON a.attacker_village_id = bv.id WHERE a.defender_village_id = ? AND a.status = 'traveling' ORDER BY a.arrive_time").all(village.id);
+  const villageReturning = db.prepare("SELECT a.*, v.name as target_name, v.x as tx, v.y as ty FROM attacks a JOIN villages v ON a.defender_village_id = v.id WHERE a.attacker_village_id = ? AND a.status = 'returning' ORDER BY a.return_time").all(village.id);
+  const villageReturningBarb = db.prepare("SELECT ba.*, COALESCE(bv.name,'Barbarská vesnice') as target_name, bv.x as tx, bv.y as ty FROM barbarian_attacks ba LEFT JOIN barbarian_villages bv ON ba.barb_village_id = bv.id WHERE ba.attacker_village_id = ? AND ba.status = 'returning' ORDER BY ba.return_time").all(village.id);
+  res.render('village', { village, resources, buildings, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, villagePoints, unreadCount, farmCap, usedPop, playerWorlds, units, villageOutgoing, villageOutgoingBarb, villageIncoming, villageReturning, villageReturningBarb, incomingSupport: villageIncomingSupport });
 });
 router.post('/village/:id/upgrade', requireLogin, (req, res) => {
   const { building_type } = req.body;
@@ -592,12 +718,12 @@ router.post('/village/:id/upgrade', requireLogin, (req, res) => {
   const farmCapCheck = getFarmCapacity(farmLvlCheck);
   const usedPopCheck = getUsedPopulation(village.id);
   const popCost = getBuildingPopCost(building_type, nextLevel);
-  if (usedPopCheck + popCost > farmCapCheck) return res.redirect('/village/' + village.id + '/townhall?error=population');
+  if (building_type !== 'farm' && usedPopCheck + popCost > farmCapCheck) return res.redirect('/village/' + village.id + '/townhall?error=population');
   // Zjisti čas dokončení - navazuje na poslední ve frontě
   const lastInQueue = db.prepare('SELECT MAX(finish_time) as last FROM build_queue WHERE village_id = ?').get(village.id);
   const startTime = Math.max(now, lastInQueue?.last || 0);
   const townhallLvl = db.prepare("SELECT level FROM buildings WHERE village_id = ? AND type = 'townhall'").get(village.id)?.level || 1;
-  const buildTime = Math.round(getBuildTime(nextLevel - 1, townhallLvl) / (village.world_speed || 1));
+  const buildTime = Math.round(getBuildTime(nextLevel, townhallLvl) / (village.world_speed || 1));
   const finishTime = startTime + buildTime;
   db.prepare('UPDATE resources SET wood = wood - ?, clay = clay - ?, iron = iron - ? WHERE village_id = ?').run(cost.wood, cost.clay, cost.iron, village.id);
   db.prepare('INSERT INTO build_queue (village_id, building_type, target_level, finish_time) VALUES (?, ?, ?, ?)').run(village.id, building_type, nextLevel, finishTime);
@@ -673,13 +799,17 @@ router.get('/world/:worldId/map', requireLogin, (req, res) => {
   const villagesRaw = db.prepare(`SELECT v.*, u.username, t.id as tribe_id, t.tag as tribe_tag FROM villages v JOIN users u ON v.user_id = u.id LEFT JOIN tribe_members tm ON tm.user_id = u.id AND tm.tribe_id IN (SELECT id FROM tribes WHERE world_id = v.world_id) LEFT JOIN tribes t ON t.id = tm.tribe_id WHERE v.world_id = ?`).all(req.params.worldId);
   const villages = villagesRaw.map(v => ({ ...v, points: getVillagePoints(v.id, db) }));
   const barbVillages = db.prepare('SELECT * FROM barbarian_villages WHERE world_id = ?').all(req.params.worldId);
-  const myVillage = db.prepare('SELECT * FROM villages WHERE user_id = ? AND world_id = ?').get(req.session.userId, req.params.worldId);
+  const requestedVid = req.query.vid ? parseInt(req.query.vid) : null;
+  const myVillage = requestedVid
+    ? db.prepare('SELECT * FROM villages WHERE id = ? AND user_id = ? AND world_id = ?').get(requestedVid, req.session.userId, req.params.worldId)
+    : db.prepare('SELECT * FROM villages WHERE user_id = ? AND world_id = ?').get(req.session.userId, req.params.worldId);
+  const myVillageIds = db.prepare('SELECT id FROM villages WHERE user_id = ? AND world_id = ?').all(req.session.userId, req.params.worldId).map(v => v.id);
   const unreadCountM = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   const myVillageId = myVillage ? myVillage.id : null;
   const outgoingAttacks = myVillageId ? db.prepare("SELECT a.*, v.x as tx, v.y as ty FROM attacks a JOIN villages v ON a.defender_village_id = v.id WHERE a.attacker_village_id = ? AND a.status = 'traveling'").all(myVillageId) : [];
   const outgoingBarbAttacks = myVillageId ? db.prepare("SELECT a.*, b.x as tx, b.y as ty FROM barbarian_attacks a JOIN barbarian_villages b ON a.barb_village_id = b.id WHERE a.attacker_village_id = ? AND a.status = 'traveling'").all(myVillageId) : [];
   const outgoingSupports = myVillageId ? db.prepare("SELECT s.*, v.x as tx, v.y as ty FROM support s JOIN villages v ON s.to_village_id = v.id WHERE s.from_village_id = ? AND s.status = 'traveling'").all(myVillageId) : [];
-  res.render('map', { world, villages, barbVillages, myVillage, username: req.session.username, unreadCount: unreadCountM, outgoingAttacks, outgoingBarbAttacks, outgoingSupports });
+  res.render('map', { world, villages, barbVillages, myVillage, myVillageIds, username: req.session.username, unreadCount: unreadCountM, outgoingAttacks, outgoingBarbAttacks, outgoingSupports, currentPage: 'map' });
 });
 
 router.get('/village/:id/building/:type', requireLogin, (req, res) => {
@@ -701,19 +831,27 @@ router.get('/village/:id/building/:type', requireLogin, (req, res) => {
   const production = { wood: getProduction(woodLevel)*worldSpeedTH, clay: getProduction(clayLevel)*worldSpeedTH, iron: getProduction(ironLevel)*worldSpeedTH };
   const isBuilding = buildings.some(b => b.upgrade_finish > now);
   const unreadCountB = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
-  res.render('building', { village, resources, buildings, building, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, unreadCount: unreadCountB });
+  const MAX_LEVELS_B = {townhall:30,wood_camp:30,clay_pit:30,iron_mine:30,farm:30,warehouse:30,market:15,barracks:25,smithy:20,stable:20,workshop:15,statue:5,manor:1,hiding_place:10,wall:20};
+  const maxLevel = MAX_LEVELS_B[building.type] || 30;
+  res.render('building', { village, resources, buildings, building, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, unreadCount: unreadCountB, maxLevel });
 });
 
 router.get('/world/:worldId/ranking', requireLogin, (req, res) => {
   const world = db.prepare('SELECT * FROM worlds WHERE id = ?').get(req.params.worldId);
   if (!world) return res.redirect('/game');
-  const villagesRaw = db.prepare('SELECT v.*, u.username FROM villages v JOIN users u ON v.user_id = u.id WHERE v.world_id = ?').all(req.params.worldId);
-  const villages = villagesRaw.map(v => ({ ...v, points: getVillagePoints(v.id, db) }));
-  const barbVillages = db.prepare('SELECT * FROM barbarian_villages WHERE world_id = ?').all(req.params.worldId);
-  const ranking = villages.map(v => ({
-    ...v,
-    points: getVillagePoints(v.id, db)
-  })).sort((a,b) => b.points - a.points);
+  const villagesRaw = db.prepare('SELECT v.*, u.username, u.id as uid FROM villages v JOIN users u ON v.user_id = u.id WHERE v.world_id = ?').all(req.params.worldId);
+  // Agreguj po hráčích
+  const playerMap = {};
+  villagesRaw.forEach(v => {
+    const pts = getVillagePoints(v.id, db);
+    if (!playerMap[v.uid]) playerMap[v.uid] = { userId: v.uid, username: v.username, totalPoints: 0, villageCount: 0 };
+    playerMap[v.uid].totalPoints += pts;
+    playerMap[v.uid].villageCount += 1;
+  });
+  const ranking = Object.values(playerMap).map(p => ({
+    ...p,
+    avgPoints: Math.round(p.totalPoints / p.villageCount)
+  })).sort((a,b) => b.totalPoints - a.totalPoints);
   const unreadCountR = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   const tribeRanking = db.prepare(`
     SELECT t.*, u.username as leader_name,
@@ -776,14 +914,15 @@ router.get('/notifications', requireLogin, (req, res) => {
   const perPage = 15;
   const offset = (page - 1) * perPage;
   let reports = [], outgoing = [], incoming = [], totalReports = 0;
+  const userId = req.session.userId;
+  totalReports = db.prepare("SELECT COUNT(*) as c FROM battle_reports r WHERE r.attacker_user_id = ? OR r.defender_user_id = ? OR (r.defender_village_id IN (SELECT id FROM villages WHERE user_id = ?)) OR (r.attacker_village_id IN (SELECT id FROM villages WHERE user_id = ?))").get(userId, userId, userId, userId).c;
+  reports = db.prepare("SELECT r.*, COALESCE(av.name, bav.name, 'Barbarská vesnice') as attacker_village_name, COALESCE(dv.name, bdv.name, 'Barbarská vesnice') as defender_village_name, COALESCE(au.username,'Barbaři') as attacker_name, COALESCE(du.username,'Barbaři') as defender_name FROM battle_reports r LEFT JOIN villages av ON r.attacker_village_id = av.id LEFT JOIN barbarian_villages bav ON r.attacker_village_id = bav.id LEFT JOIN villages dv ON r.defender_village_id = dv.id LEFT JOIN barbarian_villages bdv ON r.defender_village_id = bdv.id LEFT JOIN users au ON r.attacker_user_id = au.id LEFT JOIN users du ON r.defender_user_id = du.id WHERE r.attacker_user_id = ? OR r.defender_user_id = ? OR r.defender_village_id IN (SELECT id FROM villages WHERE user_id = ?) OR r.attacker_village_id IN (SELECT id FROM villages WHERE user_id = ?) ORDER BY r.created_at DESC LIMIT ? OFFSET ?").all(userId, userId, userId, userId, perPage, offset);
   if (village) {
-    totalReports = db.prepare("SELECT COUNT(*) as c FROM battle_reports r WHERE r.attacker_village_id = ? OR r.defender_village_id = ?").get(village.id, village.id).c;
-    reports = db.prepare("SELECT r.*, av.name as attacker_village_name, COALESCE(dv.name,'Barbarská vesnice') as defender_village_name, au.username as attacker_name, COALESCE(du.username,'Barbaři') as defender_name FROM battle_reports r JOIN villages av ON r.attacker_village_id = av.id LEFT JOIN villages dv ON r.defender_village_id = dv.id JOIN users au ON r.attacker_user_id = au.id LEFT JOIN users du ON r.defender_user_id = du.id WHERE r.attacker_village_id = ? OR r.defender_village_id = ? ORDER BY r.created_at DESC LIMIT ? OFFSET ?").all(village.id, village.id, perPage, offset);
     outgoing = db.prepare("SELECT a.*, v.name as target_name FROM attacks a JOIN villages v ON a.defender_village_id = v.id WHERE a.attacker_village_id = ? AND a.status = 'traveling' ORDER BY a.arrive_time").all(village.id);
     incoming = db.prepare("SELECT a.*, v.name as attacker_name FROM attacks a JOIN villages v ON a.attacker_village_id = v.id WHERE a.defender_village_id = ? AND a.status = 'traveling' ORDER BY a.arrive_time").all(village.id);
   }
   const totalPages = Math.ceil(totalReports / perPage);
-  res.render("notifications", { username: req.session.username, unreadCount, currentPage: "notifications", sessionWorldId: worldId, village, reports, outgoing, incoming, page, totalPages });
+  res.render("notifications", { username: req.session.username, unreadCount, currentPage: "notifications", sessionWorldId: worldId, village, reports, outgoing, incoming, page, totalPages, currentUserId: req.session.userId });
 });
 
 
@@ -821,8 +960,12 @@ router.get('/village/:id/barracks', requireLogin, (req, res) => {
   const farmCapB = getFarmCapacity(farmLevelB);
   const usedPopB = getUsedPopulation(village.id);
   req.session.worldId = village.world_id;
+  req.session.villageId = village.id;
   const researchDone = db.prepare('SELECT unit_type FROM research WHERE village_id = ? AND researched = 1').all(village.id).map(r => r.unit_type);
-  res.render('barracks', { village, resources, buildings, units, queue, queueStable, queueWorkshop, production, cap, now, username: req.session.username, unreadCount, UNITS, getTrainTime, farmCap: farmCapB, usedPop: usedPopB, worldSpeed: village.world_speed || 1, researchDone, RESEARCH });
+  const barrackLvl = buildings.find(b => b.type === 'barracks')?.level || 1;
+  const stableLvl = buildings.find(b => b.type === 'stable')?.level || 1;
+  const workshopLvl = buildings.find(b => b.type === 'workshop')?.level || 1;
+  res.render('barracks', { village, resources, buildings, units, queue, queueStable, queueWorkshop, production, cap, now, username: req.session.username, unreadCount, UNITS, getTrainTime, farmCap: farmCapB, usedPop: usedPopB, worldSpeed: village.world_speed || 1, researchDone, RESEARCH, barrackLvl, stableLvl, workshopLvl });
 });
 
 router.post('/village/:id/train', requireLogin, (req, res) => {
@@ -854,6 +997,7 @@ router.post('/village/:id/train', requireLogin, (req, res) => {
   const placeholders2 = sameBuilding.map(()=>'?').join(',');
   const lastQueue = db.prepare('SELECT MAX(finish_time) as last FROM training_queue WHERE village_id = ? AND unit_type IN (' + placeholders2 + ')').get(village.id, ...sameBuilding);
   const startTime = Math.max(now, lastQueue?.last || 0);
+  console.log('TRAIN DEBUG:', unit_type, bldg.level, worldSpeed, getTrainTime(unit_type, bldg.level, worldSpeed));
   const trainTime = getTrainTime(unit_type, bldg.level, worldSpeed) * amt;
   const finishTime = startTime + trainTime;
   db.prepare('INSERT INTO training_queue (village_id, unit_type, amount, finish_time, given, created_at) VALUES (?, ?, ?, ?, 0, ?)').run(village.id, unit_type, amt, finishTime, now);
@@ -883,13 +1027,15 @@ router.get('/village/:id/attack', requireLogin, (req, res) => {
   // Všechny nepřátelské vesnice ve světě
   const targets = db.prepare('SELECT v.*, u.username as owner FROM villages v JOIN users u ON v.user_id = u.id WHERE v.world_id = ? AND v.user_id != ?').all(village.world_id, req.session.userId);
   req.session.worldId = village.world_id;
+  req.session.villageId = village.id;
   res.render('attack', { village, resources, buildings, units, production, cap, now, username: req.session.username, unreadCount, UNITS, targets, targetVillage });
 });
 
 router.post('/village/:id/attack', requireLogin, (req, res) => {
+  console.log('ATTACK POST received:', req.params.id, req.body);
   const village = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
-  if (!village) return res.redirect('/game');
-  const { target_village_id, ...unitAmounts } = req.body;
+  if (!village) { console.log('Village not found'); return res.redirect('/game'); }
+  const { target_village_id, catapult_target, ...unitAmounts } = req.body;
   const targetVillage = db.prepare('SELECT * FROM villages WHERE id = ? AND world_id = ?').get(target_village_id, village.world_id);
   if (!targetVillage) return res.redirect('/village/' + village.id + '/attack');
 
@@ -917,7 +1063,7 @@ router.post('/village/:id/attack', requireLogin, (req, res) => {
   const now = Math.floor(Date.now() / 1000);
   const arriveTime = now + travelTime;
 
-  db.prepare('INSERT INTO attacks (attacker_village_id, defender_village_id, units_sent, arrive_time, status) VALUES (?, ?, ?, ?, ?)').run(village.id, targetVillage.id, JSON.stringify(unitsSent), arriveTime, 'traveling');
+  db.prepare('INSERT INTO attacks (attacker_village_id, defender_village_id, units_sent, arrive_time, status, created_at, catapult_target) VALUES (?, ?, ?, ?, ?, ?, ?)').run(village.id, targetVillage.id, JSON.stringify(unitsSent), arriveTime, 'traveling', now, catapult_target || 'townhall');
   res.redirect('/village/' + village.id + '/courtyard');
 });
 
@@ -929,7 +1075,8 @@ function processAttacks(villageId) {
   const arrivedAttacks = db.prepare("SELECT * FROM attacks WHERE defender_village_id = ? AND status = 'processing'").all(villageId);
   
   arrivedAttacks.forEach(attack => {
-    const attackerVillage = db.prepare('SELECT * FROM villages WHERE id = ?').get(attack.attacker_village_id);
+    const attackerVillage = db.prepare('SELECT * FROM villages WHERE id = ?').get(attack.attacker_village_id)
+      || { id: attack.attacker_village_id, user_id: null, name: 'Barbaři', x: 0, y: 0 };
     const defenderVillage = db.prepare('SELECT * FROM villages WHERE id = ?').get(villageId);
     const unitsSent = JSON.parse(attack.units_sent);
     const defenderUnits = db.prepare('SELECT * FROM units WHERE village_id = ?').get(villageId) || {};
@@ -959,11 +1106,8 @@ function processAttacks(villageId) {
       const surviving = (unitsSent[type] || 0) - (result.attackerLosses[type] || 0);
       if (surviving > 0) survivingUnits[type] = surviving;
     });
-    if (Object.keys(survivingUnits).length > 0) {
-      Object.keys(survivingUnits).forEach(type => {
-        db.prepare('UPDATE units SET ' + type + ' = ' + type + ' + ? WHERE village_id = ?').run(survivingUnits[type], attack.attacker_village_id);
-      });
-    }
+    const origTravel = Math.max(attack.arrive_time - (attack.created_at || attack.arrive_time), 1);
+    // Nastavení returning se provede níže - po zpracování obsazení vesnice
 
     // Aktualizuj obránce
     Object.keys(result.defenderLosses).forEach(type => {
@@ -974,6 +1118,10 @@ function processAttacks(villageId) {
     // Poškození hradeb - pouze pokud nejde o špehování a jsou beranidla
     if (result.wallDamage > 0 && !result.spySuccess) {
       db.prepare('UPDATE buildings SET level = MAX(0, level - ?) WHERE village_id = ? AND type = ?').run(result.wallDamage, villageId, 'wall');
+    }
+    // Poškození budov katapulty
+    if (result.catapultDamage > 0 && !result.spySuccess && attack.catapult_target) {
+      db.prepare('UPDATE buildings SET level = MAX(0, level - ?) WHERE village_id = ? AND type = ?').run(result.catapultDamage, villageId, attack.catapult_target);
     }
 
     // Špehovací data - pokud přežili špehové
@@ -989,11 +1137,20 @@ function processAttacks(villageId) {
       [...awayAtk, ...awayBarb].forEach(a => { const u = JSON.parse(a.units_sent); Object.keys(u).forEach(t => { awayUnits[t] = (awayUnits[t]||0) + (u[t]||0); }); });
       awaySupp.forEach(s => { const u = JSON.parse(s.units); Object.keys(u).forEach(t => { awayUnits[t] = (awayUnits[t]||0) + (u[t]||0); }); });
       spyUnits = JSON.stringify(awayUnits);
-      spyResources = JSON.stringify({ wood: Math.floor(defenderResources?.wood || 0), clay: Math.floor(defenderResources?.clay || 0), iron: Math.floor(defenderResources?.iron || 0) });
+      const defResAfter = db.prepare('SELECT * FROM resources WHERE village_id = ?').get(villageId);
+      const defBarbAfter = db.prepare('SELECT * FROM barbarian_villages WHERE id = ?').get(villageId);
+      const resAfterWood = defResAfter ? Math.floor(defResAfter.wood || 0) : Math.floor(defBarbAfter?.wood || 0);
+      const resAfterClay = defResAfter ? Math.floor(defResAfter.clay || 0) : Math.floor(defBarbAfter?.clay || 0);
+      const resAfterIron = defResAfter ? Math.floor(defResAfter.iron || 0) : Math.floor(defBarbAfter?.iron || 0);
+      spyResources = JSON.stringify({ wood: resAfterWood, clay: resAfterClay, iron: resAfterIron });
     }
     // Ulož report
     const wallBefore = defenderBuildings.find(b => b.type === 'wall')?.level || 0;
-    db.prepare('INSERT INTO battle_reports (attacker_user_id, defender_user_id, attacker_village_id, defender_village_id, attacker_units_sent, attacker_losses, defender_losses, stolen_wood, stolen_clay, stolen_iron, wall_before, wall_after, attacker_wins, total_attack, total_defense, created_at, spy_buildings, spy_units, spy_resources) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+    const loyaltyBefore = defenderVillage.loyalty !== undefined ? defenderVillage.loyalty : 100;
+    const survivingNoblesCheck = (unitsSent.noble || 0) - (result.attackerLosses.noble || 0);
+    const loyaltyDrop2 = (survivingNoblesCheck > 0 && result.attackerWins) ? Math.floor(20 + Math.random() * 16) : 0;
+    const loyaltyAfter = Math.max(0, loyaltyBefore - loyaltyDrop2);
+    db.prepare('INSERT INTO battle_reports (attacker_user_id, defender_user_id, attacker_village_id, defender_village_id, attacker_units_sent, attacker_losses, defender_losses, stolen_wood, stolen_clay, stolen_iron, wall_before, wall_after, attacker_wins, total_attack, total_defense, created_at, spy_buildings, spy_units, spy_resources, loyalty_before, loyalty_after, luck, defender_units) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
       attackerVillage.user_id, defenderVillage.user_id,
       attack.attacker_village_id, villageId,
       JSON.stringify(unitsSent), JSON.stringify(result.attackerLosses), JSON.stringify(result.defenderLosses),
@@ -1001,14 +1158,18 @@ function processAttacks(villageId) {
       wallBefore, wallBefore - result.wallDamage,
       result.attackerWins ? 1 : 0,
       result.totalAttack, result.totalDefense, now,
-      spyBuildings, spyUnits, spyResources
+      spyBuildings, spyUnits, spyResources,
+      survivingNoblesCheck > 0 ? loyaltyBefore : null, survivingNoblesCheck > 0 ? loyaltyAfter : null,
+      result.luck || 0,
+      JSON.stringify(defenderUnits)
     );
     // Snížení oddanosti šlechticem (20-35 za každého přeživšího šlechtice)
     const survivingNobles = (unitsSent.noble || 0) - (result.attackerLosses.noble || 0);
     if (survivingNobles > 0 && result.attackerWins) {
-      const loyaltyDrop = Math.floor(20 + Math.random() * 16); // 20-35
-      const currentLoyalty = defenderVillage.loyalty !== undefined ? defenderVillage.loyalty : 100;
-      const newLoyalty = currentLoyalty - loyaltyDrop;
+      // Vždy čti aktuální oddanost z DB
+      const freshDefender = db.prepare('SELECT loyalty FROM villages WHERE id = ?').get(villageId);
+      const currentLoyalty = freshDefender ? (freshDefender.loyalty || 100) : 100;
+      const newLoyalty = Math.max(0, currentLoyalty - loyaltyDrop2);
       if (newLoyalty <= 0) {
         // Vesnice se přebírá!
         db.prepare('UPDATE villages SET user_id = ?, loyalty = 25, name = ? WHERE id = ?').run(
@@ -1016,12 +1177,27 @@ function processAttacks(villageId) {
           attackerVillage.name.replace('vesnice', 'dobytá vesnice'),
           villageId
         );
-        // Přesuň budovy a zdroje - vesnice se resetuje na loyaltu 25
+        // Jednotky zůstanou v obsazené vesnici, šlechtic zmizí
+        const conqueredUnits = { ...survivingUnits };
+        delete conqueredUnits.noble;
+        Object.keys(conqueredUnits).forEach(type => {
+          const amt = conqueredUnits[type] || 0;
+          if (amt > 0 && UNITS[type]) {
+            db.prepare('UPDATE units SET ' + type + ' = ' + type + ' + ? WHERE village_id = ?').run(amt, villageId);
+          }
+        });
+        // Útok resolved - jednotky se nevracejí
+        db.prepare("UPDATE attacks SET status = 'resolved', units_sent = '{}' WHERE id = ?").run(attack.id);
       } else {
         db.prepare('UPDATE villages SET loyalty = ? WHERE id = ?').run(newLoyalty, villageId);
+        // Jednotky se vrací zpět
+        db.prepare('UPDATE attacks SET status = ?, return_time = ?, units_sent = ? WHERE id = ?').run('returning', now + origTravel, JSON.stringify(survivingUnits), attack.id);
       }
+    } else {
+      // Bez šlechtice - jednotky se vrací zpět normálně
+      db.prepare('UPDATE attacks SET status = ?, return_time = ?, units_sent = ? WHERE id = ?').run('returning', now + origTravel, JSON.stringify(survivingUnits), attack.id);
     }
-    db.prepare('UPDATE attacks SET status = ? WHERE id = ?').run('resolved', attack.id);
+
   });
 }
 
@@ -1035,18 +1211,20 @@ router.get('/village/:id/reports', requireLogin, (req, res) => {
   const incoming = db.prepare('SELECT a.*, v.name as attacker_name FROM attacks a JOIN villages v ON a.attacker_village_id = v.id WHERE a.defender_village_id = ? AND a.status = ? ORDER BY a.arrive_time').all(village.id, 'traveling');
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   req.session.worldId = village.world_id;
+  req.session.villageId = village.id;
   res.render('reports', { village, reports, outgoing, incoming, now, username: req.session.username, unreadCount, UNITS });
 });
 
 router.get('/village/:id/reports/:reportId', requireLogin, (req, res) => {
   const village = db.prepare('SELECT v.*, w.name as world_name FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
   if (!village) return res.redirect('/game');
-  const report = db.prepare('SELECT r.*, av.name as attacker_village_name, COALESCE(dv.name,\'Barbarská vesnice\') as defender_village_name, au.username as attacker_name, COALESCE(du.username,\'Barbaři\') as defender_name FROM battle_reports r JOIN villages av ON r.attacker_village_id = av.id LEFT JOIN villages dv ON r.defender_village_id = dv.id JOIN users au ON r.attacker_user_id = au.id LEFT JOIN users du ON r.defender_user_id = du.id WHERE r.id = ? AND (r.attacker_user_id = ? OR r.defender_user_id = ?)').get(req.params.reportId, req.session.userId, req.session.userId);
+  const report = db.prepare("SELECT r.*, COALESCE(av.name, bav.name, 'Barbarská vesnice') as attacker_village_name, COALESCE(dv.name, bdv.name, 'Barbarská vesnice') as defender_village_name, COALESCE(au.username,'Barbaři') as attacker_name, COALESCE(du.username,'Barbaři') as defender_name FROM battle_reports r LEFT JOIN villages av ON r.attacker_village_id = av.id LEFT JOIN barbarian_villages bav ON r.attacker_village_id = bav.id LEFT JOIN villages dv ON r.defender_village_id = dv.id LEFT JOIN barbarian_villages bdv ON r.defender_village_id = bdv.id LEFT JOIN users au ON r.attacker_user_id = au.id LEFT JOIN users du ON r.defender_user_id = du.id WHERE r.id = ? AND (r.attacker_user_id = ? OR r.defender_user_id = ?)").get(req.params.reportId, req.session.userId, req.session.userId);
   if (!report) return res.redirect('/village/' + village.id + '/reports');
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   req.session.worldId = village.world_id;
+  req.session.villageId = village.id;
   db.prepare('UPDATE battle_reports SET read = 1 WHERE id = ?').run(req.params.reportId);
-  res.render('report_detail', { village, report, username: req.session.username, unreadCount, UNITS });
+  res.render('report_detail', { village, report, username: req.session.username, unreadCount, UNITS, currentUserId: req.session.userId });
 });
 
 
@@ -1092,6 +1270,7 @@ router.get('/village/:id/attack/barbarian/:barbId', requireLogin, (req, res) => 
   const production = { wood: getProduction(woodLevel)*worldSpeedTH, clay: getProduction(clayLevel)*worldSpeedTH, iron: getProduction(ironLevel)*worldSpeedTH };
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   req.session.worldId = village.world_id;
+  req.session.villageId = village.id;
   res.render('attack_barb', { village, barb: updatedBarb, resources, buildings, units, production, cap, now, username: req.session.username, unreadCount, UNITS });
 });
 
@@ -1102,6 +1281,7 @@ router.post('/village/:id/attack/barbarian/:barbId', requireLogin, (req, res) =>
   if (!barb) return res.redirect('/game');
 
   // Zpracuj odeslané jednotky
+  const catapult_target_barb = req.body.catapult_target || 'townhall';
   const unitsSent = {};
   let hasUnits = false;
   Object.keys(UNITS).forEach(type => {
@@ -1125,7 +1305,7 @@ router.post('/village/:id/attack/barbarian/:barbId', requireLogin, (req, res) =>
   const travelTime = Math.round(distance * slowest * 60 / (village.world_speed || 1));
   const arriveTime = now + travelTime;
 
-  db.prepare('INSERT INTO barbarian_attacks (attacker_village_id, barb_village_id, units_sent, arrive_time, status, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(village.id, barb.id, JSON.stringify(unitsSent), arriveTime, 'traveling', now);
+  db.prepare('INSERT INTO barbarian_attacks (attacker_village_id, barb_village_id, units_sent, arrive_time, status, created_at, catapult_target) VALUES (?, ?, ?, ?, ?, ?, ?)').run(village.id, barb.id, JSON.stringify(unitsSent), arriveTime, 'traveling', now, catapult_target_barb);
 
   res.redirect('/village/' + village.id + '/courtyard');
 });
@@ -1133,7 +1313,6 @@ router.post('/village/:id/attack/barbarian/:barbId', requireLogin, (req, res) =>
 // Zpracuj příchozí útoky na barbary
 function processBarbAttacks() {
   const now = Math.floor(Date.now() / 1000);
-  // Nejdřív označíme útoky jako processing aby se nezpracovaly dvakrát
   db.prepare("UPDATE barbarian_attacks SET status = 'processing' WHERE arrive_time <= ? AND status = 'traveling'").run(now);
   const arrived = db.prepare("SELECT * FROM barbarian_attacks WHERE status = 'processing'").all();
   arrived.forEach(attack => {
@@ -1164,16 +1343,17 @@ function processBarbAttacks() {
       db.prepare('UPDATE barbarian_villages SET wood = wood - ?, clay = clay - ?, iron = iron - ? WHERE id = ?').run(stolenWood, stolenClay, stolenIron, barb.id);
     }
 
-    // Odečti ztráty a vrať přeživší (jednotky jsou již odečteny při odeslání)
-    // Vrať jen přeživší - ztráty zmizí
+    // Ulož přeživší do returning statusu
+    const survivingBarbUnits = {};
     Object.keys(unitsSent).forEach(type => {
       const sent = unitsSent[type] || 0;
       const lost = result.attackerLosses[type] || 0;
       const surviving = sent - lost;
-      if (surviving > 0) db.prepare('UPDATE units SET ' + type + ' = ' + type + ' + ? WHERE village_id = ?').run(surviving, village.id);
+      if (surviving > 0) survivingBarbUnits[type] = surviving;
     });
 
     // Snížení oddanosti barbara šlechticem
+    let wasConquered = false;
     const survivingBarbNobles = (unitsSent.noble || 0) - (result.attackerLosses.noble || 0);
     if (survivingBarbNobles > 0 && result.attackerWins) {
       const loyaltyDrop = Math.floor(20 + Math.random() * 16);
@@ -1191,10 +1371,20 @@ function processBarbAttacks() {
         const barbClay = Math.floor(updatedBarb.clay);
         const barbIron = Math.floor(updatedBarb.iron);
         db.prepare('UPDATE resources SET wood = wood + ?, clay = clay + ?, iron = iron + ? WHERE village_id = ?').run(barbWood, barbClay, barbIron, newVillageId);
+        // Přesun přeživší armády (bez šlechtice) do nové vesnice jako podpora
+        const supportUnits = { ...survivingBarbUnits };
+        delete supportUnits.noble;
+        const hasSupport = Object.values(supportUnits).some(v => v > 0);
+        if (hasSupport) {
+          db.prepare('INSERT INTO support (from_village_id, to_village_id, units, arrive_time, status, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
+            village.id, newVillageId, JSON.stringify(supportUnits), conquestNow, 'active', conquestNow
+          );
+        }
         // Ulož battle report o dobytí
         // Report o dobytí se uloží jako součást normálního battle reportu výše
         // Smaž barbara
         db.prepare('DELETE FROM barbarian_villages WHERE id = ?').run(barb.id);
+        wasConquered = true;
       } else {
         db.prepare('UPDATE barbarian_villages SET loyalty = ? WHERE id = ?').run(newLoyalty, barb.id);
       }
@@ -1215,23 +1405,36 @@ function processBarbAttacks() {
     // Špehovací data bárbara
     const survivingBarbSpies = (unitsSent.spy || 0) - (result.attackerLosses.spy || 0);
     let barbSpyBuildings = null, barbSpyUnits = null, barbSpyResources = null;
-    if (survivingBarbSpies > 0 && result.spySuccess) {
+    if (survivingBarbSpies > 0) {
       const barbBuildingsData = updatedBarb.buildings ? JSON.parse(updatedBarb.buildings) : generateBarbBuildings(updatedBarb.points || 26, barbWall);
       barbSpyBuildings = JSON.stringify(barbBuildingsData);
       barbSpyUnits = JSON.stringify({});
-      barbSpyResources = JSON.stringify({ wood: Math.floor(updatedBarb.wood), clay: Math.floor(updatedBarb.clay), iron: Math.floor(updatedBarb.iron) });
+      barbSpyResources = JSON.stringify({ wood: Math.max(0, Math.floor(updatedBarb.wood) - stolenWood), clay: Math.max(0, Math.floor(updatedBarb.clay) - stolenClay), iron: Math.max(0, Math.floor(updatedBarb.iron) - stolenIron) });
     }
     // Ulož report
     const attackNow = Math.floor(Date.now() / 1000);
-    db.prepare('INSERT INTO battle_reports (attacker_user_id, defender_user_id, attacker_village_id, defender_village_id, attacker_units_sent, attacker_losses, defender_losses, stolen_wood, stolen_clay, stolen_iron, wall_before, wall_after, attacker_wins, total_attack, total_defense, created_at, spy_buildings, spy_units, spy_resources) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+    const barbLoyaltyBefore = updatedBarb.loyalty !== undefined ? updatedBarb.loyalty : 100;
+    const survivingBarbNoblesReport = (unitsSent.noble || 0) - (result.attackerLosses.noble || 0);
+    const barbLoyaltyDrop = (survivingBarbNoblesReport > 0 && result.attackerWins) ? Math.floor(20 + Math.random() * 16) : 0;
+    const barbLoyaltyAfter = Math.max(0, barbLoyaltyBefore - barbLoyaltyDrop);
+    db.prepare('INSERT INTO battle_reports (attacker_user_id, defender_user_id, attacker_village_id, defender_village_id, attacker_units_sent, attacker_losses, defender_losses, stolen_wood, stolen_clay, stolen_iron, wall_before, wall_after, attacker_wins, total_attack, total_defense, created_at, spy_buildings, spy_units, spy_resources, loyalty_before, loyalty_after, luck) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
       village.user_id, 0, village.id, 0,
       JSON.stringify(unitsSent), JSON.stringify(result.attackerLosses),
       JSON.stringify({}),
       stolenWood, stolenClay, stolenIron, barbWall, Math.max(0, barbWall - (result.spySuccess ? 0 : result.wallDamage)),
       result.attackerWins ? 1 : 0, result.totalAttack, result.totalDefense, attackNow,
-      barbSpyBuildings, barbSpyUnits, barbSpyResources
+      barbSpyBuildings, barbSpyUnits, barbSpyResources,
+      survivingBarbNoblesReport > 0 ? barbLoyaltyBefore : null, survivingBarbNoblesReport > 0 ? barbLoyaltyAfter : null,
+      result.luck || 0
     );
-    db.prepare("UPDATE barbarian_attacks SET status = 'resolved' WHERE id = ?").run(attack.id);
+    const barbOrigTravel = Math.max(attack.arrive_time - (attack.created_at || attack.arrive_time), 1);
+    if (wasConquered) {
+      // Vesnice obsazena - šlechtic zmizí, armáda zůstala v nové vesnici
+      survivingBarbUnits.noble = 0;
+      db.prepare("UPDATE barbarian_attacks SET status = 'resolved' WHERE id = ?").run(attack.id);
+    } else {
+      db.prepare("UPDATE barbarian_attacks SET status = 'returning', return_time = ?, units_sent = ? WHERE id = ?").run(attackNow + barbOrigTravel, JSON.stringify(survivingBarbUnits), attack.id);
+    }
     } catch(e) {
       console.error('Barb attack error:', e.message);
       db.prepare("UPDATE barbarian_attacks SET status = 'resolved' WHERE id = ?").run(attack.id);
@@ -1240,6 +1443,7 @@ function processBarbAttacks() {
 }
 
 setInterval(processBarbAttacks, 10000);
+
 
 
 router.get('/world/:worldId/overview', requireLogin, (req, res) => {
@@ -1275,7 +1479,13 @@ router.get('/world/:worldId/overview', requireLogin, (req, res) => {
     };
   });
   req.session.worldId = parseInt(req.params.worldId);
-  res.render('overview', { world, villages: villagesWithPoints, currentPage: 'overview' });
+  const myVillageIds = villagesWithPoints.map(v => v.id);
+  let totalIncoming = 0;
+  if (myVillageIds.length > 0) {
+    const placeholders = myVillageIds.map(() => '?').join(',');
+    totalIncoming = db.prepare("SELECT COUNT(*) as c FROM attacks WHERE defender_village_id IN (" + placeholders + ") AND status = 'traveling'").get(...myVillageIds).c;
+  }
+  res.render('overview', { world, villages: villagesWithPoints, currentPage: 'overview', totalIncoming });
 });
 
 
@@ -1310,6 +1520,7 @@ router.get('/village/:id/smithy', requireLogin, (req, res) => {
   });
   const activeResearch = db.prepare('SELECT * FROM research_queue WHERE village_id = ? ORDER BY finish_time').get(village.id);
   req.session.worldId = village.world_id;
+  req.session.villageId = village.id;
   res.render('smithy', { village, resources, buildings, smithyLevel, production, cap, now, username: req.session.username, research, activeResearch, RESEARCH, worldSpeed: village.world_speed || 1 });
 });
 
@@ -1350,9 +1561,54 @@ router.post('/village/:id/smithy/cancel', requireLogin, (req, res) => {
   res.redirect('/village/' + village.id + '/smithy');
 });
 
+
+router.post('/village/:id/cancel-noble', requireLogin, (req, res) => {
+  const { queue_id } = req.body;
+  const village = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
+  const q = db.prepare("SELECT * FROM training_queue WHERE id = ? AND village_id = ? AND unit_type = 'noble'").get(queue_id, village.id);
+  const NOBLE = UNITS['noble'];
+  const now = Math.floor(Date.now() / 1000);
+  const trainTimePerUnit = getTrainTime('noble', db.prepare("SELECT level FROM buildings WHERE village_id = ? AND type = 'manor'").get(village.id)?.level || 1, village.world_speed || 1);
+  const elapsed = Math.max(0, now - (q.finish_time - trainTimePerUnit * q.amount));
+  const trained = Math.floor(elapsed / trainTimePerUnit);
+  const remaining = Math.max(0, q.amount - trained);
+  if (trained > 0) {
+    db.prepare('UPDATE units SET noble = noble + ? WHERE village_id = ?').run(trained, village.id);
+  }
+  const warehouseLevel = db.prepare("SELECT level FROM buildings WHERE village_id = ? AND type = 'warehouse'").get(village.id)?.level || 1;
+  const cap = getCapacity(warehouseLevel);
+  updateResources(village.id);
+  db.prepare('UPDATE resources SET wood = MIN(wood + ?, ?), clay = MIN(clay + ?, ?), iron = MIN(iron + ?, ?) WHERE village_id = ?').run(NOBLE.wood * remaining, cap, NOBLE.clay * remaining, cap, NOBLE.iron * remaining, cap, village.id);
+  db.prepare('DELETE FROM training_queue WHERE id = ?').run(q.id);
+  res.redirect('/village/' + village.id + '/manor');
+});
+router.get('/api/ping', requireLogin, (req, res) => {
+  const userId = req.session.userId;
+  const villageId = req.session.villageId;
+  const now = Math.floor(Date.now() / 1000);
+  let reload = false;
+  if (villageId) {
+    const doneBuilds = db.prepare('SELECT COUNT(*) as c FROM build_queue WHERE village_id = ? AND finish_time <= ?').get(villageId, now);
+    const doneAttacks = db.prepare("SELECT COUNT(*) as c FROM attacks WHERE (defender_village_id = ? OR attacker_village_id = ?) AND arrive_time <= ? AND status = 'traveling'").get(villageId, villageId, now);
+    const doneTrain = db.prepare('SELECT COUNT(*) as c FROM training_queue WHERE village_id = ? AND finish_time <= ?').get(villageId, now);
+    const lastCheck = req.session.lastPing || 0;
+    const newReports = db.prepare('SELECT COUNT(*) as c FROM battle_reports WHERE (attacker_user_id = ? OR defender_user_id = ?) AND created_at > ?').get(userId, userId, lastCheck);
+    req.session.lastPing = now;
+    if (doneBuilds.c > 0 || doneAttacks.c > 0 || doneTrain.c > 0 || newReports.c > 0) reload = true;
+  }
+  res.json({ reload });
+});
 router.get('/logout', (req, res) => { req.session.destroy(); res.redirect('/login'); });
 function processBuildQueueAll() {
   const now = Math.floor(Date.now() / 1000);
+  processBarbAttacks();
+  // Regenerace oddanosti - 1 za hodinu * speed
+  const villagesWithLoyalty = db.prepare('SELECT v.id, v.loyalty, w.speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.loyalty < 100').all();
+  villagesWithLoyalty.forEach(v => {
+    const regenPerTick = (v.speed || 1) / 3600;
+    const newLoyalty = Math.min(100, v.loyalty + regenPerTick);
+    db.prepare('UPDATE villages SET loyalty = ? WHERE id = ?').run(newLoyalty, v.id);
+  });
   const done = db.prepare('SELECT * FROM build_queue WHERE finish_time <= ?').all(now);
   done.forEach(q => {
     db.prepare('UPDATE buildings SET level = ? WHERE village_id = ? AND type = ?').run(q.target_level, q.village_id, q.building_type);
@@ -1386,11 +1642,34 @@ function processBuildQueueAll() {
   const arrivedAttacks = db.prepare("SELECT * FROM attacks WHERE arrive_time <= ? AND status = 'traveling'").all(now);
   arrivedAttacks.forEach(attack => {
     try {
-      const attackerVillage = db.prepare('SELECT * FROM villages WHERE id = ?').get(attack.attacker_village_id);
       const defenderVillage = db.prepare('SELECT * FROM villages WHERE id = ?').get(attack.defender_village_id);
-      if (!attackerVillage || !defenderVillage) { db.prepare("UPDATE attacks SET status = 'resolved' WHERE id = ?").run(attack.id); return; }
+      if (!defenderVillage) { db.prepare("UPDATE attacks SET status = 'resolved' WHERE id = ?").run(attack.id); return; }
       processAttacks(attack.defender_village_id);
     } catch(e) {}
+  });
+
+  // Zpracuj vracejici se barb jednotky
+  const retBarb = db.prepare("SELECT * FROM barbarian_attacks WHERE return_time > 0 AND return_time <= ? AND status = 'returning'").all(now);
+  retBarb.forEach(a => { try { const u = JSON.parse(a.units_sent||"{}"); Object.keys(u).forEach(t => { if(u[t]>0 && UNITS[t]) db.prepare("UPDATE units SET "+t+" = "+t+" + ? WHERE village_id = ?").run(u[t],a.attacker_village_id); }); db.prepare("UPDATE barbarian_attacks SET status = 'resolved' WHERE id = ?").run(a.id); } catch(e){} });
+  // Zpracuj vracející se jednotky (jednotky po útoku se vrací zpět do vesnice)
+  const returnedAttacks = db.prepare("SELECT * FROM attacks WHERE return_time > 0 AND return_time <= ? AND status = 'returning'").all(now);
+  returnedAttacks.forEach(attack => {
+    try {
+      const attackerVillage = db.prepare('SELECT id FROM villages WHERE id = ?').get(attack.attacker_village_id);
+      if (!attackerVillage) {
+        db.prepare("UPDATE attacks SET status = 'resolved' WHERE id = ?").run(attack.id);
+        return;
+      }
+      const survivingUnits = JSON.parse(attack.units_sent || '{}');
+
+      Object.keys(survivingUnits).forEach(type => {
+        const amt = survivingUnits[type] || 0;
+        if (amt > 0 && UNITS[type]) {
+          db.prepare('UPDATE units SET ' + type + ' = ' + type + ' + ? WHERE village_id = ?').run(amt, attack.attacker_village_id);
+        }
+      });
+      db.prepare("UPDATE attacks SET status = 'resolved' WHERE id = ?").run(attack.id);
+    } catch(e) { console.error('processReturning error:', e); }
   });
 }
 
@@ -1577,8 +1856,7 @@ router.post('/world/:worldId/tribes/:tribeId/edit', requireLogin, (req, res) => 
   res.redirect('/world/' + worldId + '/tribes/' + tribeId);
 });
 
-module.exports = router;
-module.exports.processBuildQueueAll = processBuildQueueAll;
+
 router.get('/village/:id/statue', requireLogin, (req, res) => {
   const village = db.prepare('SELECT v.*, w.name as world_name, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
   if (!village) return res.redirect('/game');
@@ -1597,6 +1875,7 @@ router.get('/village/:id/statue', requireLogin, (req, res) => {
   const queue = db.prepare("SELECT * FROM training_queue WHERE village_id = ? AND unit_type = 'paladin'").get(village.id);
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   req.session.worldId = village.world_id;
+  req.session.villageId = village.id;
   res.render('statue', { village, resources, buildings, units, production, cap, queue, username: req.session.username, unreadCount, UNITS, worldSpeed: village.world_speed || 1 });
 });
 
@@ -1633,32 +1912,45 @@ setInterval(() => {
   barbs.forEach(b => updateBarbarianResources(b.id));
 }, 5 * 60 * 1000);
 
-// Barbaři rostou každých 10 sekund (zohledňuje world_speed)
+// Barbaři rostou každých 10 sekund
 setInterval(() => {
   try {
+    const MAX_BARB_LEVELS = {townhall:30,barracks:25,smithy:20,stable:20,workshop:15,market:15,wood_camp:30,clay_pit:30,iron_mine:30,warehouse:30,farm:30,hiding_place:10,wall:10};
     const worlds = db.prepare('SELECT * FROM worlds WHERE active = 1').all();
     worlds.forEach(world => {
       const barbs = db.prepare('SELECT * FROM barbarian_villages WHERE world_id = ?').all(world.id);
       const worldSpeed = world.speed || 1;
-      // Za 10 sekund = 10/3600 hodiny
       const elapsed = 10 / 3600;
       barbs.forEach(b => {
-        // Body rostou 1-3 za hodinu * speed * elapsed
-        const pointGain = (1 + Math.random() * 2) * worldSpeed * elapsed;
-        const newPoints = Math.min(Math.round((b.points || 26) + pointGain), 15000);
-        // Hradby rostou s pravděpodobností 5%/hod * speed * elapsed
-        const wallChance = 0.05 * worldSpeed * elapsed;
-        const newWall = (b.wall_level < 20 && Math.random() < wallChance)
-          ? b.wall_level + 1 : b.wall_level;
-        // Regeneruj budovy každých ~100 bodů nebo při prvním nastavení
-      const shouldRegen = !b.buildings || Math.floor(newPoints / 100) > Math.floor((b.points||26) / 100);
-      if (shouldRegen) {
-        const barbBuildings = generateBarbBuildings(newPoints, newWall);
-        const realPoints = calcBarbPoints(barbBuildings);
-        db.prepare('UPDATE barbarian_villages SET points = ?, wall_level = ?, buildings = ? WHERE id = ?').run(realPoints, newWall, JSON.stringify(barbBuildings), b.id);
-      } else {
-        db.prepare('UPDATE barbarian_villages SET points = ?, wall_level = ? WHERE id = ?').run(newPoints, newWall, b.id);
-      }
+        // Inicializuj budovy pokud chybí
+        let buildings = b.buildings ? JSON.parse(b.buildings) : [];
+        if (buildings.length === 0) {
+          buildings = Object.keys(MAX_BARB_LEVELS).map(type => ({ type, level: type === 'townhall' || type === 'farm' || type === 'warehouse' ? 1 : 0 }));
+        }
+        // Každých 10 sekund má každá budova šanci vyrůst o 1 level
+        // Šance = worldSpeed * 0.002 za sekundu = ~1 level za ~8 minut na speed 1
+        // Normální budovy: ~1 level za 2h na speed 1
+        const buildChance = Math.min(0.95, worldSpeed * elapsed * 0.15);
+        // Hradby rostou 20x pomaleji než ostatní budovy
+        const wallChance = Math.min(0.95, worldSpeed * elapsed * 0.0075);
+        let changed = false;
+        // Max 1 budova vyroste za jeden tick
+        const eligibleNormal = buildings.filter(bld => bld.type !== 'wall' && bld.level < (MAX_BARB_LEVELS[bld.type] || 30));
+        const wallBld = buildings.find(bld => bld.type === 'wall');
+        const wallEligible = wallBld && wallBld.level < (MAX_BARB_LEVELS['wall'] || 10);
+        if (eligibleNormal.length > 0 && Math.random() < buildChance) {
+          const randomBld = eligibleNormal[Math.floor(Math.random() * eligibleNormal.length)];
+          buildings = buildings.map(bld => bld.type === randomBld.type ? {...bld, level: bld.level + 1} : bld);
+          changed = true;
+        } else if (wallEligible && Math.random() < wallChance) {
+          buildings = buildings.map(bld => bld.type === 'wall' ? {...bld, level: bld.level + 1} : bld);
+          changed = true;
+        }
+        if (changed) {
+          const newPoints = calcBarbPoints(buildings);
+          const wallLevel = buildings.find(bld => bld.type === 'wall')?.level || 0;
+          db.prepare('UPDATE barbarian_villages SET points = ?, wall_level = ?, buildings = ? WHERE id = ?').run(newPoints, wallLevel, JSON.stringify(buildings), b.id);
+        }
       });
     });
   } catch(e) {}
@@ -1697,9 +1989,12 @@ router.post('/village/:id/cancel-train', requireLogin, (req, res) => {
   res.redirect('/village/' + village.id + redirect);
 });
 
-module.exports = router;
 
 router.get('/village/:id/courtyard', requireLogin, (req, res) => {
+  if (req.query.refresh) {
+    const allVillages = db.prepare('SELECT DISTINCT defender_village_id as id FROM attacks WHERE arrive_time <= ? AND status = \'traveling\'').all(Math.floor(Date.now()/1000));
+    allVillages.forEach(v => { try { processAttacks(v.id); } catch(e) {} });
+  }
   const village = db.prepare('SELECT v.*, w.name as world_name, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
   if (!village) return res.redirect('/game');
   const now = Math.floor(Date.now() / 1000);
@@ -1720,16 +2015,29 @@ router.get('/village/:id/courtyard', requireLogin, (req, res) => {
   // Odchozí útoky na barbary
   const outgoingBarb = db.prepare("SELECT ba.*, COALESCE(bv.name,'Barbarská vesnice') as target_name, bv.x as tx, bv.y as ty FROM barbarian_attacks ba LEFT JOIN barbarian_villages bv ON ba.barb_village_id = bv.id WHERE ba.attacker_village_id = ? AND ba.status = 'traveling' ORDER BY ba.arrive_time").all(village.id);
   // Příchozí útoky
-  const incoming = db.prepare("SELECT a.*, v.name as attacker_name, v.x as ax, v.y as ay FROM attacks a JOIN villages v ON a.attacker_village_id = v.id WHERE a.defender_village_id = ? AND a.status = 'traveling' ORDER BY a.arrive_time").all(village.id);
+  const incoming = db.prepare("SELECT a.*, COALESCE(v.name, bv.name, 'Barbaři') as attacker_name, COALESCE(v.x, bv.x, 0) as ax, COALESCE(v.y, bv.y, 0) as ay FROM attacks a LEFT JOIN villages v ON a.attacker_village_id = v.id LEFT JOIN barbarian_villages bv ON a.attacker_village_id = bv.id WHERE a.defender_village_id = ? AND a.status = 'traveling' ORDER BY a.arrive_time").all(village.id);
+  // Vracející se jednotky
+  const returning = db.prepare("SELECT a.*, v.name as target_name, v.x as tx, v.y as ty FROM attacks a JOIN villages v ON a.defender_village_id = v.id WHERE a.attacker_village_id = ? AND a.status = 'returning' ORDER BY a.return_time").all(village.id);
+  const returningBarb = db.prepare("SELECT ba.*, COALESCE(bv.name,'Barbarská vesnice') as target_name, bv.x as tx, bv.y as ty FROM barbarian_attacks ba LEFT JOIN barbarian_villages bv ON ba.barb_village_id = bv.id WHERE ba.attacker_village_id = ? AND ba.status = 'returning' ORDER BY ba.return_time").all(village.id);
+  const allReturning = [...returning, ...returningBarb].sort((a,b) => a.return_time - b.return_time);
   // Všechny vesnice světa pro výběr cíle
   const worldVillages = db.prepare('SELECT v.*, u.username FROM villages v JOIN users u ON v.user_id = u.id WHERE v.world_id = ? AND v.id != ?').all(village.world_id, village.id);
   const barbVillages = db.prepare('SELECT * FROM barbarian_villages WHERE world_id = ?').all(village.world_id);
   // Odchozí podpory
-  const outgoingSupport = db.prepare("SELECT s.*, v.name as target_name FROM support s JOIN villages v ON s.to_village_id = v.id WHERE s.from_village_id = ? ORDER BY s.arrive_time").all(village.id);
+  const outgoingSupport = db.prepare("SELECT s.*, COALESCE(v.name, 'Domov') as target_name FROM support s LEFT JOIN villages v ON s.to_village_id = v.id WHERE s.from_village_id = ? AND s.status IN ('traveling','returning') ORDER BY s.arrive_time").all(village.id);
   // Příchozí podpory
   const incomingSupport = db.prepare("SELECT s.*, v.name as from_name FROM support s JOIN villages v ON s.from_village_id = v.id WHERE s.to_village_id = ? ORDER BY s.arrive_time").all(village.id);
   req.session.worldId = village.world_id;
-  res.render('courtyard', { village, resources, buildings, units, production, cap, now, username: req.session.username, unreadCount, UNITS, outgoingPlayer, outgoingBarb, incoming, worldVillages, barbVillages, worldSpeed, outgoingSupport, incomingSupport });
+  req.session.villageId = village.id;
+  // Vojenské jednotky - přehled všech vesnic hráče s jednotkami
+  const allMyVillages = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.user_id = ? AND v.world_id = ?').all(req.session.userId, village.world_id);
+  const villageUnits = allMyVillages.map(v => {
+    const u = db.prepare('SELECT * FROM units WHERE village_id = ?').get(v.id) || {};
+    const suppOut = db.prepare("SELECT s.*, v2.name as to_name FROM support s JOIN villages v2 ON s.to_village_id = v2.id WHERE s.from_village_id = ? AND s.status IN ('traveling','active')").all(v.id);
+    const suppIn = db.prepare("SELECT s.*, v2.name as from_name FROM support s JOIN villages v2 ON s.from_village_id = v2.id WHERE s.to_village_id = ? AND s.status IN ('traveling','active')").all(v.id);
+    return { ...v, units: u, supportOut: suppOut, supportIn: suppIn };
+  });
+  res.render('courtyard', { village, resources, buildings, units, production, cap, now, username: req.session.username, unreadCount, UNITS, outgoingPlayer, outgoingBarb, incoming, worldVillages, barbVillages, worldSpeed, outgoingSupport, incomingSupport, returning: allReturning, villageUnits });
 });
 
 router.post('/village/:id/support', requireLogin, (req, res) => {
@@ -1780,10 +2088,22 @@ router.post('/village/:id/support/:supportId/recall', requireLogin, (req, res) =
   res.redirect('/village/' + village.id + '/courtyard');
 });
 
+
 // Zpracuj příchozí podporu
 function processSupport() {
   const now = Math.floor(Date.now() / 1000);
   db.prepare("UPDATE support SET status = 'active' WHERE arrive_time <= ? AND status = 'traveling'").run(now);
+  const returning = db.prepare("SELECT * FROM support WHERE arrive_time <= ? AND status = 'returning'").all(now);
+  returning.forEach(s => {
+    const units = JSON.parse(s.units || '{}');
+    Object.keys(units).forEach(type => {
+      const amt = units[type] || 0;
+      if (amt > 0 && UNITS[type]) {
+        db.prepare('UPDATE units SET ' + type + ' = ' + type + ' + ? WHERE village_id = ?').run(amt, s.from_village_id);
+      }
+    });
+    db.prepare('DELETE FROM support WHERE id = ?').run(s.id);
+  });
 }
 setInterval(processSupport, 10000);
 
@@ -1799,11 +2119,16 @@ router.get('/village/:id/manor', requireLogin, (req, res) => {
   const coins = db.prepare('SELECT * FROM coins WHERE village_id = ?').get(village.id) || { amount: 0 };
   const villageCount = db.prepare('SELECT COUNT(*) as c FROM villages WHERE user_id = ?').get(req.session.userId).c;
   const nobleCount = units?.noble || 0;
+  const noblesInAttacks = db.prepare("SELECT units_sent FROM attacks WHERE attacker_village_id = ? AND status = 'traveling'").all(village.id).reduce((s,a) => s + (JSON.parse(a.units_sent).noble || 0), 0);
+  const noblesInBarb = db.prepare("SELECT units_sent FROM barbarian_attacks WHERE attacker_village_id = ? AND status IN ('traveling','processing')").all(village.id).reduce((s,a) => s + (JSON.parse(a.units_sent).noble || 0), 0);
+  const noblesInSupport = db.prepare("SELECT units FROM support WHERE from_village_id = ? AND status IN ('traveling','active')").all(village.id).reduce((s,a) => s + (JSON.parse(a.units).noble || 0), 0);
+  const nobleCountTotal = nobleCount + noblesInAttacks + noblesInBarb + noblesInSupport;
   // Celkem šlechticů které jsi kdy vytvořil = aktuální počet + ti v queue
   const nobleInQueue = db.prepare("SELECT COUNT(*) as c FROM training_queue WHERE village_id = ? AND unit_type = 'noble'").get(village.id).c;
-  const totalNoblesEver = nobleCount + nobleInQueue;
+  const totalNoblesEver = nobleCountTotal + nobleInQueue;
   // Pro N-tého šlechtice potřebuješ N mincí celkem
-  const coinsNeeded = totalNoblesEver + 1;
+  const totalNoblesAll = nobleCountTotal + nobleInQueue;
+  const coinsNeeded = (totalNoblesAll + 1) * (totalNoblesAll + 2) / 2;
   const queue = db.prepare("SELECT * FROM training_queue WHERE village_id = ? AND unit_type = 'noble' ORDER BY finish_time").all(village.id);
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   const woodLevel = buildings.find(b => b.type === 'wood_camp')?.level || 0;
@@ -1812,7 +2137,7 @@ router.get('/village/:id/manor', requireLogin, (req, res) => {
   const ws = village.world_speed || 1;
   const production = { wood: getProduction(woodLevel)*ws, clay: getProduction(clayLevel)*ws, iron: getProduction(ironLevel)*ws };
   const cap = getCapacity(buildings.find(b => b.type === 'warehouse')?.level || 1);
-  res.render('manor', { village, resources, buildings, manorLevel, units, coins, coinsNeeded, queue, unreadCount, username: req.session.username, production, cap, UNITS, worldSpeed: village.world_speed || 1, queryError: req.query.error || null });
+  res.render('manor', { village, resources, buildings, manorLevel, units, coins, coinsNeeded, queue, unreadCount, username: req.session.username, production, cap, UNITS, worldSpeed: village.world_speed || 1, queryError: req.query.error || null, nobleCountTotal });
 });
 
 router.post('/village/:id/manor/mint', requireLogin, (req, res) => {
@@ -1840,9 +2165,13 @@ router.post('/village/:id/manor/train', requireLogin, (req, res) => {
   const units = db.prepare('SELECT * FROM units WHERE village_id = ?').get(village.id);
   const coins = db.prepare('SELECT * FROM coins WHERE village_id = ?').get(village.id) || { amount: 0 };
   const nobleCount2 = units?.noble || 0;
+  const noblesInAttacks2 = db.prepare("SELECT units_sent FROM attacks WHERE attacker_village_id = ? AND status = 'traveling'").all(village.id).reduce((s,a) => s + (JSON.parse(a.units_sent).noble || 0), 0);
+  const noblesInBarb2 = db.prepare("SELECT units_sent FROM barbarian_attacks WHERE attacker_village_id = ? AND status IN ('traveling','processing')").all(village.id).reduce((s,a) => s + (JSON.parse(a.units_sent).noble || 0), 0);
+  const noblesInSupport2 = db.prepare("SELECT units FROM support WHERE from_village_id = ? AND status IN ('traveling','active')").all(village.id).reduce((s,a) => s + (JSON.parse(a.units).noble || 0), 0);
+  const nobleCountTotal2 = nobleCount2 + noblesInAttacks2 + noblesInBarb2 + noblesInSupport2;
   const nobleInQueue2 = db.prepare("SELECT COUNT(*) as c FROM training_queue WHERE village_id = ? AND unit_type = 'noble'").get(village.id).c;
-  const totalNoblesEver2 = nobleCount2 + nobleInQueue2;
-  const coinsNeeded = totalNoblesEver2 + 1;
+  const totalNoblesAll2 = nobleCountTotal2 + nobleInQueue2;
+  const coinsNeeded = (totalNoblesAll2 + 1) * (totalNoblesAll2 + 2) / 2;
   if (coins.amount < coinsNeeded) return res.redirect('/village/' + village.id + '/manor?error=coins');
   const NOBLE = UNITS['noble'];
   if (resources.wood < NOBLE.wood || resources.clay < NOBLE.clay || resources.iron < NOBLE.iron) return res.redirect('/village/' + village.id + '/manor?error=resources');
@@ -1851,7 +2180,7 @@ router.post('/village/:id/manor/train', requireLogin, (req, res) => {
   const usedPop = getUsedPopulation(village.id);
   if (usedPop + NOBLE.pop > farmCap) return res.redirect('/village/' + village.id + '/manor?error=population');
   db.prepare('UPDATE resources SET wood = wood - ?, clay = clay - ?, iron = iron - ? WHERE village_id = ?').run(NOBLE.wood, NOBLE.clay, NOBLE.iron, village.id);
-  // Mince se nespotřebují - zůstávají jako celkový počet vyražených
+  // Mince se nespotřebují - jen rostou
   const now = Math.floor(Date.now() / 1000);
   const lastQueue = db.prepare("SELECT MAX(finish_time) as last FROM training_queue WHERE village_id = ? AND unit_type = 'noble'").get(village.id);
   const startTime = Math.max(now, lastQueue?.last || 0);
@@ -1859,3 +2188,54 @@ router.post('/village/:id/manor/train', requireLogin, (req, res) => {
   db.prepare('INSERT INTO training_queue (village_id, unit_type, amount, finish_time, given, created_at) VALUES (?, ?, ?, ?, 0, ?)').run(village.id, 'noble', 1, startTime + trainTime, now);
   res.redirect('/village/' + village.id + '/manor');
 });
+
+router.post('/village/:id/withdraw-support/:supportId', requireLogin, (req, res) => {
+  const village = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
+  if (!village) return res.redirect('/game');
+  const support = db.prepare('SELECT * FROM support WHERE id = ?').get(req.params.supportId);
+  if (!support) return res.redirect('/village/' + village.id + '/courtyard');
+  const fromVillage = db.prepare('SELECT * FROM villages WHERE id = ?').get(support.from_village_id);
+  const toVillage = db.prepare('SELECT * FROM villages WHERE id = ?').get(support.to_village_id);
+  const units = JSON.parse(support.units || '{}');
+  const now = Math.floor(Date.now() / 1000);
+  const worldSpeed = village.world_speed || 1;
+  const withdrawUnits = {};
+  const remainingUnits = { ...units };
+  let hasWithdraw = false;
+  Object.keys(req.body).forEach(k => {
+    if (k.startsWith('w_')) {
+      const type = k.slice(2);
+      const amt = Math.min(parseInt(req.body[k]||0), units[type]||0);
+      if (amt > 0 && UNITS[type]) {
+        withdrawUnits[type] = amt;
+        remainingUnits[type] = (remainingUnits[type]||0) - amt;
+        hasWithdraw = true;
+      }
+    }
+  });
+  if (!hasWithdraw) {
+    Object.keys(units).forEach(k => { withdrawUnits[k] = units[k]; remainingUnits[k] = 0; });
+  }
+  let slowest = 0;
+  Object.keys(withdrawUnits).forEach(type => {
+    if ((withdrawUnits[type]||0) > 0 && UNITS[type]) slowest = Math.max(slowest, UNITS[type].speed || 0);
+  });
+  const dx = Math.abs((fromVillage?.x||0) - (toVillage?.x||0));
+  const dy = Math.abs((fromVillage?.y||0) - (toVillage?.y||0));
+  const dist = Math.max(1, Math.sqrt(dx*dx + dy*dy));
+  const travelTime = Math.round(dist * slowest * 60 / worldSpeed);
+  const arriveTime = now + travelTime;
+  db.prepare('INSERT INTO support (from_village_id, to_village_id, units, arrive_time, status, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
+    support.from_village_id, support.from_village_id, JSON.stringify(withdrawUnits), arriveTime, 'returning', now
+  );
+  const remaining = Object.values(remainingUnits).reduce((a,b)=>a+(b||0),0);
+  if (remaining <= 0) {
+    db.prepare('DELETE FROM support WHERE id = ?').run(support.id);
+  } else {
+    db.prepare('UPDATE support SET units = ? WHERE id = ?').run(JSON.stringify(remainingUnits), support.id);
+  }
+  res.redirect('/village/' + village.id + '/courtyard');
+});
+
+module.exports.processBuildQueueAll = processBuildQueueAll;
+module.exports = router;

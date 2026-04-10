@@ -13,11 +13,7 @@ app.use('/', authRoutes);
 app.listen(3000, () => console.log('Server bezi'));
 
 // Automaticky zpracuj stavební frontu každých 10 sekund
-const { processBuildQueueAll, updateLoyalty } = require('./routes/auth');
+const { processBuildQueueAll } = require('./routes/auth');
 setInterval(() => {
   try { processBuildQueueAll(); } catch(e) {}
-}, 10000);
-
-setInterval(() => {
-  try { updateLoyalty(); } catch(e) {}
-}, 10000);
+}, 100);

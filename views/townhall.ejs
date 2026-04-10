@@ -160,7 +160,8 @@
     <% var bt=Math.round(getBuildTime(nl-1,thLvl)/ws),bh=Math.floor(bt/3600),bm=Math.floor((bt%3600)/60),bs=bt%60; %>
     <% var popTable = POP_TABLE[b.type] || []; var popCost = popTable[nl-1] || 0; %>
     <% var popFull = usedPop + popCost > farmCap; %>
-    <% var isMaxLevel = b.level >= (MAX_LEVELS[b.type] || 30); %>
+    <% var queuedLevel = buildQueue ? buildQueue.filter(q => q.building_type === b.type).reduce((max, q) => Math.max(max, q.target_level), b.level) : b.level; %>
+    <% var isMaxLevel = queuedLevel >= (MAX_LEVELS[b.type] || 30); %>
 
     <div class="brow <%= active?'inprogress':'' %> <%= !reqsMet?'locked':'' %>">
       <div class="brow-icon"><%= info.icon %></div>
@@ -196,7 +197,7 @@
           <span style="font-size:0.72rem;color:#8B4513;font-family:Georgia,serif">Probíhá</span>
         <% } else if (!reqsMet) { %>
           <button class="brow-btn" disabled>🔒 Zamčeno</button>
-        <% } else if (popFull) { %>
+        <% } else if (popFull && b.type !== 'farm') { %>
           <span style="color:#8b0000;font-size:0.72rem;font-family:Georgia,serif">🌾 Plnej selák voe!</span>
         <% } else { %>
         <form method="POST" action="/village/<%= village.id %>/upgrade" style="display:inline">

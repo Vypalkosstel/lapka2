@@ -101,7 +101,7 @@ const isFarm = building.type === 'farm';
         <th>Čas stavby</th>
         <th>Cena (🪵/🧱/⚙️)</th>
       </tr>
-      <% for(let i = Math.max(0, building.level - 1); i <= building.level + 5; i++) { %>
+      <% for(let i = Math.max(0, building.level - 1); i <= Math.min(building.level + 5, maxLevel); i++) { %>
       <tr class="<%= i === building.level ? 'current-row' : '' %>">
         <td><%= i === building.level ? '▶ ' : '' %><%= i %></td>
         <td class="<%= i === building.level ? 'prod-value' : 'prod-next' %>"><%= getProduction(i) %> / hod</td>
@@ -117,7 +117,7 @@ const isFarm = building.type === 'farm';
     <p class="section-title">📦 Kapacita skladiště</p>
     <table class="bldg-table">
       <tr><th>Stupeň</th><th>Kapacita</th><th>Čas stavby</th><th>Cena (🪵/🧱/⚙️)</th></tr>
-      <% for(let i = Math.max(0, building.level - 1); i <= building.level + 5; i++) { %>
+      <% for(let i = Math.max(0, building.level - 1); i <= Math.min(building.level + 5, maxLevel); i++) { %>
       <tr class="<%= i === building.level ? 'current-row' : '' %>">
         <td><%= i === building.level ? '▶ ' : '' %><%= i %></td>
         <td class="<%= i === building.level ? 'prod-value' : 'prod-next' %>"><%= getCapacity(i).toLocaleString() %></td>
@@ -133,7 +133,7 @@ const isFarm = building.type === 'farm';
     <p class="section-title">👨‍🌾 Kapacita obyvatel</p>
     <table class="bldg-table">
       <tr><th>Stupeň</th><th>Max. obyvatel</th><th>Čas stavby</th><th>Cena (🪵/🧱/⚙️)</th></tr>
-      <% for(let i = Math.max(0, building.level - 1); i <= building.level + 5; i++) { %>
+      <% for(let i = Math.max(0, building.level - 1); i <= Math.min(building.level + 5, maxLevel); i++) { %>
       <tr class="<%= i === building.level ? 'current-row' : '' %>">
         <td><%= i === building.level ? '▶ ' : '' %><%= i %></td>
         <td class="<%= i === building.level ? 'prod-value' : 'prod-next' %>"><%= Math.round(240 * Math.pow(1.17, i)) %></td>
@@ -167,7 +167,7 @@ const isFarm = building.type === 'farm';
     <p class="section-title">🏗️ Přehled stavby</p>
     <table class="bldg-table">
       <tr><th>Stupeň</th><th>Čas stavby</th><th>Cena (🪵/🧱/⚙️)</th></tr>
-      <% for(let i = Math.max(0, building.level - 1); i <= building.level + 5; i++) { %>
+      <% for(let i = Math.max(0, building.level - 1); i <= Math.min(building.level + 5, maxLevel); i++) { %>
       <tr class="<%= i === building.level ? 'current-row' : '' %>">
         <td><%= i === building.level ? '▶ ' : '' %><%= i %></td>
         <td><% if(i===0){ %>–<% } else { const bt=getBuildTime(i),bh=Math.floor(bt/3600),bm=Math.floor((bt%3600)/60),bs=bt%60; %><%= bh>0?bh+'h ':'' %><%= bm>0?bm+'m ':'' %><%= bs>0?bs+'s':'' %><% } %></td>
@@ -187,6 +187,7 @@ const isFarm = building.type === 'farm';
     <% const canAfford = resources.wood>=cw && resources.clay>=cc && resources.iron>=ci; %>
     <% const isActive = building.upgrade_finish > now; %>
 
+    <% if (building.level < maxLevel) { %>
     <div class="upgrade-section">
       <h3>⬆️ Upgrade na stupeň <%= nl %></h3>
       <% if (isActive) { %>
@@ -208,6 +209,7 @@ const isFarm = building.type === 'farm';
       </form>
       <% } %>
     </div>
+    <% } %>
   </div>
 
   <div class="sidebar">

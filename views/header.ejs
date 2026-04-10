@@ -25,9 +25,12 @@
   <% const navWorldId = globalVillage ? globalVillage.world_id : (typeof world !== 'undefined' ? world.id : (typeof sessionWorldId !== 'undefined' ? sessionWorldId : null)); %>
   <a href="<%= navWorldId ? '/world/' + navWorldId + '/overview' : '/game' %>" class="<%= typeof currentPage !== 'undefined' && currentPage === 'overview' ? 'active' : '' %>">👁️ Náhled</a>
   <% if (navVillageId) { %>
+  <% const wvs = typeof globalWorldVillages !== 'undefined' ? globalWorldVillages : []; %>
+  <% if (wvs.length > 1) { const ci = wvs.findIndex(v => v.id == navVillageId); const pv = wvs[ci-1]; if (pv) { const pvHref = (typeof currentPage !== 'undefined' && currentPage === 'map') ? '/world/' + navWorldId + '/map?vid=' + pv.id : '/village/' + pv.id + (typeof currentPath !== 'undefined' ? currentPath : ''); %><a href="<%= pvHref %>" style="color:#f5d78e;text-decoration:none;padding:0 4px">◀</a><% } } %>
   <a href="/village/<%= navVillageId %>" class="<%= typeof currentPage !== 'undefined' && (currentPage === 'village' || currentPage === 'townhall' || currentPage === 'building') ? 'active' : '' %>">🏘️ <%= globalVillage.name %></a>
+  <% if (wvs.length > 1) { const ci2 = wvs.findIndex(v => v.id == navVillageId); const nv = wvs[ci2+1]; if (nv) { const nvHref = (typeof currentPage !== 'undefined' && currentPage === 'map') ? '/world/' + navWorldId + '/map?vid=' + nv.id : '/village/' + nv.id + (typeof currentPath !== 'undefined' ? currentPath : ''); %><a href="<%= nvHref %>" style="color:#f5d78e;text-decoration:none;padding:0 4px">▶</a><% } } %>
   <% } %>
-  <a href="<%= navWorldId ? '/world/' + navWorldId + '/map' : '/game' %>" class="<%= typeof currentPage !== 'undefined' && currentPage === 'map' ? 'active' : '' %>">🗺️ Mapa</a>
+  <a href="<%= navWorldId ? '/world/' + navWorldId + '/map?vid=' + navVillageId : '/game' %>" class="<%= typeof currentPage !== 'undefined' && currentPage === 'map' ? 'active' : '' %>">🗺️ Mapa</a>
   <a href="<%= navWorldId ? '/world/' + navWorldId + '/ranking' : '/game' %>" class="<%= typeof currentPage !== 'undefined' && currentPage === 'ranking' ? 'active' : '' %>">🏆 Žebříček</a>
   <a href="<%= navWorldId ? '/world/' + navWorldId + '/tribes' : '/game' %>" class="<%= typeof currentPage !== 'undefined' && currentPage === 'tribes' ? 'active' : '' %>">⚔️ Kmeny</a>
   <a href="/profile/<%= globalUserId %>">👤 Profil</a>
@@ -40,6 +43,12 @@
     <div class="nav-res-box" style="<%= globalResources.iron >= globalCap*0.99 ? 'border-color:#c84040;color:#ff6666;font-weight:bold' : '' %>">⚙️ <span id="g-iron"><%= Math.floor(globalResources.iron) %></span>/<%= globalCap %></div>
     <div class="nav-res-box" style="border-color:<%= globalUsedPop > globalFarmCap*0.9 ? '#c84040' : '#8B6914' %>">👥 <%= globalUsedPop %>/<%= globalFarmCap %></div>
   </div>
+<% if (typeof globalTotalIncoming !== 'undefined' && globalTotalIncoming > 0) { %>
+<div style="position:fixed;top:128px;left:12px;z-index:997;background:linear-gradient(180deg,#6b1010,#4a0a0a);border:1px solid #c84040;border-radius:4px;padding:2px 10px;font-family:Georgia,serif;display:inline-flex;align-items:center;gap:6px">
+  <span style="font-size:0.75rem">⚔️</span>
+  <span style="color:#ffaaaa;font-size:0.75rem">Útoky: <strong style="color:#fff"><%= globalTotalIncoming %></strong></span>
+</div>
+<% } %>
   <% } %>
 </div>
 <script>
@@ -48,6 +57,30 @@ function markNotifRead() {
   const b = document.getElementById('notif-badge');
   if (b) b.remove();
 }
+</script>
+<script>
+function fmt(s){if(s<=0)return"Hotovo";const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+"h ":"")+( m?m+"m ":"")+sec+"s";}
+
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+  setInterval(async()=>{
+    try{
+      const r=await fetch('/api/ping');
+      const d=await r.json();
+      if(d.reload) location.reload();
+    }catch(e){}
+  },1000);
+  let reloadScheduled=false;
+  document.querySelectorAll(".timer[data-finish]").forEach(el=>{
+    const f=parseInt(el.dataset.finish);
+    const now=Math.floor(Date.now()/1000);
+    if(f<=now){el.textContent="Hotovo";return;}
+    const iv=setInterval(()=>{
+      const l=f-Math.floor(Date.now()/1000);
+      el.textContent=fmt(l);
+    },200);
+  });
+});
 </script>
 <% if (globalResources) { %>
 <script>
@@ -71,3 +104,17 @@ function markNotifRead() {
 })();
 </script>
 <% } %>
+<div id="game-clock" style="position:fixed;bottom:10px;right:10px;background:rgba(30,15,0,0.85);color:#f5d78e;font-family:Georgia,serif;font-size:1rem;padding:6px 14px;border:1px solid #c8961e;border-radius:4px;z-index:9999;letter-spacing:1px"></div>
+<script>
+(function(){
+  function updateClock(){
+    const now = new Date();
+    const h = now.getHours().toString().padStart(2,'0');
+    const m = now.getMinutes().toString().padStart(2,'0');
+    const s = now.getSeconds().toString().padStart(2,'0');
+    document.getElementById('game-clock').textContent = h+':'+m+'.'+s;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+})();
+</script>

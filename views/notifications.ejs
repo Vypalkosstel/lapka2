@@ -60,11 +60,11 @@
     <div class="empty">Žádné bojové reporty</div>
     <% } %>
     <% if (reports) { reports.forEach(r => { %>
-    <% const isAttacker = r.attacker_village_id == village.id; %>
+    <% const isAttacker = r.attacker_user_id == currentUserId; %>
     <% const won = isAttacker ? r.attacker_wins : !r.attacker_wins; %>
-    <% const attackerLosses = JSON.parse(r.attacker_losses || '{}'); %>
-    <% const totalAttLoss = Object.values(attackerLosses).reduce((s,v) => s+(v||0), 0); %>
-    <a href="/village/<%= village.id %>/reports/<%= r.id %>" class="rep-row" style="<%= !r.read ? 'border-left:3px solid #c8961e;background:linear-gradient(180deg,#fff8e8,#f5e8cc)' : 'opacity:0.7' %>">
+    <% const attackerLosses = JSON.parse(r.attacker_losses || '{}'); const defenderLosses2 = JSON.parse(r.defender_losses || '{}'); const totalAttLoss = Object.values(attackerLosses).reduce((s,v) => s+(v||0), 0); const totalDefLoss = Object.values(defenderLosses2).reduce((s,v) => s+(v||0), 0); const myLoss = isAttacker ? totalAttLoss : totalDefLoss; %>
+    <% const repVillageId = r.defender_user_id == currentUserId ? r.defender_village_id : r.attacker_village_id; %>
+    <a href="/village/<%= repVillageId %>/reports/<%= r.id %>" class="rep-row" style="<%= !r.read ? 'border-left:3px solid #c8961e;background:linear-gradient(180deg,#fff8e8,#f5e8cc)' : 'opacity:0.7' %>">
       <% if (!r.read) { %><span style="position:absolute;right:10px;top:8px;background:#c8961e;color:#3d1f00;font-size:0.65rem;padding:1px 6px;border-radius:3px;font-family:Georgia,serif;font-weight:bold">NOVÉ</span><% } %>
       <div class="rep-icon"><%= won ? '🏆' : '💀' %></div>
       <div class="rep-main">
@@ -79,9 +79,9 @@
         <div class="rep-detail">
           <% if (won && isAttacker && (r.stolen_wood > 0 || r.stolen_clay > 0 || r.stolen_iron > 0)) { %>
             🪵 +<%= r.stolen_wood %>  🧱 +<%= r.stolen_clay %>  ⚙️ +<%= r.stolen_iron %>
-            <% if (totalAttLoss > 0) { %> &nbsp;|&nbsp; Ztráty: <%= totalAttLoss %> jednotek<% } %>
-          <% } else if (totalAttLoss > 0) { %>
-            Ztráty: <%= totalAttLoss %> jednotek
+            <% if (myLoss > 0) { %> &nbsp;|&nbsp; Ztráty: <%= myLoss %> jednotek<% } %>
+          <% } else if (myLoss > 0) { %>
+            Ztráty: <%= myLoss %> jednotek
           <% } %>
         </div>
       </div>
