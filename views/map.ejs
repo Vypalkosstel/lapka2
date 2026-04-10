@@ -1,9 +1,8 @@
 <%
   pageTitle = 'Mapa – ' + world.name;
   pageStyles = `<style>
-/* ── Map layout ── */
-#map_big { vertical-align: top; width: 750px; }
-#map_topo { vertical-align: top; padding-left: 8px; width: 90px; margin-left: 50px; }
+#map_big { vertical-align: top; }
+#map_topo { vertical-align: top; padding-left: 8px; width: 290px; }
 #map_whole { display: inline-block; }
 .map_container { background-color: #f4e4bc !important; border: 1px solid #8c5f0d; direction: ltr; }
 #map-outer { position: relative; border: 2px solid #8B6914; display: inline-block; }
@@ -16,18 +15,15 @@
 .coord-left { left: -30px; }
 .coord-right { right: -30px; }
 .coord-num { color: #888; font-size: 9px; text-align: center; flex: 1; display: flex; align-items: center; justify-content: center; }
-.map-scroll { overflow: auto; }
+.map-scroll { overflow: hidden; width: 580px; height: 580px; }
 .map-scroll-inner { padding: 24px 34px; display: inline-block; }
-/* ── Tooltip ── */
 .map-tooltip { position: fixed; background: linear-gradient(180deg,#2a1f0e,#1a1208); border: 2px solid #c8961e; border-radius: 8px; padding: 10px 14px; pointer-events: none; display: none; z-index: 30000; font-size: 0.82rem; min-width: 160px; font-family: Georgia,serif; box-shadow: 0 4px 16px rgba(0,0,0,0.7); color: #f5d78e; }
-/* ── Minimap ── */
 #minimap_whole { margin-bottom: 8px; }
-.minimap_container { background-color: #f4e4bc !important; border: 1px; solid #8c5f0d; }
+.minimap_container { background-color: #f4e4bc !important; border: 1px solid #8c5f0d; }
 #minimap { overflow: hidden; position: relative; width: 250px; height: 250px; background: #3a5a2a; }
 #minimap-canvas { display: block; }
 #minimap-viewport { border: 2px solid white; position: absolute; z-index: 10; pointer-events: none; }
 .dir_arrow { cursor: pointer; }
-/* ── Side panel ── */
 #map_config { text-align: left; margin-top: 8px; }
 #map_legend table { border: 1px solid #8c5f0d; background-color: #f4e4bc; margin-left: 0; border-collapse: separate; }
 .map_legend { float: left; min-width: 135px; font-size: xx-small; padding-right: 3px; }
@@ -35,7 +31,6 @@
 .map_legend span { vertical-align: 5px; }
 .containerBorder { border: 1px solid #8c5f0d; background-color: #f4e4bc; padding: 4px; margin-bottom: 8px; }
 .map_navigation { cursor: pointer; }
-/* ── Search ── */
 .target-input { background-color: #fff; border: 1px solid #91775e; overflow: hidden; width: 100%; box-sizing: border-box; margin-bottom: 5px; }
 .target-input input[type=text] { height: 20px; width: 100%; padding: 2px; border: none; box-sizing: border-box; outline: none; font-family: Georgia,serif; font-size: 0.82rem; }
 .target-types label { font-size: 0.78rem; font-family: Georgia,serif; display: block; margin-bottom: 3px; }
@@ -45,10 +40,9 @@
 <%- include('header') %>
 <%- include('content_top') %>
 
-<table cellspacing="0" cellpadding="0">
+<table cellspacing="0" cellpadding="0" style="width:100%;">
 <tbody><tr>
 
-<!-- ── LEFT: Map canvas ── -->
 <td id="map_big" valign="top">
   <div class="containerBorder narrow" id="map_whole">
     <table cellspacing="0" cellpadding="0" class="map_container" style="border-spacing:0;">
@@ -92,7 +86,6 @@
     </table>
   </div>
 
-  <!-- ── Legend ── -->
   <div id="map_legend" class="containerBorder map-legend-container" style="margin-top:8px;">
     <table><tbody>
     <tr class="nowrap">
@@ -108,10 +101,7 @@
   </div>
 </td>
 
-<!-- ── RIGHT: Minimap + controls ── -->
-<td id="map_topo" valign="top">
-
-  <!-- Minimap -->
+<td id="map_topo" valign="top" style="padding-left:16px;width:300px;white-space:nowrap;">
   <div id="minimap_whole" class="containerBorder">
     <table cellspacing="0" cellpadding="0" class="map_container minimap_container" style="border-spacing:0;">
       <tbody>
@@ -139,10 +129,7 @@
     </table>
   </div>
 
-  <!-- Controls -->
   <div id="map_config">
-
-    <!-- Search -->
     <table id="map_search" class="vis target-select" style="width:100%;margin-bottom:8px;">
       <tbody>
       <tr><th>Hledat</th></tr>
@@ -159,22 +146,20 @@
       </tbody>
     </table>
 
-    <!-- Display options -->
     <table class="vis" style="width:100%;margin-bottom:8px;">
       <tbody>
       <tr><th colspan="2">Možnosti zobrazení</th></tr>
       <tr>
-        <td><input type="checkbox" id="hide_barbs" onchange="redraw()"></td>
+        <td><input type="checkbox" id="hide_barbs" onchange="draw()"></td>
         <td><label for="hide_barbs" style="font-family:Georgia,serif;font-size:0.82rem;">Skrýt barbarské vesnice</label></td>
       </tr>
       <tr>
-        <td><input type="checkbox" id="show_names" onchange="redraw()"></td>
+        <td><input type="checkbox" id="show_names" onchange="draw()"></td>
         <td><label for="show_names" style="font-family:Georgia,serif;font-size:0.82rem;">Zobrazit jména vesnic</label></td>
       </tr>
       </tbody>
     </table>
 
-    <!-- Center map -->
     <table class="vis" style="width:100%;">
       <tbody>
       <tr><th colspan="2">Centrovat mapu</th></tr>
@@ -188,20 +173,18 @@
       </tbody>
     </table>
 
-    <!-- Zoom -->
     <table class="vis" style="width:100%;margin-top:8px;">
       <tbody>
       <tr><th colspan="3">Přiblížení</th></tr>
       <tr>
         <td><button class="btn btn-build" onclick="zoom(1.25)">+</button></td>
         <td><button class="btn btn-build" onclick="zoom(0.8)">−</button></td>
-        <td><button class="btn" onclick="resetView()">⌂</button></td>
+        <td><button class="btn" onclick="resetZoom()">⌂</button></td>
       </tr>
       </tbody>
     </table>
-
-  </div><!-- #map_config -->
-</td><!-- #map_topo -->
+  </div>
+</td>
 
 </tr></tbody>
 </table>
@@ -211,322 +194,405 @@
 <%- include('content_bottom') %>
 
 <script>
-var villages        = <%- JSON.stringify(villages) %>;
-var barbVillages    = <%- JSON.stringify(typeof barbVillages !== 'undefined' ? barbVillages : []) %>;
-var myVillageId     = <%= myVillage ? myVillage.id : 'null' %>;
-var myVid           = <%= myVillage ? myVillage.id : 'null' %>;
-var worldId         = <%= world.id %>;
-var WORLD_SIZE      = 25;
-var HALF            = Math.floor(WORLD_SIZE / 2);
-var outgoingAttacks     = <%- JSON.stringify(outgoingAttacks     || []) %>;
-var outgoingBarbAttacks = <%- JSON.stringify(outgoingBarbAttacks || []) %>;
-var outgoingSupports    = <%- JSON.stringify(outgoingSupports    || []) %>;
+// ── EJS data ──
+var villages     = <%- JSON.stringify(typeof villages     !== 'undefined' ? villages     : []) %>;
+var barbVillages = <%- JSON.stringify(typeof barbVillages !== 'undefined' ? barbVillages : []) %>;
+var myVillageId  = <%= myVillage ? myVillage.id : 'null' %>;
+var myVid        = <%= myVillage ? myVillage.id : 'null' %>;
+var worldId      = <%= world.id %>;
 
-var CELL = 24;
-var canvas      = document.getElementById('map-canvas');
-var ctx         = canvas.getContext('2d');
-var outer       = document.getElementById('map-outer');
-var tooltip     = document.getElementById('tooltip');
-var scroll      = document.getElementById('map-scroll');
-var mmCanvas    = document.getElementById('minimap-canvas');
-var mmCtx       = mmCanvas.getContext('2d');
-var mmViewport  = document.getElementById('minimap-viewport');
+// ── Constants ──
+var W    = 25;   // world size
+var HALF = 12;
+var CELL = 38;
+var IMG_BASE = 'https://dscs.innogamescdn.com/asset/8e371e58/graphic/map_new/';
 
-function getMapSize() { return WORLD_SIZE * CELL; }
+// ── DOM refs ──
+var canvas    = document.getElementById('map-canvas');
+var ctx       = canvas.getContext('2d');
+var outer     = document.getElementById('map-outer');
+var tooltip   = document.getElementById('tooltip');
+var scroll    = document.getElementById('map-scroll');
+var mmCanvas  = document.getElementById('minimap-canvas');
+var mmCtx     = mmCanvas.getContext('2d');
+var mmVP      = document.getElementById('minimap-viewport');
 
-function setCanvasSize() {
-  var size = getMapSize();
-  canvas.width  = size;
-  canvas.height = size;
-  outer.style.width  = size + 'px';
-  outer.style.height = size + 'px';
+// ── Tile lists ──
+var GRASS    = ['gras1.png','gras2.png','gras3.png','gras4.png'];
+var FORESTS  = ['forest0000.png','forest0001.png','forest0010.png','forest0011.png',
+                'forest0100.png','forest0101.png','forest0110.png','forest0111.png',
+                'forest1000.png','forest1001.png','forest1010.png','forest1011.png',
+                'forest1100.png','forest1101.png','forest1110.png','forest1111.png'];
+var BERGS    = ['berg1.png','berg2.png','berg3.png','berg4.png'];
+var SEA      = 'see.png';
+var VILLAGE_IMGS = [];
+for (var _i = 1; _i <= 4; _i++) {
+  VILLAGE_IMGS.push('v'+_i+'.png');
+  VILLAGE_IMGS.push('v'+_i+'_left.png');
 }
 
+// ── Image cache ──
+var imgCache = {};
+var imgLoaded = 0;
+var imgTotal  = 0;
+function preload(name) {
+  if (imgCache[name]) return;
+  imgTotal++;
+  var img = new Image();
+  img.onload = img.onerror = function() {
+    imgLoaded++;
+    if (imgLoaded >= imgTotal) draw();
+  };
+  img.src = (name === 'home.png')
+    ? 'https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/home.png'
+    : IMG_BASE + name;
+  imgCache[name] = img;
+}
+GRASS.concat(FORESTS, BERGS, [SEA], VILLAGE_IMGS, ['home.png']).forEach(preload);
+
+// ── Seeded RNG (deterministic by x,y,salt) ──
+function rng(x, y, salt) {
+  var n = Math.sin(x * 374761393 + y * 1234567891 + (salt||0) * 99991) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+// ── Terrain map ──
+var T = {};  // key "x,y" → 'grass'|'forest'|'lone'|'sea'|'berg1'..'berg4'
+
+function key(x, y) { return x + ',' + y; }
+function inBounds(x, y) { return x >= 0 && y >= 0 && x < W && y < W; }
+function get(x, y) { return inBounds(x,y) ? (T[key(x,y)] || 'grass') : 'grass'; }
+function isF(x, y) { return get(x,y) === 'forest'; }
+
+// ── Village lookup ──
+var vSet = {};
+villages.concat(barbVillages).forEach(function(v) { vSet[key(v.x,v.y)] = true; });
+
+// ── Terrain generation ──
+function buildTerrain() {
+  T = {};
+
+  // PASS 1 — forest seeds (~18% of cells become seeds)
+  for (var x = 0; x < W; x++) {
+    for (var y = 0; y < W; y++) {
+      if (!vSet[key(x,y)] && rng(x,y,1) < 0.18) T[key(x,y)] = 'forest';
+    }
+  }
+
+  // PASS 2 — grow forests: a grass cell adjacent to 2+ forest seeds becomes forest
+  var grown = {};
+  for (var x = 0; x < W; x++) {
+    for (var y = 0; y < W; y++) {
+      if (T[key(x,y)]) continue;
+      if (vSet[key(x,y)]) continue;
+      var n = 0;
+      var adj4 = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (var i = 0; i < 4; i++) {
+        if (get(x+adj4[i][0], y+adj4[i][1]) === 'forest') n++;
+      }
+      if (n >= 2) grown[key(x,y)] = 'forest';
+    }
+  }
+  for (var k in grown) T[k] = grown[k];
+
+  // PASS 3 — lone forests: isolated forest cells (no forest neighbour) become 'lone'
+  for (var x = 0; x < W; x++) {
+    for (var y = 0; y < W; y++) {
+      if (T[key(x,y)] !== 'forest') continue;
+      var hasNeighbour = false;
+      var adj4 = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (var i = 0; i < 4; i++) {
+        if (get(x+adj4[i][0], y+adj4[i][1]) === 'forest') { hasNeighbour = true; break; }
+      }
+      if (!hasNeighbour) T[key(x,y)] = 'lone';
+    }
+  }
+
+  // PASS 4 — enforce lone forest isolation: any non-grass neighbour of a lone gets cleared
+  for (var x = 0; x < W; x++) {
+    for (var y = 0; y < W; y++) {
+      if (T[key(x,y)] !== 'lone') continue;
+      var adj8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+      for (var i = 0; i < 8; i++) {
+        var nx = x+adj8[i][0], ny = y+adj8[i][1];
+        var nk = key(nx,ny);
+        if (T[nk] && T[nk] !== 'lone') T[nk] = 'grass';
+      }
+    }
+  }
+
+  // PASS 5 — seas: ~1.5% of remaining grass cells, must not be adjacent to another sea or village
+  for (var x = 0; x < W; x++) {
+    for (var y = 0; y < W; y++) {
+      if (T[key(x,y)]) continue;
+      if (vSet[key(x,y)]) continue;
+      if (rng(x,y,2) > 0.015) continue;
+      // check no adjacent sea
+      var adj4 = [[1,0],[-1,0],[0,1],[0,-1]];
+      var ok = true;
+      for (var i = 0; i < 4; i++) {
+        if (get(x+adj4[i][0], y+adj4[i][1]) === 'sea') { ok = false; break; }
+      }
+      if (ok) T[key(x,y)] = 'sea';
+    }
+  }
+
+  // PASS 6 — bergs: try every cell as potential top-left of a 2x2 block
+  // Condition: entire 4x4 area (block + 1-cell margin) must be grass only, no village
+  for (var x = 0; x < W-1; x++) {
+    for (var y = 0; y < W-1; y++) {
+      if (rng(x,y,3) > 0.025) continue; // ~2.5% chance per cell
+      var clear = true;
+      for (var bx = x-1; bx <= x+2 && clear; bx++) {
+        for (var by = y-1; by <= y+2 && clear; by++) {
+          if (!inBounds(bx,by)) continue;
+          var bk = key(bx,by);
+          if (vSet[bk]) { clear = false; break; }
+          if (T[bk] && T[bk] !== 'grass') { clear = false; break; }
+        }
+      }
+      if (!clear) continue;
+      // anchor x,y = top-left of 2x2
+      T[key(x,   y  )] = 'berg3'; // top-left cell
+      T[key(x+1, y  )] = 'berg2'; // top-right cell
+      T[key(x,   y+1)] = 'berg4'; // bottom-left cell
+      T[key(x+1, y+1)] = 'berg1'; // bottom-right cell
+    }
+  }
+}
+
+// ── Forest tile selection ──
+function forestTile(x, y) {
+  var L = isF(x-1,y), R = isF(x+1,y), T2 = isF(x,y-1), B = isF(x,y+1);
+  var TL= isF(x-1,y-1), TR= isF(x+1,y-1), BL= isF(x-1,y+1), BR= isF(x+1,y+1);
+  if (L&&R&&T2&&B&&TL&&TR&&BL&&BR) return 'forest1111.png';
+  if (T2&&B&&!L&&!R)  return 'forest1101.png';
+  if (R&&T2&&B&&!L)   return 'forest1011.png';
+  if (B&&L&&!T2&&!R)  return 'forest1100.png';
+  if (B&&R&&!T2&&!L)  return 'forest1001.png';
+  if (T2&&L&&!B&&!R)  return 'forest0110.png';
+  if (T2&&R&&!B&&!L)  return 'forest0011.png';
+  if (L&&!R&&!T2&&!B) return 'forest0100.png';
+  if (R&&!L&&!T2&&!B) return 'forest0001.png';
+  if (T2&&!L&&!R&&!B) return 'forest0010.png';
+  if (B&&!L&&!R&&!T2) return 'forest1000.png';
+  if (L&&R&&!T2&&!B)  return 'forest0101.png';
+  return 'forest0000.png';
+}
+
+// ── Tile name for a cell ──
+function tileName(x, y) {
+  var t = T[key(x,y)] || 'grass';
+  if (t === 'sea')    return SEA;
+  if (t === 'berg1')  return 'berg1.png';
+  if (t === 'berg2')  return 'berg2.png';
+  if (t === 'berg3')  return 'berg3.png';
+  if (t === 'berg4')  return 'berg4.png';
+  if (t === 'forest') return forestTile(x,y);
+  if (t === 'lone')   return 'forest0000.png';
+  return GRASS[Math.floor(rng(x,y,4) * 4)];
+}
+
+// ── Village tier ──
+function tier(pts) {
+  if (pts >= 3000) return 4;
+  if (pts >= 1000) return 3;
+  if (pts >= 301)  return 2;
+  return 1;
+}
+
+// ── Canvas setup ──
+function resize() {
+  var s = W * CELL;
+  canvas.width = canvas.height = s;
+  outer.style.width = outer.style.height = s + 'px';
+}
+
+// ── Coord rulers ──
 function buildCoords() {
   ['coord-top','coord-bottom'].forEach(function(id) {
     var el = document.getElementById(id); el.innerHTML = '';
-    for (var x = 0; x < WORLD_SIZE; x++) {
+    for (var x = 0; x < W; x++) {
       var d = document.createElement('div');
-      d.className = 'coord-num'; d.style.width = CELL + 'px'; d.style.flex = 'none'; d.textContent = x;
-      el.appendChild(d);
+      d.className = 'coord-num'; d.style.width = CELL+'px'; d.style.flex = 'none';
+      d.textContent = x; el.appendChild(d);
     }
   });
   ['coord-left','coord-right'].forEach(function(id) {
     var el = document.getElementById(id); el.innerHTML = '';
-    for (var y = 0; y < WORLD_SIZE; y++) {
+    for (var y = 0; y < W; y++) {
       var d = document.createElement('div');
-      d.className = 'coord-num'; d.style.height = CELL + 'px'; d.style.flex = 'none'; d.textContent = y;
-      el.appendChild(d);
+      d.className = 'coord-num'; d.style.height = CELL+'px'; d.style.flex = 'none';
+      d.textContent = y; el.appendChild(d);
     }
   });
 }
 
+// ── Main draw ──
 function draw() {
-  var size = getMapSize();
+  var s = W * CELL;
   var hideBarbs = document.getElementById('hide_barbs').checked;
   var showNames = document.getElementById('show_names').checked;
-  ctx.clearRect(0, 0, size, size);
+  ctx.clearRect(0,0,s,s);
 
-  // Grid
-  for (var x = 0; x < WORLD_SIZE; x++) {
-    for (var y = 0; y < WORLD_SIZE; y++) {
-      ctx.fillStyle = (x + y) % 2 === 0 ? '#3a5a2a' : '#325222';
-      ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+  // Terrain
+  for (var x = 0; x < W; x++) {
+    for (var y = 0; y < W; y++) {
+      var name = tileName(x,y);
+      var img  = imgCache[name];
+      if (img && img.complete && img.naturalWidth) {
+        ctx.drawImage(img, x*CELL, y*CELL, CELL, CELL);
+      } else {
+        var t = T[key(x,y)] || 'grass';
+        ctx.fillStyle = t==='sea' ? '#4a7aab' : t.startsWith('berg') ? '#8a7a6a' : (t==='forest'||t==='lone') ? '#1a4a1a' : ((x+y)%2===0 ? '#3a5a2a' : '#325222');
+        ctx.fillRect(x*CELL, y*CELL, CELL, CELL);
+      }
     }
   }
-  ctx.strokeStyle = '#2a4a1a'; ctx.lineWidth = 0.5;
-  for (var x = 0; x <= WORLD_SIZE; x++) { ctx.beginPath(); ctx.moveTo(x*CELL,0); ctx.lineTo(x*CELL,size); ctx.stroke(); }
-  for (var y = 0; y <= WORLD_SIZE; y++) { ctx.beginPath(); ctx.moveTo(0,y*CELL); ctx.lineTo(size,y*CELL); ctx.stroke(); }
+
+  // Grid lines
+  ctx.strokeStyle = '#214B18'; ctx.lineWidth = 0.5;
+  for (var x = 0; x <= W; x++) { ctx.beginPath(); ctx.moveTo(x*CELL,0); ctx.lineTo(x*CELL,s); ctx.stroke(); }
+  for (var y = 0; y <= W; y++) { ctx.beginPath(); ctx.moveTo(0,y*CELL); ctx.lineTo(s,y*CELL); ctx.stroke(); }
 
   // Continent dividers
-  ctx.strokeStyle = 'rgba(240,165,0,0.7)'; ctx.lineWidth = 2; ctx.setLineDash([6,4]);
-  ctx.beginPath(); ctx.moveTo(HALF*CELL,0);    ctx.lineTo(HALF*CELL,size); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(0,HALF*CELL);    ctx.lineTo(size,HALF*CELL); ctx.stroke();
-  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(HALF*CELL,0); ctx.lineTo(HALF*CELL,s); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,HALF*CELL); ctx.lineTo(s,HALF*CELL); ctx.stroke();
 
-  // Continent labels
-  ctx.font = 'bold 22px Arial'; ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.textAlign = 'center';
-  ctx.fillText('K00', HALF*CELL/2,            HALF*CELL/2);
-  ctx.fillText('K01', HALF*CELL+HALF*CELL/2,  HALF*CELL/2);
-  ctx.fillText('K10', HALF*CELL/2,            HALF*CELL+HALF*CELL/2);
-  ctx.fillText('K11', HALF*CELL+HALF*CELL/2,  HALF*CELL+HALF*CELL/2);
+  // Labels
+  ctx.font = 'bold 20px Arial'; ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.textAlign = 'center';
+  ctx.fillText('K00', HALF*CELL/2,          HALF*CELL/2);
+  ctx.fillText('K01', HALF*CELL+HALF*CELL/2, HALF*CELL/2);
+  ctx.fillText('K10', HALF*CELL/2,          HALF*CELL+HALF*CELL/2);
+  ctx.fillText('K11', HALF*CELL+HALF*CELL/2, HALF*CELL+HALF*CELL/2);
 
-  // Barbarian villages
+  // Barb villages
   if (!hideBarbs) {
     barbVillages.forEach(function(v) {
-      var px = v.x * CELL + CELL/2, py = v.y * CELL + CELL/2;
-      ctx.beginPath(); ctx.arc(px, py, CELL/2 - 2, 0, Math.PI*2);
-      ctx.fillStyle = '#808080'; ctx.fill();
-      ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.stroke();
-      if (CELL >= 20) { ctx.font = '13px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = '#ddd'; ctx.fillText('🏚️', px, py+5); }
+      var name = 'v'+tier(v.points||0)+'_left.png';
+      var img = imgCache[name];
+      if (img && img.complete && img.naturalWidth) { ctx.drawImage(img, v.x*CELL, v.y*CELL, CELL, CELL); }
+      else { ctx.beginPath(); ctx.arc(v.x*CELL+CELL/2,v.y*CELL+CELL/2,CELL/2-2,0,Math.PI*2); ctx.fillStyle='#808080'; ctx.fill(); }
     });
   }
 
   // Player villages
   villages.forEach(function(v) {
-    var px = v.x * CELL + CELL/2, py = v.y * CELL + CELL/2;
     var isMe = v.id === myVillageId;
-    ctx.beginPath(); ctx.arc(px, py, CELL/2 - 2, 0, Math.PI*2);
-    ctx.fillStyle = isMe ? '#f0a500' : '#4a9eff'; ctx.fill();
-    ctx.strokeStyle = isMe ? '#c87800' : '#2266cc'; ctx.lineWidth = 1; ctx.stroke();
-    if (CELL >= 20) { ctx.font = '14px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = isMe ? '#1a1a2e' : '#fff'; ctx.fillText('🏘️', px, py+5); }
+    var name = 'v'+tier(v.points||0)+'.png';
+    var img = imgCache[name];
+    if (img && img.complete && img.naturalWidth) { ctx.drawImage(img, v.x*CELL, v.y*CELL, CELL, CELL); }
+    else { ctx.beginPath(); ctx.arc(v.x*CELL+CELL/2,v.y*CELL+CELL/2,CELL/2-2,0,Math.PI*2); ctx.fillStyle=isMe?'#f0a500':'#4a9eff'; ctx.fill(); }
+    if (isMe) {
+      var h = imgCache['home.png'];
+      if (h && h.complete && h.naturalWidth) ctx.drawImage(h, v.x*CELL, v.y*CELL, CELL, CELL);
+    }
     if (showNames && CELL >= 20) {
-      ctx.font = '9px Arial'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-      ctx.fillText(v.name.substr(0,10), px, py + CELL/2 + 10);
+      ctx.font='9px Arial'; ctx.textAlign='center'; ctx.lineWidth=2;
+      ctx.strokeStyle='rgba(0,0,0,0.7)'; ctx.strokeText(v.name.substr(0,12), v.x*CELL+CELL/2, v.y*CELL+CELL-2);
+      ctx.fillStyle='#fff';              ctx.fillText(  v.name.substr(0,12), v.x*CELL+CELL/2, v.y*CELL+CELL-2);
     }
   });
 
-  drawMinimap();
+  drawMM();
 }
 
-function drawMinimap() {
-  var mSize = 250;
-  var cellMM = mSize / WORLD_SIZE;
-  mmCtx.clearRect(0, 0, mSize, mSize);
-
-  // Background
-  for (var x = 0; x < WORLD_SIZE; x++) {
-    for (var y = 0; y < WORLD_SIZE; y++) {
-      mmCtx.fillStyle = (x + y) % 2 === 0 ? '#3a5a2a' : '#325222';
-      mmCtx.fillRect(x * cellMM, y * cellMM, cellMM, cellMM);
-    }
+// ── Minimap ──
+function drawMM() {
+  var ms = 250, cm = ms/W;
+  mmCtx.clearRect(0,0,ms,ms);
+  // checkerboard background
+  for (var x=0; x<W; x++) for (var y=0; y<W; y++) {
+    mmCtx.fillStyle = (x+y)%2===0 ? '#3a5a2a' : '#325222';
+    mmCtx.fillRect(x*cm, y*cm, cm, cm);
   }
-  // Villages on minimap
-  barbVillages.forEach(function(v) {
-    mmCtx.fillStyle = '#808080';
-    mmCtx.fillRect(v.x * cellMM, v.y * cellMM, Math.max(2, cellMM-1), Math.max(2, cellMM-1));
-  });
-  villages.forEach(function(v) {
-    mmCtx.fillStyle = v.id === myVillageId ? '#f0a500' : '#4a9eff';
-    mmCtx.fillRect(v.x * cellMM, v.y * cellMM, Math.max(2, cellMM-1), Math.max(2, cellMM-1));
-  });
-
-  // Viewport indicator
-  var scrollEl = document.getElementById('map-scroll');
-  var visW = scrollEl.clientWidth;
-  var visH = scrollEl.clientHeight;
-  var scrollX = scrollEl.scrollLeft;
-  var scrollY = scrollEl.scrollTop;
-  var padding = 24 + 34; // map-scroll-inner padding
-  var vpX = Math.max(0, (scrollX - padding) / getMapSize() * mSize);
-  var vpY = Math.max(0, (scrollY - padding) / getMapSize() * mSize);
-  var vpW = Math.min(mSize, visW / getMapSize() * mSize);
-  var vpH = Math.min(mSize, visH / getMapSize() * mSize);
-  mmViewport.style.left   = vpX + 'px';
-  mmViewport.style.top    = vpY + 'px';
-  mmViewport.style.width  = vpW + 'px';
-  mmViewport.style.height = vpH + 'px';
+  barbVillages.forEach(function(v){ mmCtx.fillStyle='#808080'; mmCtx.fillRect(v.x*cm,v.y*cm,Math.max(2,cm-1),Math.max(2,cm-1)); });
+  villages.forEach(function(v)    { mmCtx.fillStyle=v.id===myVillageId?'#f0a500':'#4a9eff'; mmCtx.fillRect(v.x*cm,v.y*cm,Math.max(2,cm-1),Math.max(2,cm-1)); });
+  var pad=58, s=W*CELL;
+  mmVP.style.left  =Math.max(0,(scroll.scrollLeft-pad)/s*ms)+'px';
+  mmVP.style.top   =Math.max(0,(scroll.scrollTop -pad)/s*ms)+'px';
+  mmVP.style.width =Math.min(ms,scroll.clientWidth /s*ms)+'px';
+  mmVP.style.height=Math.min(ms,scroll.clientHeight/s*ms)+'px';
 }
 
-function redraw() { draw(); }
+// ── Controls ──
+function zoom(f) { CELL=Math.max(8,Math.min(60,Math.round(CELL*f))); resize(); buildCoords(); draw(); }
+function resetZoom() { CELL=24; resize(); buildCoords(); draw(); }
 
-function zoom(factor) {
-  CELL = Math.max(8, Math.min(60, Math.round(CELL * factor)));
-  setCanvasSize(); buildCoords(); draw();
-}
-function resetView() { CELL = 24; setCanvasSize(); buildCoords(); draw(); }
-
-function scrollBlock(dx, dy) {
-  var stepPx = CELL * 3;
-  scroll.scrollLeft += dx * stepPx;
-  scroll.scrollTop  += dy * stepPx;
-  drawMinimap();
+function scrollBlock(dx,dy) {
+  scroll.scrollLeft += dx*CELL*3; scroll.scrollTop += dy*CELL*3; drawMM();
 }
 
 function centerOnCoords() {
-  var x = parseInt(document.getElementById('mapx').value) || 0;
-  var y = parseInt(document.getElementById('mapy').value) || 0;
-  var targetScrollX = x * CELL - scroll.clientWidth / 2  + 58; // 58 = padding offset
-  var targetScrollY = y * CELL - scroll.clientHeight / 2 + 58;
-  scroll.scrollLeft = Math.max(0, targetScrollX);
-  scroll.scrollTop  = Math.max(0, targetScrollY);
-  drawMinimap();
+  var x=parseInt(document.getElementById('mapx').value)||0;
+  var y=parseInt(document.getElementById('mapy').value)||0;
+  scroll.scrollLeft=Math.max(0,x*CELL-scroll.clientWidth/2+58);
+  scroll.scrollTop =Math.max(0,y*CELL-scroll.clientHeight/2+58);
+  drawMM();
 }
 
-// Drag scroll
-var isDragging = false, startX, startY, startScrollX, startScrollY;
-canvas.addEventListener('mousedown', function(e) {
-  isDragging = true;
-  startX = e.pageX; startY = e.pageY;
-  startScrollX = scroll.scrollLeft; startScrollY = scroll.scrollTop;
-  canvas.style.cursor = 'grabbing';
+// ── Drag ──
+var drag=false, dsx,dsy,dscx,dscy;
+canvas.addEventListener('mousedown',function(e){drag=true;dsx=e.pageX;dsy=e.pageY;dscx=scroll.scrollLeft;dscy=scroll.scrollTop;canvas.style.cursor='grabbing';});
+window.addEventListener('mouseup',  function(){drag=false;canvas.style.cursor='grab';});
+window.addEventListener('mousemove',function(e){
+  if(drag){scroll.scrollLeft=dscx-(e.pageX-dsx);scroll.scrollTop=dscy-(e.pageY-dsy);drawMM();return;}
+  var r=canvas.getBoundingClientRect(), mx=Math.floor((e.clientX-r.left)/CELL), my=Math.floor((e.clientY-r.top)/CELL);
+  var barb=barbVillages.find(function(v){return v.x===mx&&v.y===my;});
+  if(barb){tooltip.style.display='block';tooltip.style.left=(e.clientX+14)+'px';tooltip.style.top=(e.clientY+14)+'px';tooltip.innerHTML='<strong style="color:#ccc">'+barb.name+'</strong><br><span style="color:#e0d0b0">📍 ['+barb.x+','+barb.y+']<br>⭐ '+(barb.points||0)+' bodů</span>';return;}
+  var v=villages.find(function(v){return v.x===mx&&v.y===my;});
+  if(v&&!document.getElementById('village-menu')){var cont='K'+(mx>=HALF?1:0)+(my>=HALF?1:0);tooltip.style.display='block';tooltip.style.left=(e.clientX+14)+'px';tooltip.style.top=(e.clientY+14)+'px';tooltip.innerHTML='<strong style="color:#f0a500">'+v.name+'</strong><br><span style="color:#e0d0b0">👤 '+v.username+'<br>📍 ['+v.x+','+v.y+'] '+cont+'<br>⭐ '+(v.points||0)+' bodů</span>';}
+  else if(!v&&!barb){tooltip.style.display='none';}
 });
-window.addEventListener('mouseup', function() { isDragging = false; canvas.style.cursor = 'grab'; });
-window.addEventListener('mousemove', function(e) {
-  if (isDragging) {
-    scroll.scrollLeft = startScrollX - (e.pageX - startX);
-    scroll.scrollTop  = startScrollY - (e.pageY - startY);
-    drawMinimap();
-    return;
-  }
-  var rect = canvas.getBoundingClientRect();
-  var mx = Math.floor((e.clientX - rect.left) / CELL);
-  var my = Math.floor((e.clientY - rect.top)  / CELL);
-  var barb = barbVillages.find(function(v) { return v.x===mx && v.y===my; });
-  if (barb) {
-    tooltip.style.display = 'block';
-    tooltip.style.left = (e.clientX+14)+'px'; tooltip.style.top = (e.clientY+14)+'px';
-    tooltip.innerHTML = '<strong style="color:#ccc">🏚️ '+barb.name+'</strong><br><span style="color:#e0d0b0">📍 ['+barb.x+', '+barb.y+']<br>⭐ '+(barb.points||0)+' bodů</span>';
-    return;
-  }
-  var v = villages.find(function(v) { return v.x===mx && v.y===my; });
-  if (v && !document.getElementById('village-menu')) {
-    tooltip.style.display = 'block';
-    tooltip.style.left = (e.clientX+14)+'px'; tooltip.style.top = (e.clientY+14)+'px';
-    var cont = 'K'+(mx>=HALF?1:0)+(my>=HALF?1:0);
-    tooltip.innerHTML = '<strong style="color:#f0a500">🏘️ '+v.name+'</strong><br><span style="color:#e0d0b0">👤 '+v.username+'<br>📍 ['+v.x+', '+v.y+'] '+cont+'<br>⭐ '+(v.points||0)+' bodů</span>';
-  } else if (!v && !barb) { tooltip.style.display = 'none'; }
+// ── Click menu ──
+canvas.addEventListener('click',function(e){
+  var r=canvas.getBoundingClientRect(), mx=Math.floor((e.clientX-r.left)/CELL), my=Math.floor((e.clientY-r.top)/CELL);
+  tooltip.style.display='none';
+  var old=document.getElementById('village-menu'); if(old){old.remove();return;}
+  var barb=barbVillages.find(function(v){return v.x===mx&&v.y===my;});
+  if(barb){showBarbMenu(barb,e.clientX,e.clientY);return;}
+  var v=villages.find(function(v){return v.x===mx&&v.y===my;});
+  if(v){showVillageMenu(v,e.clientX,e.clientY);}
 });
-
-canvas.addEventListener('wheel', function(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }, {passive:false});
-
-canvas.addEventListener('click', function(e) {
-  var rect = canvas.getBoundingClientRect();
-  var mx = Math.floor((e.clientX - rect.left) / CELL);
-  var my = Math.floor((e.clientY - rect.top)  / CELL);
-  tooltip.style.display = 'none';
-  var old = document.getElementById('village-menu');
-  if (old) { old.remove(); return; }
-  var barb = barbVillages.find(function(v) { return v.x===mx && v.y===my; });
-  if (barb) { showBarbMenu(barb, e.clientX, e.clientY); return; }
-  var v = villages.find(function(v) { return v.x===mx && v.y===my; });
-  if (v) { showVillageMenu(v, e.clientX, e.clientY); }
-});
-
-// Minimap click to center
-mmCanvas.addEventListener('click', function(e) {
-  var rect = mmCanvas.getBoundingClientRect();
-  var mx = Math.floor((e.clientX - rect.left) / (250 / WORLD_SIZE));
-  var my = Math.floor((e.clientY - rect.top)  / (250 / WORLD_SIZE));
-  document.getElementById('mapx').value = mx;
-  document.getElementById('mapy').value = my;
+mmCanvas.addEventListener('click',function(e){
+  var r=mmCanvas.getBoundingClientRect(), cm=250/W;
+  document.getElementById('mapx').value=Math.floor((e.clientX-r.left)/cm);
+  document.getElementById('mapy').value=Math.floor((e.clientY-r.top)/cm);
   centerOnCoords();
 });
-
-// Search
-document.getElementById('map-search-input').addEventListener('input', function() {
-  var q = this.value.toLowerCase().trim();
-  var results = document.getElementById('map-search-results');
-  if (q.length < 2) { results.style.display = 'none'; return; }
-  var found = villages.filter(function(v) {
-    return v.name.toLowerCase().includes(q) || v.username.toLowerCase().includes(q);
-  }).slice(0, 8);
-  if (!found.length) { results.style.display = 'none'; return; }
-  results.innerHTML = found.map(function(v) {
-    return '<div style="padding:6px 10px;border-bottom:1px solid #c8961e;cursor:pointer;" '
-      + 'onmouseover="this.style.background=\'#ffe0a2\'" onmouseout="this.style.background=\'\'" '
-      + 'onclick="centerOnVillage('+v.x+','+v.y+')">'
-      + '<strong>'+v.name+'</strong> ['+v.x+'|'+v.y+']<br>'
-      + '<span style="font-size:0.72rem;color:#5a3a1a;">'+v.username+'</span>'
-      + '</div>';
-  }).join('');
-  results.style.display = 'block';
+document.getElementById('map-search-input').addEventListener('input',function(){
+  var q=this.value.toLowerCase().trim(), res=document.getElementById('map-search-results');
+  if(q.length<2){res.style.display='none';return;}
+  var found=villages.filter(function(v){return v.name.toLowerCase().includes(q)||v.username.toLowerCase().includes(q);}).slice(0,8);
+  if(!found.length){res.style.display='none';return;}
+  res.innerHTML=found.map(function(v){return '<div style="padding:6px 10px;border-bottom:1px solid #c8961e;cursor:pointer;" onmouseover="this.style.background=\'#ffe0a2\'" onmouseout="this.style.background=\'\'" onclick="centerOnVillage('+v.x+','+v.y+')"><strong>'+v.name+'</strong> ['+v.x+'|'+v.y+']<br><span style="font-size:0.72rem;color:#5a3a1a;">'+v.username+'</span></div>';}).join('');
+  res.style.display='block';
 });
+function centerOnVillage(x,y){document.getElementById('mapx').value=x;document.getElementById('mapy').value=y;document.getElementById('map-search-results').style.display='none';document.getElementById('map-search-input').value='';centerOnCoords();}
+scroll.addEventListener('scroll',function(){drawMM();});
 
-function centerOnVillage(x, y) {
-  document.getElementById('mapx').value = x;
-  document.getElementById('mapy').value = y;
-  document.getElementById('map-search-results').style.display = 'none';
-  document.getElementById('map-search-input').value = '';
-  centerOnCoords();
-}
+// ── Context menus ──
+function makeMenu(px,py,h){var menu=document.createElement('div');menu.id='village-menu';var top=(py+h>window.innerHeight-10)?Math.max(10,window.innerHeight-h-10):py;var left=Math.min(px+10,window.innerWidth-270);menu.style.cssText='position:fixed;left:'+left+'px;top:'+top+'px;background:linear-gradient(180deg,#2a1f0e,#1a1208);border:2px solid #c8961e;border-radius:8px;padding:10px 12px;z-index:20000;width:255px;font-family:Georgia,serif;box-shadow:0 4px 20px rgba(0,0,0,0.8);color:#f5d78e';return menu;}
+function closeMenu(menu){menu.innerHTML+='<div onclick="document.getElementById(\'village-menu\').remove()" style="text-align:center;color:#8B6914;font-size:0.72rem;margin-top:8px;cursor:pointer;border-top:1px solid #8B6914;padding-top:5px">✕ Zavřít</div>';document.body.appendChild(menu);setTimeout(function(){document.addEventListener('click',function h(e){if(!menu.contains(e.target)){menu.remove();document.removeEventListener('click',h);}});},100);}
+function showBarbMenu(barb,px,py){var menu=makeMenu(px,py,160);var html='<div style="font-weight:bold;border-bottom:1px solid #8B6914;padding-bottom:5px;margin-bottom:8px;color:#ccc">'+barb.name+'</div>';html+='<div style="font-size:0.8rem;color:#e0d0b0;margin-bottom:8px;line-height:1.8">📍 <strong>['+barb.x+','+barb.y+']</strong><br>⭐ <strong>'+(barb.points||0)+' bodů</strong></div>';if(myVid){html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px"><a href="/village/'+myVid+'/courtyard?barb='+barb.id+'" style="background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #c84040;font-weight:bold">⚔️ Útok</a><a href="/village/'+myVid+'/attack/barbarian/'+barb.id+'" style="background:linear-gradient(180deg,#1a4a1a,#0f2f0f);color:#90ee90;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a8a4a;font-weight:bold">🛡️ Podpora</a></div>';}menu.innerHTML=html;closeMenu(menu);}
+function showVillageMenu(v,px,py){var isOwn=v.id===myVid;var menu=makeMenu(px,py,isOwn?150:220);var html='<div style="font-weight:bold;border-bottom:1px solid #8B6914;padding-bottom:5px;margin-bottom:8px">'+v.name+'</div>';html+='<div style="font-size:0.8rem;color:#e0d0b0;margin-bottom:8px;line-height:1.8">👤 <a href="/profile/'+v.user_id+'" style="color:#f5d78e;text-decoration:underline">'+v.username+'</a>'+(v.tribe_tag?' <a href="/world/'+worldId+'/tribes/'+v.tribe_id+'" style="color:#c8961e;font-size:0.78rem">['+v.tribe_tag+']</a>':'')+'<br>📍 <strong>['+v.x+','+v.y+']</strong><br>⭐ <strong>'+(v.points||0)+' bodů</strong></div>';if(!isOwn&&myVid){html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px"><a href="/messages?new='+v.user_id+'" style="background:linear-gradient(180deg,#2a2a6a,#1a1a4a);color:#e0e0ff;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a4a8a;font-weight:bold">✉️ Zpráva</a><a href="/village/'+myVid+'/courtyard?target='+v.id+'" style="background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #c84040;font-weight:bold">⚔️ Útok</a></div><a href="/village/'+myVid+'/courtyard?support='+v.id+'" style="display:block;background:linear-gradient(180deg,#1a4a1a,#0f2f0f);color:#90ee90;text-decoration:none;padding:7px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a8a4a;font-weight:bold">🛡️ Podpora</a>';}else if(isOwn){html+='<a href="/village/'+myVid+'" style="display:block;background:linear-gradient(180deg,#a0622a,#6b3a10);color:#f5d78e;text-decoration:none;padding:7px;border-radius:4px;font-size:0.82rem;text-align:center;border:1px solid #c8961e">🏘️ Jít do vesnice</a>';}menu.innerHTML=html;closeMenu(menu);}
 
-// Context menus
-function makeMenu(px, py, h) {
-  var menu = document.createElement('div'); menu.id = 'village-menu';
-  var top  = (py + h > window.innerHeight - 10) ? Math.max(10, window.innerHeight - h - 10) : py;
-  var left = Math.min(px + 10, window.innerWidth - 270);
-  menu.style.cssText = 'position:fixed;left:'+left+'px;top:'+top+'px;background:linear-gradient(180deg,#2a1f0e,#1a1208);border:2px solid #c8961e;border-radius:8px;padding:10px 12px;z-index:20000;width:255px;font-family:Georgia,serif;box-shadow:0 4px 20px rgba(0,0,0,0.8);color:#f5d78e';
-  return menu;
-}
-function closeMenu(menu) {
-  menu.innerHTML += '<div onclick="document.getElementById(\'village-menu\').remove()" style="text-align:center;color:#8B6914;font-size:0.72rem;margin-top:8px;cursor:pointer;border-top:1px solid #8B6914;padding-top:5px">✕ Zavřít</div>';
-  document.body.appendChild(menu);
-  setTimeout(function() {
-    document.addEventListener('click', function h(e) {
-      if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', h); }
-    });
-  }, 100);
-}
-function showBarbMenu(barb, px, py) {
-  var menu = makeMenu(px, py, 200);
-  var html = '<div style="font-weight:bold;font-size:0.92rem;border-bottom:1px solid #8B6914;padding-bottom:5px;margin-bottom:8px;color:#ccc">🏚️ '+barb.name+'</div>';
-  html += '<div style="font-size:0.8rem;color:#e0d0b0;margin-bottom:8px;line-height:1.8">';
-  html += '📍 <strong style="color:#f5d78e">['+barb.x+', '+barb.y+']</strong><br>';
-  html += '⭐ <strong style="color:#f0a500">'+(barb.points||0)+' bodů</strong></div>';
-  if (myVid) {
-    html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">';
-    html += '<a href="/village/'+myVid+'/courtyard?barb='+barb.id+'" style="background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #c84040;font-weight:bold">⚔️ Útok</a>';
-    html += '<a href="/village/'+myVid+'/attack/barbarian/'+barb.id+'" style="background:linear-gradient(180deg,#1a4a1a,#0f2f0f);color:#90ee90;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a8a4a;font-weight:bold">🛡️ Podpora</a>';
-    html += '</div>';
+// ── Init ──
+buildTerrain();
+resize();
+buildCoords();
+draw();
+
+// Center on own village after draw
+if (myVid) {
+  var myV = villages.find(function(v) { return v.id === myVid; });
+  if (myV) {
+    scroll.scrollLeft = Math.max(0, myV.x * CELL - scroll.clientWidth  / 2 + 58);
+    scroll.scrollTop  = Math.max(0, myV.y * CELL - scroll.clientHeight / 2 + 58);
+    drawMM();
   }
-  menu.innerHTML = html; closeMenu(menu);
 }
-function showVillageMenu(v, px, py) {
-  var isOwn = v.id === myVid;
-  var menu = makeMenu(px, py, isOwn ? 150 : 220);
-  var html = '<div style="font-weight:bold;font-size:0.92rem;border-bottom:1px solid #8B6914;padding-bottom:5px;margin-bottom:8px">🏘️ '+v.name+'</div>';
-  html += '<div style="font-size:0.8rem;color:#e0d0b0;margin-bottom:8px;line-height:1.8">';
-  html += '👤 <a href="/profile/'+v.user_id+'" style="color:#f5d78e;text-decoration:underline;font-weight:bold">'+v.username+'</a>'+(v.tribe_tag?' <a href="/world/'+worldId+'/tribes/'+v.tribe_id+'" style="color:#c8961e;font-size:0.78rem;text-decoration:underline">['+v.tribe_tag+']</a>':'')+'<br>';
-  html += '📍 <strong style="color:#f5d78e">['+v.x+', '+v.y+']</strong><br>';
-  html += '⭐ <strong style="color:#f0a500">'+(v.points||0)+' bodů</strong></div>';
-  if (!isOwn && myVid) {
-    html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px">';
-    html += '<a href="/messages?new='+v.user_id+'" style="background:linear-gradient(180deg,#2a2a6a,#1a1a4a);color:#e0e0ff;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a4a8a;font-weight:bold">✉️ Zpráva</a>';
-    html += '<a href="/village/'+myVid+'/courtyard?target='+v.id+'" style="background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #c84040;font-weight:bold">⚔️ Útok</a>';
-    html += '</div>';
-    html += '<a href="/village/'+myVid+'/courtyard?support='+v.id+'" style="display:block;background:linear-gradient(180deg,#1a4a1a,#0f2f0f);color:#90ee90;text-decoration:none;padding:7px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a8a4a;font-weight:bold">🛡️ Podpora</a>';
-  } else if (isOwn) {
-    html += '<a href="/village/'+myVid+'" style="display:block;background:linear-gradient(180deg,#a0622a,#6b3a10);color:#f5d78e;text-decoration:none;padding:7px;border-radius:4px;font-size:0.82rem;text-align:center;border:1px solid #c8961e">🏘️ Jít do vesnice</a>';
-  }
-  menu.innerHTML = html; closeMenu(menu);
-}
-
-// Update minimap on scroll
-scroll.addEventListener('scroll', function() { drawMinimap(); });
-
-setCanvasSize(); buildCoords(); draw();
 </script>
-
 </body>
 </html>
