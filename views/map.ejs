@@ -15,7 +15,7 @@
 .coord-left { left: -30px; }
 .coord-right { right: -30px; }
 .coord-num { color: #888; font-size: 9px; text-align: center; flex: 1; display: flex; align-items: center; justify-content: center; }
-.map-scroll { overflow: hidden; width: 580px; height: 580px; }
+.map-scroll { overflow: hidden; width: 580px; height: 480px; }
 .map-scroll-inner { padding: 24px 34px; display: inline-block; }
 .map-tooltip { position: fixed; background: linear-gradient(180deg,#2a1f0e,#1a1208); border: 2px solid #c8961e; border-radius: 8px; padding: 10px 14px; pointer-events: none; display: none; z-index: 30000; font-size: 0.82rem; min-width: 160px; font-family: Georgia,serif; box-shadow: 0 4px 16px rgba(0,0,0,0.7); color: #f5d78e; }
 #minimap_whole { margin-bottom: 8px; }
@@ -204,7 +204,7 @@ var worldId      = <%= world.id %>;
 // ── Constants ──
 var W    = 25;   // world size
 var HALF = 12;
-var CELL = 38;
+var CELL = 53;
 var IMG_BASE = 'https://dscs.innogamescdn.com/asset/8e371e58/graphic/map_new/';
 
 // ── DOM refs ──
@@ -450,10 +450,15 @@ function draw() {
     }
   }
 
-  // Grid lines
-  ctx.strokeStyle = '#214B18'; ctx.lineWidth = 0.5;
-  for (var x = 0; x <= W; x++) { ctx.beginPath(); ctx.moveTo(x*CELL,0); ctx.lineTo(x*CELL,s); ctx.stroke(); }
-  for (var y = 0; y <= W; y++) { ctx.beginPath(); ctx.moveTo(0,y*CELL); ctx.lineTo(s,y*CELL); ctx.stroke(); }
+  // Grid lines every 5 tiles, aligned to continent divider at HALF
+  ctx.strokeStyle = '#214B18';
+  ctx.lineWidth = 1;
+  for (var gx = HALF % 5; gx <= W; gx += 5) {
+    ctx.beginPath(); ctx.moveTo(gx*CELL, 0); ctx.lineTo(gx*CELL, s); ctx.stroke();
+  }
+  for (var gy = HALF % 5; gy <= W; gy += 5) {
+    ctx.beginPath(); ctx.moveTo(0, gy*CELL); ctx.lineTo(s, gy*CELL); ctx.stroke();
+  }
 
   // Continent dividers
   ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3;
