@@ -94,7 +94,7 @@
     if (!reqsMet && currentLevel === 0) {
       unavailableBuildings.push({twKey, meta, currentLevel});
     } else {
-      availableBuildings.push({twKey, meta, currentLevel, reqsMet, isMaxLevel});
+      availableBuildings.push({twKey, dbKey: Object.keys(dbToTW).find(k => dbToTW[k] === twKey) || twKey, meta, currentLevel, reqsMet, isMaxLevel});
     }
   });
 
@@ -119,19 +119,58 @@
 <br>
 
 <% if (buildQueue && buildQueue.length > 0) { %>
-<div class="info_box">
-  <div class="content">
-    🏗️ Stavební fronta (<%= buildQueue.length %>/5):
-    <% buildQueue.forEach(function(q, i) { %>
-      <strong><%= q.building_type %></strong> → Úr. <%= q.target_level %>
-      <% if (i === 0) { %> – hotovo za <span class="timer" data-finish="<%= q.finish_time %>"></span><% } %>
-      <form method="POST" action="/village/<%= village.id %>/cancel-build" style="display:inline">
-        <input type="hidden" name="queue_id" value="<%= q.id %>">
-        <button type="submit" class="btn btn-cancel">✕</button>
-      </form>
-      <% if (i < buildQueue.length-1) { %> | <% } %>
-    <% }); %>
-  </div>
+<div id="buildqueue_wrap">
+  <table id="build_queue" class="vis" style="width:100%">
+  <tbody>
+  <tr>
+    <th style="width:23%">Výstavba</th>
+    <th>Trvání</th>
+    <th>Zhotovení</th>
+    <th style="width:15%">Zrušit</th>
+  </tr>
+  <% buildQueue.forEach(function(q, i) {
+       const twKey = dbToTW[q.building_type] || q.building_type;
+       const meta  = twMeta[twKey] || { name: q.building_type, img: twKey };
+       const il    = imgLevel(twKey, q.target_level - 1);
+       const fd    = new Date(q.finish_time * 1000);
+       const pad   = n => String(n).padStart(2,'0');
+       const finishStr = 'dnes v ' + pad(fd.getHours()) + ':' + pad(fd.getMinutes()) + ':' + pad(fd.getSeconds());
+  %>
+  <tr class="lit buildorder_<%= twKey %>">
+    <td class="lit-item">
+      <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/buildings/mid/<%= meta.img %><%= il %>.webp"
+           class="bmain_list_img" title="<%= meta.name %>">
+      <%= meta.name %><br>
+      <span style="font-size:0.9em">Stupeň <%= q.target_level %></span>
+    </td>
+    <td class="nowrap lit-item">
+      <% if (i === 0) { %>
+        <span class="timer" data-finish="<%= q.finish_time %>"></span>
+      <% } else {
+           const twKeyQ = dbToTW[q.building_type] || q.building_type;
+           const costQ = calcCost(twKeyQ, q.target_level);
+           const btQ = Math.round((costQ.t / mainSpeedBonus) / ws);
+      %>
+        <span><%= fmtTime(btQ) %></span>
+      <% } %>
+    </td>
+    <td class="lit-item"><%= finishStr %></td>
+    <td class="lit-item">
+      <a class="btn btn-cancel" onclick="BuildingMain.cancel(<%= q.id %>); return false;" href="#">Storno</a>
+    </td>
+  </tr>
+  <% if (i === 0) { %>
+  <tr>
+    <td colspan="4" style="padding:0">
+      <div class="order-progress">
+        <div id="build_progress_bar" style="height:4px;width:0%;background-color:#92c200;transition:width 1s linear;"></div>
+      </div>
+    </td>
+  </tr>
+  <% } %>
+  <% }); %>
+  </tbody>
+  </table>
 </div>
 <% } %>
 
@@ -143,16 +182,28 @@
     <th colspan="5">Potřeba</th>
     <th style="width:20%">Postavit</th>
   </tr>
+  <%
+    // Build queuedLevels map from buildQueue
+    const queuedLevels = {};
+    if (buildQueue) {
+      buildQueue.forEach(function(q) {
+        const twk = dbToTW[q.building_type] || q.building_type;
+        queuedLevels[twk] = q.target_level;
+      });
+    }
+  %>
   <% availableBuildings.forEach(function(b) {
-       const nl = b.currentLevel + 1;
+       const effectiveLevel = (queuedLevels[b.twKey] !== undefined) ? queuedLevels[b.twKey] : b.currentLevel;
+       const isMaxLevel = effectiveLevel >= b.meta.max;
+       const nl = effectiveLevel + 1;
        const cost = calcCost(b.twKey, nl);
        const buildTime = Math.round((cost.t / mainSpeedBonus) / ws);
        const canAfford = resources.wood >= cost.w && resources.clay >= cost.c && resources.iron >= cost.i;
        const popFull = usedPop >= farmCap;
        const queueFull = buildQueue && buildQueue.length >= 5;
-       const inQueue = queuedLevels && queuedLevels[b.twKey] > b.currentLevel;
+       const inQueue = queuedLevels[b.twKey] !== undefined && queuedLevels[b.twKey] > b.currentLevel;
        const il = imgLevel(b.twKey, b.currentLevel);
-       const upgradeHref = '/village/' + village.id + '/upgrade?building_type=' + b.twKey + '&target_level=' + nl;
+       const upgradeHref = '/village/' + village.id + '/upgrade?building_type=' + b.dbKey + '&target_level=' + nl;
   %>
   <tr id="main_buildrow_<%= b.twKey %>">
     <td>
@@ -166,7 +217,7 @@
         <% if (inQueue) { %> → <strong><%= queuedLevels[b.twKey] %></strong><% } %>
       </span>
     </td>
-    <% if (b.isMaxLevel) { %>
+    <% if (isMaxLevel) { %>
     <td colspan="6" class="inactive center">Budova je kompletně dostavěna</td>
     <% } else { %>
     <td data-cost="<%= cost.w %>" class="cost_wood"><span class="icon header wood"> </span><%= cost.w %></td>
@@ -179,9 +230,28 @@
         <span class="inactive">Nesplněné požadavky</span>
       <% } else if (queueFull) { %>
         <a class="btn btn-build btn-disabled">⏸ Fronta plná</a>
+      <% } else if (!canAfford) {
+           // Calculate when resources will be available
+           const missing = {
+             wood:  Math.max(0, cost.w - resources.wood),
+             clay:  Math.max(0, cost.c - resources.clay),
+             iron:  Math.max(0, cost.i - resources.iron)
+           };
+           const secsNeeded = Math.max(
+             production.wood  > 0 ? missing.wood  / (production.wood  / 3600) : (missing.wood  > 0 ? Infinity : 0),
+             production.clay  > 0 ? missing.clay  / (production.clay  / 3600) : (missing.clay  > 0 ? Infinity : 0),
+             production.iron  > 0 ? missing.iron  / (production.iron  / 3600) : (missing.iron  > 0 ? Infinity : 0)
+           );
+           const availTime = new Date(Date.now() + secsNeeded * 1000);
+           const pad2 = n => String(n).padStart(2,'0');
+           const availStr = secsNeeded === Infinity ? 'nikdy' :
+             secsNeeded < 3600 ? 'za ' + Math.ceil(secsNeeded/60) + ' min' :
+             'dnes v ' + pad2(availTime.getHours()) + ':' + pad2(availTime.getMinutes());
+      %>
+        <div class="inactive" style="width:165px">Suroviny dostupné <%= availStr %></div>
       <% } else { %>
-        <a class="btn btn-build <%= canAfford ? '' : 'btn-disabled' %>"
-           href="<%= canAfford && !queueFull ? upgradeHref : '#' %>"
+        <a class="btn btn-build"
+           href="<%= upgradeHref %>"
            id="main_buildlink_<%= b.twKey %>_<%= nl %>">
           Stupeň <%= nl %>
         </a>
@@ -249,6 +319,7 @@
 <%- include('content_bottom') %>
 
 <script>
+var twToDb = <%- JSON.stringify((() => { const r = {}; Object.entries(dbToTW).forEach(([k,v]) => r[v]=k); return r; })()) %>;
 var game_data = {
   village: {
     wood:    <%= Math.floor(resources.wood) %>,
@@ -339,12 +410,22 @@ var BuildingMain = {
         if (btnBuild)   btnBuild.style.display   = 'none';
         if (inactiveEl) { inactiveEl.style.display = ''; inactiveEl.textContent = '⏸ Fronta plná'; }
       } else if (!canAfford) {
-        if (btnBuild) {
-          btnBuild.style.display = '';
-          btnBuild.classList.add('btn-disabled');
-          btnBuild.removeAttribute('href');
+        if (btnBuild) btnBuild.style.display = 'none';
+        if (inactiveEl) {
+          inactiveEl.style.display = '';
+          var secsW = b.wood  > game_data.village.wood  && BuildingMain.prod.wood  > 0 ? (b.wood  - game_data.village.wood)  / (BuildingMain.prod.wood  / 3600) : 0;
+          var secsC = b.stone > game_data.village.stone && BuildingMain.prod.clay  > 0 ? (b.stone - game_data.village.stone) / (BuildingMain.prod.clay  / 3600) : 0;
+          var secsI = b.iron  > game_data.village.iron  && BuildingMain.prod.iron  > 0 ? (b.iron  - game_data.village.iron)  / (BuildingMain.prod.iron  / 3600) : 0;
+          var secsLeft = Math.ceil(Math.max(secsW, secsC, secsI));
+          if (secsLeft < 600) {
+            var mm = Math.floor(secsLeft / 60), ss = secsLeft % 60;
+            inactiveEl.textContent = 'Suroviny dostupné za ' + mm + ':' + (ss < 10 ? '0' : '') + ss;
+          } else {
+            var availAt = new Date(Date.now() + secsLeft * 1000);
+            var pad2 = function(n) { return String(n).padStart(2,'0'); };
+            inactiveEl.textContent = 'Suroviny dostupné dnes v ' + pad2(availAt.getHours()) + ':' + pad2(availAt.getMinutes());
+          }
         }
-        if (inactiveEl) inactiveEl.style.display = 'none';
       } else {
         if (btnBuild) {
           btnBuild.style.display = '';
@@ -352,7 +433,7 @@ var BuildingMain = {
           if (!btnBuild.getAttribute('href') || btnBuild.getAttribute('href') === '#') {
             btnBuild.setAttribute('href',
               '/village/' + game_data.village.id +
-              '/upgrade?building_type=' + twKey +
+              '/upgrade?building_type=' + (twToDb[twKey] || twKey) +
               '&target_level=' + (b.level + 1)
             );
           }
@@ -373,6 +454,20 @@ var BuildingMain = {
       if (r.ok) location.reload();
     });
     return false;
+  },
+
+  initProgressBar: function(startTime, finishTime) {
+    var bar = document.getElementById('build_progress_bar');
+    if (!bar) return;
+    function update() {
+      var now = Math.floor(Date.now() / 1000);
+      var total = finishTime - startTime;
+      var elapsed = now - startTime;
+      var pct = total > 0 ? Math.min(100, (elapsed / total) * 100) : 100;
+      bar.style.width = pct.toFixed(2) + '%';
+    }
+    update();
+    setInterval(update, 1000);
   },
 
   build: function(twKey, targetLevel, linkEl) {
@@ -399,10 +494,13 @@ var BuildingMain = {
     }
     document.querySelectorAll('.timer').forEach(function(el) {
       var f = parseInt(el.dataset.finish, 10);
-      setInterval(function() {
-        var remaining = f - Math.floor(Date.now() / 1000);
+      var interval = setInterval(function() {
+        var remaining = (f - 3) - Math.floor(Date.now() / 1000);
         el.textContent = fmt(remaining);
-        if (remaining <= 0) location.reload();
+        if (remaining <= 0) {
+          clearInterval(interval);
+          setTimeout(function() { location.reload(); }, 500);
+        }
       }, 1000);
     });
   },
@@ -411,6 +509,14 @@ var BuildingMain = {
     this.startResourceTick();
     this.initTimers();
     this.updateBuildableState();
+    <% if (buildQueue && buildQueue.length > 0) {
+         const q0 = buildQueue[0];
+         const thLvl = buildings.find(b=>b.type==='townhall')?.level||1;
+         const bt = Math.round(getBuildTime(q0.target_level-1, thLvl) / (village.world_speed||1));
+         const st = q0.finish_time - bt;
+    %>
+    this.initProgressBar(<%= st %>, <%= q0.finish_time %>);
+    <% } %>
     document.querySelectorAll('.btn-build').forEach(function(el) {
       el.addEventListener('click', function(e) {
         if (el.classList.contains('btn-disabled')) { e.preventDefault(); return; }

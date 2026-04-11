@@ -705,7 +705,7 @@ router.get('/world/:worldId/map', requireLogin, (req, res) => {
   const outgoingAttacks = myVillageId ? db.prepare("SELECT a.*, v.x as tx, v.y as ty FROM attacks a JOIN villages v ON a.defender_village_id = v.id WHERE a.attacker_village_id = ? AND a.status = 'traveling'").all(myVillageId) : [];
   const outgoingBarbAttacks = myVillageId ? db.prepare("SELECT a.*, b.x as tx, b.y as ty FROM barbarian_attacks a JOIN barbarian_villages b ON a.barb_village_id = b.id WHERE a.attacker_village_id = ? AND a.status = 'traveling'").all(myVillageId) : [];
   const outgoingSupports = myVillageId ? db.prepare("SELECT s.*, v.x as tx, v.y as ty FROM support s JOIN villages v ON s.to_village_id = v.id WHERE s.from_village_id = ? AND s.status = 'traveling'").all(myVillageId) : [];
-  res.render('map', { world, villages, barbVillages, myVillage, username: req.session.username, unreadCount: unreadCountM, outgoingAttacks, outgoingBarbAttacks, outgoingSupports, currentPage: 'map' });
+  res.render('map', { world, villages, barbVillages, myVillage, village: myVillage, username: req.session.username, unreadCount: unreadCountM, outgoingAttacks, outgoingBarbAttacks, outgoingSupports, currentPage: 'map' });
 });
 
 router.get('/village/:id/building/:type', requireLogin, (req, res) => {
@@ -759,7 +759,8 @@ router.get('/world/:worldId/ranking', requireLogin, (req, res) => {
     GROUP BY t.id
     ORDER BY total_points DESC
   `).all(req.params.worldId, req.params.worldId);
-  res.render('ranking', { world, ranking, tribeRanking, username: req.session.username, myUserId: req.session.userId, unreadCount: unreadCountR, currentPage: 'ranking' });
+  const myVillageR = db.prepare('SELECT * FROM villages WHERE user_id = ? AND world_id = ?').get(req.session.userId, req.params.worldId);
+  res.render('ranking', { world, ranking, tribeRanking, village: myVillageR, username: req.session.username, myUserId: req.session.userId, unreadCount: unreadCountR, currentPage: 'ranking' });
 });
 
 router.get('/messages', requireLogin, (req, res) => {
@@ -1301,7 +1302,8 @@ router.get('/world/:worldId/overview', requireLogin, (req, res) => {
     };
   });
   req.session.worldId = parseInt(req.params.worldId);
-  res.render('overview', { world, villages: villagesWithPoints, currentPage: 'overview' });
+  const myVillageOV = db.prepare('SELECT * FROM villages WHERE user_id = ? AND world_id = ?').get(req.session.userId, req.params.worldId);
+  res.render('overview', { world, villages: villagesWithPoints, village: myVillageOV, currentPage: 'overview' });
 });
 
 
@@ -1477,7 +1479,7 @@ router.get('/world/:worldId/tribes', requireLogin, (req, res) => {
   const myVillage = db.prepare('SELECT * FROM villages WHERE user_id = ? AND world_id = ?').get(req.session.userId, worldId);
   const myMembership = myVillage ? db.prepare('SELECT tm.*, t.name as tribe_name, t.tag as tribe_tag FROM tribe_members tm JOIN tribes t ON tm.tribe_id = t.id WHERE tm.user_id = ? AND t.world_id = ?').get(req.session.userId, worldId) : null;
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
-  res.render('tribes', { world, tribes, myMembership, username: req.session.username, unreadCount, sessionWorldId: worldId, currentPage: 'tribes' });
+  res.render('tribes', { world, tribes, myMembership, village: myVillage, username: req.session.username, unreadCount, sessionWorldId: worldId, currentPage: 'tribes' });
 });
 
 router.get('/world/:worldId/tribes/:tribeId', requireLogin, (req, res) => {
@@ -1502,7 +1504,8 @@ router.get('/world/:worldId/tribes/:tribeId', requireLogin, (req, res) => {
   const myMembership = db.prepare('SELECT * FROM tribe_members WHERE user_id = ? AND tribe_id = ?').get(req.session.userId, tribeId);
   const isLeader = tribe.leader_id === req.session.userId;
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
-  res.render('tribe_detail', { world, tribe, members, chat, diplomacy, otherTribes, myMembership, isLeader, username: req.session.username, unreadCount, sessionWorldId: worldId, queryError: req.query.error || null, currentPage: 'tribe_detail' });
+  const myVillageT = db.prepare('SELECT * FROM villages WHERE user_id = ? AND world_id = ?').get(req.session.userId, worldId);
+  res.render('tribe_detail', { world, tribe, members, chat, diplomacy, otherTribes, myMembership, isLeader, village: myVillageT, username: req.session.username, unreadCount, sessionWorldId: worldId, queryError: req.query.error || null, currentPage: 'tribe_detail' });
 });
 
 router.post('/world/:worldId/tribes/create', requireLogin, (req, res) => {
