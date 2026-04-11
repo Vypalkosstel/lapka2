@@ -461,6 +461,15 @@ function updateResources(villageId) {
 
 // Globální middleware - předá data do všech views
 router.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const ms = Date.now() - start;
+    if (ms > 5) console.log(`SLOW [${ms}ms] ${req.method} ${req.path}`);
+  });
+  next();
+});
+
+router.use((req, res, next) => {
   try {
     const userId = req.session.userId;
     if (!userId) return next();

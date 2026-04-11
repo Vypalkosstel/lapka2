@@ -35,15 +35,15 @@
 .target-input input[type=text] { height: 20px; width: 100%; padding: 2px; border: none; box-sizing: border-box; outline: none; font-family: Georgia,serif; font-size: 0.82rem; }
 .target-types label { font-size: 0.78rem; font-family: Georgia,serif; display: block; margin-bottom: 3px; }
 .centercoord { width: 38px; font-family: Georgia,serif; font-size: 0.82rem; padding: 2px 4px; border: 1px solid #8B6914; background: #fffbf0; }
+#contentContainer { width: auto !important; min-width: 1000px; }
+#content_value { width: auto !important; overflow: visible !important; }
 </style>`;
 %>
 <%- include('header') %>
 <%- include('content_top') %>
 
-<table cellspacing="0" cellpadding="0" style="width:100%;">
-<tbody><tr>
-
-<td id="map_big" valign="top">
+<div style="display:flex;align-items:flex-start;gap:16px;">
+<div id="map_big">
   <div class="containerBorder narrow" id="map_whole">
     <table cellspacing="0" cellpadding="0" class="map_container" style="border-spacing:0;">
       <tbody>
@@ -58,7 +58,7 @@
         <td align="center" class="map_navigation" onclick="scrollBlock(-1,0)">
           <img src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_w.webp" alt="W" style="z-index:1;position:relative;">
         </td>
-        <td style="padding:0;">
+        <td style="padding:0;position:relative;">
           <div class="map-scroll" id="map-scroll">
             <div class="map-scroll-inner">
               <div id="map-outer">
@@ -70,6 +70,7 @@
               </div>
             </div>
           </div>
+          <div id="map-resize-handle" style="position:absolute;bottom:0;right:0;width:15px;height:15px;cursor:se-resize;z-index:13;background-image:url('https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/resizer.webp');background-position:0 0;"></div>
         </td>
         <td align="center" class="map_navigation" onclick="scrollBlock(1,0)">
           <img src="https://dscs.innogamescdn.com/asset/8e371e58/graphic/map/map_e.webp" alt="E" style="z-index:1;position:relative;">
@@ -85,7 +86,7 @@
       </tbody>
     </table>
   </div>
-
+ 
   <div id="map_legend" class="containerBorder map-legend-container" style="margin-top:8px;">
     <table><tbody>
     <tr class="nowrap">
@@ -99,9 +100,9 @@
     </tr>
     </tbody></table>
   </div>
-</td>
-
-<td id="map_topo" valign="top" style="padding-left:16px;width:300px;white-space:nowrap;">
+</div>
+ 
+<div id="map_topo" style="width:300px;min-width:300px;flex-shrink:0;">
   <div id="minimap_whole" class="containerBorder">
     <table cellspacing="0" cellpadding="0" class="map_container minimap_container" style="border-spacing:0;">
       <tbody>
@@ -128,7 +129,7 @@
       </tbody>
     </table>
   </div>
-
+ 
   <div id="map_config">
     <table id="map_search" class="vis target-select" style="width:100%;margin-bottom:8px;">
       <tbody>
@@ -145,7 +146,7 @@
       </td></tr>
       </tbody>
     </table>
-
+ 
     <table class="vis" style="width:100%;margin-bottom:8px;">
       <tbody>
       <tr><th colspan="2">Možnosti zobrazení</th></tr>
@@ -159,7 +160,7 @@
       </tr>
       </tbody>
     </table>
-
+ 
     <table class="vis" style="width:100%;">
       <tbody>
       <tr><th colspan="2">Centrovat mapu</th></tr>
@@ -172,7 +173,7 @@
       </td></tr>
       </tbody>
     </table>
-
+ 
     <table class="vis" style="width:100%;margin-top:8px;">
       <tbody>
       <tr><th colspan="3">Přiblížení</th></tr>
@@ -184,11 +185,10 @@
       </tbody>
     </table>
   </div>
-</td>
-
-</tr></tbody>
-</table>
-
+</div>
+ 
+</div>
+ 
 <div class="map-tooltip" id="tooltip"></div>
 
 <%- include('content_bottom') %>
@@ -204,7 +204,8 @@ var worldId      = <%= world.id %>;
 // ── Constants ──
 var W    = 25;   // world size
 var HALF = 12;
-var CELL = 53;
+var CELLW = 53;
+var CELLH = 38;
 var IMG_BASE = 'https://dscs.innogamescdn.com/asset/8e371e58/graphic/map_new/';
 
 // ── DOM refs ──
@@ -403,9 +404,10 @@ function tier(pts) {
 
 // ── Canvas setup ──
 function resize() {
-  var s = W * CELL;
-  canvas.width = canvas.height = s;
-  outer.style.width = outer.style.height = s + 'px';
+  canvas.width  = W * CELLW;
+  canvas.height = W * CELLH;
+  outer.style.width  = (W * CELLW) + 'px';
+  outer.style.height = (W * CELLH) + 'px';
 }
 
 // ── Coord rulers ──
@@ -414,7 +416,7 @@ function buildCoords() {
     var el = document.getElementById(id); el.innerHTML = '';
     for (var x = 0; x < W; x++) {
       var d = document.createElement('div');
-      d.className = 'coord-num'; d.style.width = CELL+'px'; d.style.flex = 'none';
+      d.className = 'coord-num'; d.style.width = CELLW+'px'; d.style.flex = 'none';
       d.textContent = x; el.appendChild(d);
     }
   });
@@ -422,7 +424,7 @@ function buildCoords() {
     var el = document.getElementById(id); el.innerHTML = '';
     for (var y = 0; y < W; y++) {
       var d = document.createElement('div');
-      d.className = 'coord-num'; d.style.height = CELL+'px'; d.style.flex = 'none';
+      d.className = 'coord-num'; d.style.height = CELLH+'px'; d.style.flex = 'none';
       d.textContent = y; el.appendChild(d);
     }
   });
@@ -430,10 +432,11 @@ function buildCoords() {
 
 // ── Main draw ──
 function draw() {
-  var s = W * CELL;
+  var sw = W * CELLW;
+  var sh = W * CELLH;
   var hideBarbs = document.getElementById('hide_barbs').checked;
   var showNames = document.getElementById('show_names').checked;
-  ctx.clearRect(0,0,s,s);
+  ctx.clearRect(0,0,sw,sh);
 
   // Terrain
   for (var x = 0; x < W; x++) {
@@ -441,11 +444,11 @@ function draw() {
       var name = tileName(x,y);
       var img  = imgCache[name];
       if (img && img.complete && img.naturalWidth) {
-        ctx.drawImage(img, x*CELL, y*CELL, CELL, CELL);
+        ctx.drawImage(img, x*CELLW, y*CELLH, CELLW, CELLH);
       } else {
         var t = T[key(x,y)] || 'grass';
         ctx.fillStyle = t==='sea' ? '#4a7aab' : t.startsWith('berg') ? '#8a7a6a' : (t==='forest'||t==='lone') ? '#1a4a1a' : ((x+y)%2===0 ? '#3a5a2a' : '#325222');
-        ctx.fillRect(x*CELL, y*CELL, CELL, CELL);
+        ctx.fillRect(x*CELLW, y*CELLH, CELLW, CELLH);
       }
     }
   }
@@ -454,31 +457,31 @@ function draw() {
   ctx.strokeStyle = '#214B18';
   ctx.lineWidth = 1;
   for (var gx = HALF % 5; gx <= W; gx += 5) {
-    ctx.beginPath(); ctx.moveTo(gx*CELL, 0); ctx.lineTo(gx*CELL, s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(gx*CELLW, 0); ctx.lineTo(gx*CELLW, sh); ctx.stroke();
   }
   for (var gy = HALF % 5; gy <= W; gy += 5) {
-    ctx.beginPath(); ctx.moveTo(0, gy*CELL); ctx.lineTo(s, gy*CELL); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, gy*CELLH); ctx.lineTo(sw, gy*CELLH); ctx.stroke();
   }
 
   // Continent dividers
   ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(HALF*CELL,0); ctx.lineTo(HALF*CELL,s); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(0,HALF*CELL); ctx.lineTo(s,HALF*CELL); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(HALF*CELLW, 0);  ctx.lineTo(HALF*CELLW, sh); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, HALF*CELLH);  ctx.lineTo(sw, HALF*CELLH); ctx.stroke();
 
   // Labels
   ctx.font = 'bold 20px Arial'; ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.textAlign = 'center';
-  ctx.fillText('K00', HALF*CELL/2,          HALF*CELL/2);
-  ctx.fillText('K01', HALF*CELL+HALF*CELL/2, HALF*CELL/2);
-  ctx.fillText('K10', HALF*CELL/2,          HALF*CELL+HALF*CELL/2);
-  ctx.fillText('K11', HALF*CELL+HALF*CELL/2, HALF*CELL+HALF*CELL/2);
+  ctx.fillText('K00', HALF*CELLW/2,            HALF*CELLH/2);
+  ctx.fillText('K01', HALF*CELLW+HALF*CELLW/2,  HALF*CELLH/2);
+  ctx.fillText('K10', HALF*CELLW/2,            HALF*CELLH+HALF*CELLH/2);
+  ctx.fillText('K11', HALF*CELLW+HALF*CELLW/2,  HALF*CELLH+HALF*CELLH/2);
 
   // Barb villages
   if (!hideBarbs) {
     barbVillages.forEach(function(v) {
       var name = 'v'+tier(v.points||0)+'_left.png';
       var img = imgCache[name];
-      if (img && img.complete && img.naturalWidth) { ctx.drawImage(img, v.x*CELL, v.y*CELL, CELL, CELL); }
-      else { ctx.beginPath(); ctx.arc(v.x*CELL+CELL/2,v.y*CELL+CELL/2,CELL/2-2,0,Math.PI*2); ctx.fillStyle='#808080'; ctx.fill(); }
+      if (img && img.complete && img.naturalWidth) { ctx.drawImage(img, v.x*CELLW, v.y*CELLH, CELLW, CELLH); }
+      else { ctx.beginPath(); ctx.arc(v.x*CELLW+CELLW/2,v.y*CELLH+CELLH/2,CELLH/2-2,0,Math.PI*2); ctx.fillStyle='#808080'; ctx.fill(); }
     });
   }
 
@@ -487,16 +490,16 @@ function draw() {
     var isMe = v.id === myVillageId;
     var name = 'v'+tier(v.points||0)+'.png';
     var img = imgCache[name];
-    if (img && img.complete && img.naturalWidth) { ctx.drawImage(img, v.x*CELL, v.y*CELL, CELL, CELL); }
-    else { ctx.beginPath(); ctx.arc(v.x*CELL+CELL/2,v.y*CELL+CELL/2,CELL/2-2,0,Math.PI*2); ctx.fillStyle=isMe?'#f0a500':'#4a9eff'; ctx.fill(); }
+    if (img && img.complete && img.naturalWidth) { ctx.drawImage(img, v.x*CELLW, v.y*CELLH, CELLW, CELLH); }
+    else { ctx.beginPath(); ctx.arc(v.x*CELLW+CELLW/2,v.y*CELLH+CELLH/2,CELLH/2-2,0,Math.PI*2); ctx.fillStyle=isMe?'#f0a500':'#4a9eff'; ctx.fill(); }
     if (isMe) {
       var h = imgCache['home.png'];
-      if (h && h.complete && h.naturalWidth) ctx.drawImage(h, v.x*CELL, v.y*CELL, CELL, CELL);
+      if (h && h.complete && h.naturalWidth) ctx.drawImage(h, v.x*CELLW, v.y*CELLH, CELLW, CELLH);
     }
-    if (showNames && CELL >= 20) {
+    if (showNames && CELLW >= 20) {
       ctx.font='9px Arial'; ctx.textAlign='center'; ctx.lineWidth=2;
-      ctx.strokeStyle='rgba(0,0,0,0.7)'; ctx.strokeText(v.name.substr(0,12), v.x*CELL+CELL/2, v.y*CELL+CELL-2);
-      ctx.fillStyle='#fff';              ctx.fillText(  v.name.substr(0,12), v.x*CELL+CELL/2, v.y*CELL+CELL-2);
+      ctx.strokeStyle='rgba(0,0,0,0.7)'; ctx.strokeText(v.name.substr(0,12), v.x*CELLW+CELLW/2, v.y*CELLH+CELLH-2);
+      ctx.fillStyle='#fff';              ctx.fillText(  v.name.substr(0,12), v.x*CELLW+CELLW/2, v.y*CELLH+CELLH-2);
     }
   });
 
@@ -514,26 +517,26 @@ function drawMM() {
   }
   barbVillages.forEach(function(v){ mmCtx.fillStyle='#808080'; mmCtx.fillRect(v.x*cm,v.y*cm,Math.max(2,cm-1),Math.max(2,cm-1)); });
   villages.forEach(function(v)    { mmCtx.fillStyle=v.id===myVillageId?'#f0a500':'#4a9eff'; mmCtx.fillRect(v.x*cm,v.y*cm,Math.max(2,cm-1),Math.max(2,cm-1)); });
-  var pad=58, s=W*CELL;
-  mmVP.style.left  =Math.max(0,(scroll.scrollLeft-pad)/s*ms)+'px';
-  mmVP.style.top   =Math.max(0,(scroll.scrollTop -pad)/s*ms)+'px';
-  mmVP.style.width =Math.min(ms,scroll.clientWidth /s*ms)+'px';
-  mmVP.style.height=Math.min(ms,scroll.clientHeight/s*ms)+'px';
+  var pad=58, mmSW=W*CELLW, mmSH=W*CELLH;
+  mmVP.style.left  =Math.max(0,(scroll.scrollLeft-pad)/mmSW*ms)+'px';
+  mmVP.style.top   =Math.max(0,(scroll.scrollTop -pad)/mmSH*ms)+'px';
+  mmVP.style.width =Math.min(ms,scroll.clientWidth /mmSW*ms)+'px';
+  mmVP.style.height=Math.min(ms,scroll.clientHeight/mmSH*ms)+'px';
 }
 
 // ── Controls ──
-function zoom(f) { CELL=Math.max(8,Math.min(60,Math.round(CELL*f))); resize(); buildCoords(); draw(); }
-function resetZoom() { CELL=24; resize(); buildCoords(); draw(); }
+function zoom(f) { CELLW=Math.max(8,Math.min(106,Math.round(CELLW*f))); CELLH=Math.round(CELLW*38/53); resize(); buildCoords(); draw(); }
+function resetZoom() { CELLW=53; CELLH=38; resize(); buildCoords(); draw(); }
 
 function scrollBlock(dx,dy) {
-  scroll.scrollLeft += dx*CELL*3; scroll.scrollTop += dy*CELL*3; drawMM();
+  scroll.scrollLeft += dx*CELLW*3; scroll.scrollTop += dy*CELLH*3; drawMM();
 }
 
 function centerOnCoords() {
   var x=parseInt(document.getElementById('mapx').value)||0;
   var y=parseInt(document.getElementById('mapy').value)||0;
-  scroll.scrollLeft=Math.max(0,x*CELL-scroll.clientWidth/2+58);
-  scroll.scrollTop =Math.max(0,y*CELL-scroll.clientHeight/2+58);
+  scroll.scrollLeft=Math.max(0,x*CELLW-scroll.clientWidth/2+58);
+  scroll.scrollTop =Math.max(0,y*CELLH-scroll.clientHeight/2+58);
   drawMM();
 }
 
@@ -543,7 +546,7 @@ canvas.addEventListener('mousedown',function(e){drag=true;dsx=e.pageX;dsy=e.page
 window.addEventListener('mouseup',  function(){drag=false;canvas.style.cursor='grab';});
 window.addEventListener('mousemove',function(e){
   if(drag){scroll.scrollLeft=dscx-(e.pageX-dsx);scroll.scrollTop=dscy-(e.pageY-dsy);drawMM();return;}
-  var r=canvas.getBoundingClientRect(), mx=Math.floor((e.clientX-r.left)/CELL), my=Math.floor((e.clientY-r.top)/CELL);
+  var r=canvas.getBoundingClientRect(), mx=Math.floor((e.clientX-r.left)/CELLW), my=Math.floor((e.clientY-r.top)/CELLH);
   var barb=barbVillages.find(function(v){return v.x===mx&&v.y===my;});
   if(barb){tooltip.style.display='block';tooltip.style.left=(e.clientX+14)+'px';tooltip.style.top=(e.clientY+14)+'px';tooltip.innerHTML='<strong style="color:#ccc">'+barb.name+'</strong><br><span style="color:#e0d0b0">📍 ['+barb.x+','+barb.y+']<br>⭐ '+(barb.points||0)+' bodů</span>';return;}
   var v=villages.find(function(v){return v.x===mx&&v.y===my;});
@@ -552,7 +555,7 @@ window.addEventListener('mousemove',function(e){
 });
 // ── Click menu ──
 canvas.addEventListener('click',function(e){
-  var r=canvas.getBoundingClientRect(), mx=Math.floor((e.clientX-r.left)/CELL), my=Math.floor((e.clientY-r.top)/CELL);
+  var r=canvas.getBoundingClientRect(), mx=Math.floor((e.clientX-r.left)/CELLW), my=Math.floor((e.clientY-r.top)/CELLH);
   tooltip.style.display='none';
   var old=document.getElementById('village-menu'); if(old){old.remove();return;}
   var barb=barbVillages.find(function(v){return v.x===mx&&v.y===my;});
@@ -593,11 +596,75 @@ draw();
 if (myVid) {
   var myV = villages.find(function(v) { return v.id === myVid; });
   if (myV) {
-    scroll.scrollLeft = Math.max(0, myV.x * CELL - scroll.clientWidth  / 2 + 58);
-    scroll.scrollTop  = Math.max(0, myV.y * CELL - scroll.clientHeight / 2 + 58);
+    scroll.scrollLeft = Math.max(0, myV.x * CELLW - scroll.clientWidth  / 2 + 58);
+    scroll.scrollTop  = Math.max(0, myV.y * CELLH - scroll.clientHeight / 2 + 58);
     drawMM();
   }
 }
+// ── Resizable map ──
+(function() {
+  function fixContainers(needed) {
+    var mapBig = document.getElementById('map_big');
+    var mapTopo = document.getElementById('map_topo');
+    if (!mapBig || !mapTopo) return;
+    var scrollEl = document.getElementById('map-scroll');
+    var rect = (scrollEl || mapBig).getBoundingClientRect();
+
+    // Position right panel
+    mapTopo.style.position = 'fixed';
+    var mapBigTop = mapBig.getBoundingClientRect().top;
+    mapTopo.style.left = (rect.right + 46) + 'px';
+    mapTopo.style.top  = mapBigTop + 'px';
+    mapTopo.style.zIndex = '1000';
+    mapTopo.style.width = '300px';
+
+    // totalW = map scroll width + gap + right panel + padding
+    // Use mapBig's left offset to get position-independent width
+    var mapLeft = mapBig.getBoundingClientRect().left;
+    var totalW = Math.round(rect.right - mapLeft) + 46 + 300 + 10;
+    totalW = Math.max(1000, totalW);
+
+    var cc = document.getElementById('contentContainer');
+    if (cc) { cc.setAttribute('width', totalW); cc.style.width = totalW + 'px'; }
+    var cv = document.getElementById('content_value');
+    if (cv) { cv.style.width = totalW + 'px'; cv.style.maxWidth = 'none'; }
+    var ib = document.getElementById('inner-border');
+    if (ib) { ib.style.width = totalW + 'px'; ib.style.maxWidth = 'none'; }
+    document.querySelectorAll('table.content-border').forEach(function(el) {
+      el.style.width = totalW + 'px';
+    });
+    document.querySelectorAll('table.main').forEach(function(el) {
+      el.style.width = totalW + 'px';
+      el.style.overflow = 'visible';
+    });
+    
+  }
+  window.addEventListener('scroll', function() {
+    fixContainers(scroll.clientWidth + 340);
+  });
+  var handle = document.getElementById('map-resize-handle');
+  var resizing = false, rsX, rsY, rsW, rsH;
+  handle.addEventListener('mousedown', function(e) {
+    e.preventDefault(); e.stopPropagation();
+    resizing=true; rsX=e.clientX; rsY=e.clientY;
+    rsW=scroll.clientWidth; rsH=scroll.clientHeight;
+  });
+  window.addEventListener('mousemove', function(e) {
+    if (!resizing) return;
+    var newW=Math.max(200, rsW+(e.clientX-rsX));
+    var newH=Math.max(150, rsH+(e.clientY-rsY));
+    var cx=scroll.scrollLeft+scroll.clientWidth/2;
+    var cy=scroll.scrollTop+scroll.clientHeight/2;
+    scroll.style.width=newW+'px'; scroll.style.height=newH+'px';
+    fixContainers(newW+340);
+    scroll.scrollLeft=cx-newW/2; scroll.scrollTop=cy-newH/2;
+    drawMM();
+  });
+  window.addEventListener('mouseup', function() {
+    if (resizing) { resizing=false; fixContainers(scroll.clientWidth+340); drawMM(); }
+  });
+  setTimeout(function() { fixContainers(scroll.clientWidth+340); }, 100);
+})();
 </script>
 </body>
 </html>
