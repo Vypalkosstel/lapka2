@@ -9,7 +9,7 @@
     townhall:'main', wood_camp:'wood', clay_pit:'stone', iron_mine:'iron',
     warehouse:'storage', hiding_place:'hide', barracks:'barracks',
     smithy:'smith', stable:'stable', workshop:'garage', market:'market',
-    farm:'farm', wall:'wall', statue:'statue', courtyard:'place',
+    farm:'farm', wall:'wall', statue:'statue', courtyard:'place', manor:'snob',
   };
   const bldLevelMap = {};
   buildings.forEach(b => {
@@ -37,23 +37,44 @@
   };
 
   const twCosts = {
-    main:    {w:90, c:80, i:70, wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:389},
-    barracks:{w:200,c:170,i:90, wf:1.26, cf:1.28,  If:1.26, tf:1.2, tbase:12},
-    place:   {w:10, c:40, i:30, wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:71},
-    statue:  {w:220,c:220,i:220,wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:10},
-    wood:    {w:50, c:60, i:40, wf:1.25, cf:1.275, If:1.245,tf:1.2, tbase:126},
-    stone:   {w:65, c:50, i:40, wf:1.27, cf:1.265, If:1.24, tf:1.2, tbase:389},
-    iron:    {w:75, c:65, i:70, wf:1.252,cf:1.275, If:1.24, tf:1.2, tbase:10},
-    farm:    {w:45, c:40, i:30, wf:1.3,  cf:1.32,  If:1.29, tf:1.2, tbase:10},
-    storage: {w:60, c:50, i:40, wf:1.265,cf:1.27,  If:1.245,tf:1.2, tbase:10},
-    hide:    {w:50, c:60, i:50, wf:1.25, cf:1.25,  If:1.25, tf:1.2, tbase:12},
-    wall:    {w:50, c:100,i:20, wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:240},
-    smith:   {w:220,c:180,i:240,wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:90},
-    stable:  {w:270,c:240,i:260,wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:90},
-    garage:  {w:300,c:240,i:260,wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:150},
-    market:  {w:100,c:100,i:100,wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:90},
-    snob:    {w:580,c:460,i:420,wf:1.26, cf:1.275, If:1.26, tf:1.2, tbase:700},
+    main:    {w:90, c:80, i:70, wf:1.26, cf:1.275, If:1.26, tbase:727},
+    barracks:{w:200,c:170,i:90, wf:1.26, cf:1.28,  If:1.26, tbase:1453},
+    place:   {w:10, c:40, i:30, wf:1.26, cf:1.275, If:1.26, tbase:8766},
+    statue:  {w:220,c:220,i:220,wf:1.26, cf:1.275, If:1.26, tbase:1211},
+    wood:    {w:50, c:60, i:40, wf:1.25, cf:1.275, If:1.245,tbase:727},
+    stone:   {w:65, c:50, i:40, wf:1.27, cf:1.265, If:1.24, tbase:727},
+    iron:    {w:75, c:65, i:70, wf:1.252,cf:1.275, If:1.24, tbase:872},
+    farm:    {w:45, c:40, i:30, wf:1.3,  cf:1.32,  If:1.29, tbase:969},
+    storage: {w:60, c:50, i:40, wf:1.265,cf:1.27,  If:1.245,tbase:823},
+    hide:    {w:50, c:60, i:50, wf:1.25, cf:1.25,  If:1.25, tbase:1453},
+    wall:    {w:50, c:100,i:20, wf:1.26, cf:1.275, If:1.26, tbase:2906},
+    smith:   {w:220,c:180,i:240,wf:1.26, cf:1.275, If:1.26, tbase:4843},
+    stable:  {w:270,c:240,i:260,wf:1.26, cf:1.275, If:1.26, tbase:4843},
+    garage:  {w:300,c:240,i:260,wf:1.26, cf:1.275, If:1.26, tbase:4843},
+    market:  {w:100,c:100,i:100,wf:1.26, cf:1.275, If:1.26, tbase:2179},
+    snob:    {w:580,c:460,i:420,wf:1.26, cf:1.275, If:1.26, tbase:473650},
   };
+
+  // Build time formula with soft cap above level 15
+  function calcBuildTime(twKey, level, thLevel) {
+    const c = twCosts[twKey];
+    if (!c) return 0;
+    const th = thLevel || 1;
+    const ws = village.world_speed || 1;
+    function rawTime(lvl) {
+      const exp = lvl <= 2 ? -13 : lvl - 1 - 14 / (lvl - 1);
+      return Math.max(10, c.tbase * Math.pow(1.332, exp) * Math.pow(1.05, -th));
+    }
+    var t;
+    if (level <= 15) {
+      t = rawTime(level);
+    } else {
+      var t15 = rawTime(15);
+      var tRaw = rawTime(level);
+      t = t15 * Math.pow(tRaw / t15, 0.4175);
+    }
+    return Math.max(1, Math.round(t / ws));
+  }
 
   function calcCost(twKey, nextLevel) {
     const c = twCosts[twKey];
@@ -63,7 +84,7 @@
       w: Math.round(c.w * Math.pow(c.wf, n)),
       c: Math.round(c.c * Math.pow(c.cf, n)),
       i: Math.round(c.i * Math.pow(c.If, n)),
-      t: Math.round(c.tbase * Math.pow(c.tf, n)),
+      t: calcBuildTime(twKey, nextLevel, bldLevelMap['main'] || 1),
     };
   }
 
@@ -100,7 +121,6 @@
 
   const ws = village.world_speed || 1;
   const mainLevel = bldLevelMap['main'] || 1;
-  const mainSpeedBonus = 1 + (mainLevel - 1) * 0.02;
 %>
 
 <!-- Building info header -->
@@ -148,8 +168,7 @@
         <span class="timer" data-finish="<%= q.finish_time %>"></span>
       <% } else {
            const twKeyQ = dbToTW[q.building_type] || q.building_type;
-           const costQ = calcCost(twKeyQ, q.target_level);
-           const btQ = Math.round((costQ.t / mainSpeedBonus) / ws);
+           const btQ = calcBuildTime(twKeyQ, q.target_level, bldLevelMap['main'] || 1);
       %>
         <span><%= fmtTime(btQ) %></span>
       <% } %>
@@ -197,7 +216,7 @@
        const isMaxLevel = effectiveLevel >= b.meta.max;
        const nl = effectiveLevel + 1;
        const cost = calcCost(b.twKey, nl);
-       const buildTime = Math.round((cost.t / mainSpeedBonus) / ws);
+       const buildTime = cost.t; // from calcBuildTime
        const canAfford = resources.wood >= cost.w && resources.clay >= cost.c && resources.iron >= cost.i;
        const popFull = usedPop >= farmCap;
        const queueFull = buildQueue && buildQueue.length >= 5;
@@ -511,11 +530,11 @@ var BuildingMain = {
     this.updateBuildableState();
     <% if (buildQueue && buildQueue.length > 0) {
          const q0 = buildQueue[0];
-         const thLvl = buildings.find(b=>b.type==='townhall')?.level||1;
-         const bt = Math.round(getBuildTime(q0.target_level-1, thLvl) / (village.world_speed||1));
-         const st = q0.finish_time - bt;
+         const twK0 = dbToTW[q0.building_type] || q0.building_type;
+         const bt0 = calcBuildTime(twK0, q0.target_level, buildings.find(b=>b.type==='townhall')?.level||1);
+         const st0 = q0.finish_time - bt0;
     %>
-    this.initProgressBar(<%= st %>, <%= q0.finish_time %>);
+    this.initProgressBar(<%= st0 %>, <%= q0.finish_time %>);
     <% } %>
     document.querySelectorAll('.btn-build').forEach(function(el) {
       el.addEventListener('click', function(e) {

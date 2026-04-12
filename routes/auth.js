@@ -185,6 +185,8 @@ function meetsRequirements(type, buildings) {
     smithy:    [{ type: 'barracks', level: 1 }, { type: 'townhall', level: 5 }],
     stable:    [{ type: 'barracks', level: 5 }, { type: 'smithy', level: 5 }, { type: 'townhall', level: 10 }],
     workshop:  [{ type: 'townhall', level: 12 }, { type: 'smithy', level: 10 }],
+    statue:    [],
+    courtyard: [],
     manor:     [{ type: 'townhall', level: 20 }, { type: 'smithy', level: 20 }, { type: 'market', level: 10 }],
     hiding_place: [],
     wall:      [{ type: 'barracks', level: 1 }]
@@ -435,10 +437,40 @@ function generateBarbBuildings(points, wallLevel) {
   ];
 }
 
-function getBuildTime(level, townhallLevel) {
-  const base = Math.round(60 * Math.pow(1.5, level));
-  const thBonus = 1 + (townhallLevel || 0) * 0.05; // každá úroveň HB snižuje čas o 5%
-  return Math.round(base / thBonus);
+function getBuildTime(type, level, townhallLevel) {
+  const baseTimes = {
+    townhall:     727,
+    barracks:     1453,
+    stable:       4843,
+    workshop:     4843,
+    smithy:       4843,
+    courtyard:    8766,
+    statue:       1211,
+    market:       2179,
+    wood_camp:    727,
+    clay_pit:     727,
+    iron_mine:    872,
+    farm:         969,
+    warehouse:    823,
+    hiding_place: 1453,
+    wall:         2906,
+    manor:        473650,
+  };
+  const tbase = baseTimes[type] || 727;
+  const th = townhallLevel || 1;
+  function rawTime(lvl) {
+    const exp = lvl <= 2 ? -13 : lvl - 1 - 14 / (lvl - 1);
+    return Math.max(10, tbase * Math.pow(1.332, exp) * Math.pow(1.05, -th));
+  }
+  let t;
+  if (level <= 15) {
+    t = rawTime(level);
+  } else {
+    const t15 = rawTime(15);
+    const tRaw = rawTime(level);
+    t = t15 * Math.pow(tRaw / t15, 0.4175);
+  }
+  return Math.max(10, Math.round(t));
 }
 function updateResources(villageId) {
   const village = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ?').get(villageId);
@@ -566,7 +598,7 @@ router.get('/village/:id', requireLogin, (req, res) => {
   if (!village) return res.redirect('/game');
   initVillage(village.id);
   const now = Math.floor(Date.now() / 1000);
-  db.prepare('UPDATE buildings SET level = level + 1, upgrade_finish = 0 WHERE village_id = ? AND upgrade_finish > 0 AND upgrade_finish <= ?').run(village.id, now);
+  processBuildQueue(village.id);
   const resources = updateResources(village.id);
   const buildings = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(village.id);
   const isBuilding = buildings.some(b => b.upgrade_finish > now);
@@ -609,6 +641,7 @@ router.post('/village/:id/upgrade', requireLogin, (req, res) => {
   const nextLevel = currentLevel + 1;
   const cost = getBuildingCost(building_type, nextLevel);
   if (resources.wood < cost.wood || resources.clay < cost.clay || resources.iron < cost.iron) return res.redirect('/village/' + village.id + '/townhall');
+  console.log('upgrade attempt:', building_type, nextLevel, 'meetsReqs:', meetsRequirements(building_type, buildings));
   if (!meetsRequirements(building_type, buildings)) return res.redirect('/village/' + village.id + '/townhall');
   // Kontrola max úrovně budovy
   const maxLvl = MAX_BUILDING_LEVELS[building_type] || 30;
@@ -623,7 +656,7 @@ router.post('/village/:id/upgrade', requireLogin, (req, res) => {
   const lastInQueue = db.prepare('SELECT MAX(finish_time) as last FROM build_queue WHERE village_id = ?').get(village.id);
   const startTime = Math.max(now, lastInQueue?.last || 0);
   const townhallLvl = db.prepare("SELECT level FROM buildings WHERE village_id = ? AND type = 'townhall'").get(village.id)?.level || 1;
-  const buildTime = Math.round(getBuildTime(nextLevel - 1, townhallLvl) / (village.world_speed || 1));
+  const buildTime = Math.max(3, Math.round(getBuildTime(building_type, nextLevel, townhallLvl) / (village.world_speed || 1)));
   const finishTime = startTime + buildTime;
   db.prepare('UPDATE resources SET wood = wood - ?, clay = clay - ?, iron = iron - ? WHERE village_id = ?').run(cost.wood, cost.clay, cost.iron, village.id);
   db.prepare('INSERT INTO build_queue (village_id, building_type, target_level, finish_time) VALUES (?, ?, ?, ?)').run(village.id, building_type, nextLevel, finishTime);
@@ -669,9 +702,9 @@ router.get('/village/:id/townhall', requireLogin, (req, res) => {
   if (!village) return res.redirect('/game');
   initVillage(village.id);
   const now = Math.floor(Date.now() / 1000);
-  db.prepare('UPDATE buildings SET level = level + 1, upgrade_finish = 0 WHERE village_id = ? AND upgrade_finish > 0 AND upgrade_finish <= ?').run(village.id, now);
+  processBuildQueue(village.id);
   const resources = updateResources(village.id);
-  const buildingOrder = ['townhall','barracks','smithy','stable','workshop','manor','statue','market','wood_camp','clay_pit','iron_mine','warehouse','farm','hiding_place','wall'];
+  const buildingOrder = ['townhall','barracks','courtyard','smithy','stable','workshop','manor','statue','market','wood_camp','clay_pit','iron_mine','warehouse','farm','hiding_place','wall'];
   const allB = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(village.id);
   const buildings = buildingOrder.map(t => allB.find(b => b.type === t)).filter(Boolean);
   const isBuilding = buildings.some(b => b.upgrade_finish > now);
@@ -713,7 +746,7 @@ router.get('/village/:id/building/:type', requireLogin, (req, res) => {
   if (!village) return res.redirect('/game');
   initVillage(village.id);
   const now = Math.floor(Date.now() / 1000);
-  db.prepare('UPDATE buildings SET level = level + 1, upgrade_finish = 0 WHERE village_id = ? AND upgrade_finish > 0 AND upgrade_finish <= ?').run(village.id, now);
+  processBuildQueue(village.id);
   const resources = updateResources(village.id);
   const buildings = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(village.id);
   const building = buildings.find(b => b.type === req.params.type);
@@ -819,7 +852,7 @@ router.get('/village/:id/barracks', requireLogin, (req, res) => {
   if (!village) return res.redirect('/game');
   initVillage(village.id);
   const now = Math.floor(Date.now() / 1000);
-  db.prepare('UPDATE buildings SET level = level + 1, upgrade_finish = 0 WHERE village_id = ? AND upgrade_finish > 0 AND upgrade_finish <= ?').run(village.id, now);
+  processBuildQueue(village.id);
   // Dokonči trénink
   const doneQueue = db.prepare('SELECT * FROM training_queue WHERE village_id = ? AND finish_time <= ?').all(village.id, now);
   doneQueue.forEach(q => {

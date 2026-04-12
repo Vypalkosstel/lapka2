@@ -9,7 +9,7 @@
     townhall:'main', wood_camp:'wood', clay_pit:'stone', iron_mine:'iron',
     warehouse:'storage', hiding_place:'hide', barracks:'barracks',
     smithy:'smith', stable:'stable', workshop:'garage', market:'market',
-    farm:'farm', wall:'wall', statue:'statue', courtyard:'place',
+    farm:'farm', wall:'wall', statue:'statue', courtyard:'place', manor:'snob',
   };
   const bldMap = {};
   buildings.forEach(b => { bldMap[dbToTW[b.type]||b.type] = b.level; });
@@ -18,7 +18,7 @@
     main:'townhall', barracks:'barracks', place:'courtyard', statue:'statue', smith:'smithy',
     wood:'building/wood_camp', stone:'building/clay_pit', iron:'building/iron_mine',
     farm:'building/farm', storage:'building/warehouse', hide:'building/hiding_place',
-    market:'building/market', stable:'barracks', garage:'barracks', wall:'building/wall',
+    market:'building/market', stable:'barracks', garage:'barracks', wall:'building/wall', snob:'manor',
   };
 
   function getSprite(id, level) {
@@ -36,13 +36,13 @@
   }
 
   const VISUAL_ORDER = ['wall','main','barracks','place','statue',
-    'wood','stone','iron','farm','storage','hide','smith','market','stable','garage'];
+    'wood','stone','iron','farm','storage','hide','smith','market','stable','garage','snob'];
   
   const twNames = {
     main:'Hlavní budova', barracks:'Kasárna', place:'Nádvoří', statue:'Socha',
     wood:'Dřevorubec', stone:'Lom na těžbu hlíny', iron:'Železný důl',
     farm:'Selský dvůr', storage:'Skladiště', hide:'Skrýš',
-    smith:'Kovárna', market:'Tržiště', stable:'Stáj', garage:'Dílna', wall:'Hradby',
+    smith:'Kovárna', market:'Tržiště', stable:'Stáj', garage:'Dílna', wall:'Hradby', snob:'Panský dvůr',
   };
 %>
 
@@ -273,7 +273,7 @@
                         </div>
 
                         <!-- Oddanost (jen s manorem) -->
-                        <% if((bldMap['manor']||0)>=1){ %>
+                        <% if((bldMap['snob']||0)>=1){ %>
                         <div id="show_mood" class="vis moveable widget">
                           <h4 class="head with-button">
                             <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
