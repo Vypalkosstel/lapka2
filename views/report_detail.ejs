@@ -1,172 +1,132 @@
-<!DOCTYPE html>
-<html lang="cs">
-<head>
-<meta charset="UTF-8">
-<link rel="icon" type="image/jpeg" href="/favicon.png">
-<title>Report – Divoké kmeny</title>
-<link rel="stylesheet" href="/styles.css">
-<style>
-.rep-detail-wrap { max-width: 1100px; margin: 200px auto 0; padding: 12px 16px; }
-.rep-card { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 2px solid #8B6914; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
-.rep-card-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 8px 14px; font-family: Georgia,serif; }
-.rep-card-body { padding: 14px; font-family: Georgia,serif; font-size: 0.85rem; color: #3d1f00; }
-.rep-table { width: 100%; border-collapse: collapse; margin-top: 8px; min-width: 600px; }
+<%
+  pageTitle = 'Report – ' + village.name + ' – Divoké kmeny';
+  pageStyles = `<style>
+.rep-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .rep-table-wrap { overflow-x: auto; }
-.rep-table th { background: rgba(139,69,19,0.15); padding: 5px 10px; text-align: center; font-size: 0.78rem; color: #5C2E00; border-bottom: 1px solid rgba(139,105,20,0.3); }
-.rep-table td { padding: 5px 10px; text-align: center; font-size: 0.82rem; color: #3d1f00; border-bottom: 1px solid rgba(139,105,20,0.1); }
+.rep-table th { background: rgba(139,69,19,0.15); padding: 5px 10px; text-align: center; font-size: 0.78rem; color: #5C2E00; border-bottom: 1px solid rgba(139,105,20,0.3); font-family: Georgia,serif; }
+.rep-table td { padding: 5px 10px; text-align: center; font-size: 0.82rem; color: #3d1f00; border-bottom: 1px solid rgba(139,105,20,0.1); font-family: Georgia,serif; }
 .rep-table tr:last-child td { border-bottom: none; }
 .loss-red { color: #8b0000; font-weight: bold; }
 .loss-green { color: #2a6a2a; }
-.result-banner { text-align: center; padding: 14px; font-size: 1.1rem; font-weight: bold; font-family: Georgia,serif; }
-.result-win { background: rgba(42,106,42,0.15); border: 1px solid #4a8a4a; color: #2a6a2a; border-radius: 4px; }
-.result-loss { background: rgba(139,0,0,0.1); border: 1px solid #c84040; color: #8b0000; border-radius: 4px; }
-.stolen-box { display: flex; gap: 12px; margin-top: 8px; }
-.stolen-item { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; border-radius: 4px; padding: 6px 12px; font-size: 0.82rem; color: #3d1f00; }
-</style>
-</head>
-<body>
+.result-banner { text-align: center; padding: 14px; font-size: 1.1rem; font-weight: bold; font-family: Georgia,serif; border-radius: 4px; margin-bottom: 12px; }
+.result-win { background: rgba(42,106,42,0.15); border: 1px solid #4a8a4a; color: #2a6a2a; }
+.result-loss { background: rgba(139,0,0,0.1); border: 1px solid #c84040; color: #8b0000; }
+.stolen-box { display: flex; gap: 12px; flex-wrap: wrap; }
+.stolen-item { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; border-radius: 4px; padding: 6px 12px; font-size: 0.82rem; color: #3d1f00; font-family: Georgia,serif; }
+</style>`;
+%>
 <%- include('header') %>
-<div class="rep-detail-wrap">
-  <a href="/village/<%= village.id %>/reports" style="color:#f5d78e;text-decoration:none;font-size:0.82rem">← Zpět na reporty</a>
-  <br><br>
+<%- include('content_top') %>
 
-  <%
-  const isAttacker = report.attacker_village_id == village.id;
-  const won = isAttacker ? report.attacker_wins : !report.attacker_wins;
-  const unitsSent = JSON.parse(report.attacker_units_sent);
-  const atkLosses = JSON.parse(report.attacker_losses);
-  const defLosses = JSON.parse(report.defender_losses);
-  %>
+<%
+const isAttacker = report.attacker_village_id == village.id;
+const won = isAttacker ? report.attacker_wins : !report.attacker_wins;
+const unitsSent = JSON.parse(report.attacker_units_sent);
+const atkLosses = JSON.parse(report.attacker_losses);
+const defLosses = JSON.parse(report.defender_losses);
+%>
 
-  <div class="result-banner <%= won ? 'result-win' : 'result-loss' %>">
-    <%= won ? '🏆 VÍTĚZSTVÍ' : '💀 PORÁŽKA' %>
-  </div>
-  <br>
+<p style="margin-bottom:12px;"><a href="/village/<%= village.id %>/reports">← Zpět na reporty</a></p>
 
-  <div class="rep-card">
-    <div class="rep-card-header">
-      ⚔️ <%= report.attacker_name %> (<%= report.attacker_village_name %>) útočil na <%= report.defender_name %> (<%= report.defender_village_name %>)
-    </div>
-    <div class="rep-card-body">
-      <p>📅 <%= new Date(report.created_at*1000).toLocaleString('cs-CZ') %></p>
-      <p style="margin-top:6px">⚔️ Útočná síla: <strong><%= report.total_attack %></strong> &nbsp;|&nbsp; 🛡️ Obranná síla: <strong><%= report.total_defense %></strong></p>
-    </div>
-  </div>
-
-  <div class="rep-card">
-    <div class="rep-card-header">⚔️ Útočník – <%= report.attacker_name %></div>
-    <div class="rep-card-body">
-      <div class="rep-table-wrap"><table class="rep-table">
-        <tr>
-          <th>Jednotka</th>
-          <% Object.keys(UNITS).forEach(t => { %><th><%= UNITS[t]?.icon %><br><span style="font-size:0.7rem"><%= UNITS[t]?.name %></span></th><% }) %>
-        </tr>
-        <tr>
-          <td><strong>Vysláno</strong></td>
-          <% Object.keys(UNITS).forEach(t => { %><td><%= unitsSent[t] || 0 %></td><% }) %>
-        </tr>
-        <tr>
-          <td><strong>Ztráty</strong></td>
-          <% Object.keys(UNITS).forEach(t => { %>
-          <td class="<%= (atkLosses[t]||0) > 0 ? 'loss-red' : '' %>"><%= atkLosses[t] || 0 %></td>
-          <% }) %>
-        </tr>
-        <tr>
-          <td><strong>Přežilo</strong></td>
-          <% Object.keys(UNITS).forEach(t => { %>
-          <td class="<%= ((unitsSent[t]||0)-(atkLosses[t]||0)) > 0 ? 'loss-green' : '' %>"><%= (unitsSent[t]||0) - (atkLosses[t]||0) %></td>
-          <% }) %>
-        </tr>
-      </table></div>
-    </div>
-  </div>
-
-  <div class="rep-card">
-    <div class="rep-card-header">🛡️ Obránce – <%= report.defender_name %></div>
-    <div class="rep-card-body">
-      <div class="rep-table-wrap"><table class="rep-table">
-        <tr>
-          <th>Jednotka</th>
-          <% Object.keys(UNITS).forEach(t => { %><th><%= UNITS[t]?.icon %><br><span style="font-size:0.7rem"><%= UNITS[t]?.name %></span></th><% }) %>
-        </tr>
-        <tr>
-          <td><strong>Počet</strong></td>
-          <% Object.keys(UNITS).forEach(t => { %><td><%= (defLosses[t]||0) %></td><% }) %>
-        </tr>
-        <tr>
-          <td><strong>Ztráty</strong></td>
-          <% Object.keys(UNITS).forEach(t => { %>
-          <td class="<%= (defLosses[t]||0) > 0 ? 'loss-red' : '' %>"><%= defLosses[t] || 0 %></td>
-          <% }) %>
-        </tr>
-        <tr>
-          <td><strong>Přežilo</strong></td>
-          <% Object.keys(UNITS).forEach(t => { %>
-          <td class="<%= ((defLosses[t]||0)) === 0 ? 'loss-green' : '' %>">0</td>
-          <% }) %>
-        </tr>
-      </table></div>
-      <p style="margin-top:8px">🏰 Hradby: úr. <%= report.wall_before %> → úr. <%= report.wall_after %></p>
-    </div>
-  </div>
-
-  <% if (report.attacker_wins && (report.stolen_wood > 0 || report.stolen_clay > 0 || report.stolen_iron > 0)) { %>
-  <div class="rep-card">
-    <div class="rep-card-header">💰 Ukořistěné suroviny</div>
-    <div class="rep-card-body">
-      <div class="stolen-box">
-        <div class="stolen-item">🪵 Dřevo: <strong><%= report.stolen_wood %></strong></div>
-        <div class="stolen-item">🧱 Hlína: <strong><%= report.stolen_clay %></strong></div>
-        <div class="stolen-item">⚙️ Železo: <strong><%= report.stolen_iron %></strong></div>
-      </div>
-    </div>
-  </div>
-  <% } %>
-
-  <% if (report.spy_buildings || report.spy_units || report.spy_resources) { %>
-  <% const spyBuildings = report.spy_buildings ? JSON.parse(report.spy_buildings) : null; %>
-  <% const spyUnits = report.spy_units ? JSON.parse(report.spy_units) : null; %>
-  <% const spyResources = report.spy_resources ? JSON.parse(report.spy_resources) : null; %>
-  
-  <div class="rep-card">
-    <div class="rep-card-header">🕵️ Špehovací zpráva</div>
-    <div class="rep-card-body">
-      
-      <% if (spyResources) { %>
-      <p style="font-weight:bold;margin-bottom:8px">💰 Suroviny ve vesnici:</p>
-      <div class="stolen-box" style="margin-bottom:12px">
-        <div class="stolen-item">🪵 <strong><%= spyResources.wood %></strong></div>
-        <div class="stolen-item">🧱 <strong><%= spyResources.clay %></strong></div>
-        <div class="stolen-item">⚙️ <strong><%= spyResources.iron %></strong></div>
-      </div>
-      <% } %>
-
-      <% if (spyBuildings && spyBuildings.length > 0) { %>
-      <p style="font-weight:bold;margin-bottom:8px">🏗️ Budovy:</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px">
-        <% const bNames = {townhall:'Hlavní budova',barracks:'Kasárna',smithy:'Kovárna',stable:'Stáj',workshop:'Dílna',manor:'Panský dvůr',statue:'Socha',market:'Tržiště',wood_camp:'Dřevorubec',clay_pit:'Lom na hlínu',iron_mine:'Železný důl',warehouse:'Skladiště',farm:'Selský dvůr',hiding_place:'Skrýš',wall:'Hradby',courtyard:'Nádvoří'}; %>
-        <% spyBuildings.filter(b => b.level > 0).forEach(b => { %>
-        <div style="background:rgba(139,69,19,0.08);border:1px solid rgba(139,105,20,0.2);border-radius:3px;padding:3px 8px;font-size:0.78rem">
-          <%= bNames[b.type] || b.type %>: <strong>úr. <%= b.level %></strong>
-        </div>
-        <% }) %>
-      </div>
-      <% } %>
-
-      <% if (spyUnits) { %>
-      <p style="font-weight:bold;margin-bottom:8px">⚔️ Vojsko mimo vesnici:</p>
-      <div class="rep-table-wrap"><table class="rep-table">
-        <tr>
-          <% Object.keys(UNITS).forEach(t => { %><th><%= UNITS[t]?.icon %> <%= UNITS[t]?.name %></th><% }) %>
-        </tr>
-        <tr>
-          <% Object.keys(UNITS).forEach(t => { %><td><%= spyUnits[t] || 0 %></td><% }) %>
-        </tr>
-      </table></div>
-      <% } %>
-
-    </div>
-  </div>
-  <% } %>
+<div class="result-banner <%= won?'result-win':'result-loss' %>">
+  <%= won?'🏆 VÍTĚZSTVÍ':'💀 PORÁŽKA' %>
 </div>
-</body></html>
+
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr><th>⚔️ <%= report.attacker_name %> (<%= report.attacker_village_name %>) útočil na <%= report.defender_name %> (<%= report.defender_village_name %>)</th></tr>
+  <tr><td style="font-family:Georgia,serif;font-size:0.85rem;">
+    <p>📅 <%= new Date(report.created_at*1000).toLocaleString('cs-CZ') %></p>
+    <p style="margin-top:6px;">⚔️ Útočná síla: <strong><%= report.total_attack %></strong> &nbsp;|&nbsp; 🛡️ Obranná síla: <strong><%= report.total_defense %></strong></p>
+  </td></tr>
+  </tbody>
+</table>
+
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr><th>⚔️ Útočník – <%= report.attacker_name %></th></tr>
+  <tr><td>
+    <div class="rep-table-wrap"><table class="rep-table">
+      <tr><th>Jednotka</th><% Object.keys(UNITS).forEach(function(t){ %><th><%= UNITS[t]?.icon %><br><span style="font-size:0.7rem"><%= UNITS[t]?.name %></span></th><% }) %></tr>
+      <tr><td><strong>Vysláno</strong></td><% Object.keys(UNITS).forEach(function(t){ %><td><%= unitsSent[t]||0 %></td><% }) %></tr>
+      <tr><td><strong>Ztráty</strong></td><% Object.keys(UNITS).forEach(function(t){ %><td class="<%= (atkLosses[t]||0)>0?'loss-red':'' %>"><%= atkLosses[t]||0 %></td><% }) %></tr>
+      <tr><td><strong>Přežilo</strong></td><% Object.keys(UNITS).forEach(function(t){ %><td class="<%= ((unitsSent[t]||0)-(atkLosses[t]||0))>0?'loss-green':'' %>"><%= (unitsSent[t]||0)-(atkLosses[t]||0) %></td><% }) %></tr>
+    </table></div>
+  </td></tr>
+  </tbody>
+</table>
+
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr><th>🛡️ Obránce – <%= report.defender_name %></th></tr>
+  <tr><td>
+    <div class="rep-table-wrap"><table class="rep-table">
+      <tr><th>Jednotka</th><% Object.keys(UNITS).forEach(function(t){ %><th><%= UNITS[t]?.icon %><br><span style="font-size:0.7rem"><%= UNITS[t]?.name %></span></th><% }) %></tr>
+      <tr><td><strong>Počet</strong></td><% Object.keys(UNITS).forEach(function(t){ %><td><%= defLosses[t]||0 %></td><% }) %></tr>
+      <tr><td><strong>Ztráty</strong></td><% Object.keys(UNITS).forEach(function(t){ %><td class="<%= (defLosses[t]||0)>0?'loss-red':'' %>"><%= defLosses[t]||0 %></td><% }) %></tr>
+      <tr><td><strong>Přežilo</strong></td><% Object.keys(UNITS).forEach(function(t){ %><td class="<%= (defLosses[t]||0)===0?'loss-green':'' %>">0</td><% }) %></tr>
+    </table></div>
+    <p style="margin-top:8px;font-family:Georgia,serif;font-size:0.85rem;">🏰 Hradby: úr. <%= report.wall_before %> → úr. <%= report.wall_after %></p>
+  </td></tr>
+  </tbody>
+</table>
+
+<% if (report.attacker_wins && (report.stolen_wood>0||report.stolen_clay>0||report.stolen_iron>0)) { %>
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr><th>💰 Ukořistěné suroviny</th></tr>
+  <tr><td>
+    <div class="stolen-box">
+      <div class="stolen-item"><span class="icon header wood"> </span> Dřevo: <strong><%= report.stolen_wood %></strong></div>
+      <div class="stolen-item"><span class="icon header stone"> </span> Hlína: <strong><%= report.stolen_clay %></strong></div>
+      <div class="stolen-item"><span class="icon header iron"> </span> Železo: <strong><%= report.stolen_iron %></strong></div>
+    </div>
+  </td></tr>
+  </tbody>
+</table>
+<% } %>
+
+<% if (report.spy_buildings||report.spy_units||report.spy_resources) {
+     const spyBuildings  = report.spy_buildings  ? JSON.parse(report.spy_buildings)  : null;
+     const spyUnits      = report.spy_units      ? JSON.parse(report.spy_units)      : null;
+     const spyResources  = report.spy_resources  ? JSON.parse(report.spy_resources)  : null;
+%>
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr><th>🕵️ Špehovací zpráva</th></tr>
+  <tr><td style="font-family:Georgia,serif;font-size:0.85rem;">
+    <% if (spyResources) { %>
+    <p style="font-weight:bold;margin-bottom:8px;">💰 Suroviny ve vesnici:</p>
+    <div class="stolen-box" style="margin-bottom:12px;">
+      <div class="stolen-item"><span class="icon header wood"> </span> <strong><%= spyResources.wood %></strong></div>
+      <div class="stolen-item"><span class="icon header stone"> </span> <strong><%= spyResources.clay %></strong></div>
+      <div class="stolen-item"><span class="icon header iron"> </span> <strong><%= spyResources.iron %></strong></div>
+    </div>
+    <% } %>
+    <% if (spyBuildings && spyBuildings.length>0) {
+         const bNames={townhall:'Hlavní budova',barracks:'Kasárna',smithy:'Kovárna',stable:'Stáj',workshop:'Dílna',manor:'Panský dvůr',statue:'Socha',market:'Tržiště',wood_camp:'Dřevorubec',clay_pit:'Lom na hlínu',iron_mine:'Železný důl',warehouse:'Skladiště',farm:'Selský dvůr',hiding_place:'Skrýš',wall:'Hradby',courtyard:'Nádvoří'};
+    %>
+    <p style="font-weight:bold;margin-bottom:8px;">🏗️ Budovy:</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px;">
+      <% spyBuildings.filter(function(b){return b.level>0;}).forEach(function(b) { %>
+      <div style="background:rgba(139,69,19,0.08);border:1px solid rgba(139,105,20,0.2);border-radius:3px;padding:3px 8px;font-size:0.78rem;">
+        <%= bNames[b.type]||b.type %>: <strong>úr. <%= b.level %></strong>
+      </div>
+      <% }) %>
+    </div>
+    <% } %>
+    <% if (spyUnits) { %>
+    <p style="font-weight:bold;margin-bottom:8px;">⚔️ Vojsko ve vesnici:</p>
+    <div class="rep-table-wrap"><table class="rep-table">
+      <tr><% Object.keys(UNITS).forEach(function(t){ %><th><%= UNITS[t]?.icon %> <%= UNITS[t]?.name %></th><% }) %></tr>
+      <tr><% Object.keys(UNITS).forEach(function(t){ %><td><%= spyUnits[t]||0 %></td><% }) %></tr>
+    </table></div>
+    <% } %>
+  </td></tr>
+  </tbody>
+</table>
+<% } %>
+
+<%- include('content_bottom') %>
+</body>
+</html>

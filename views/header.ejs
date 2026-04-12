@@ -1,73 +1,115 @@
-<div class="game-header">
-  <div class="world-selector">
-    <a href="<%= globalVillage ? '/village/' + globalVillage.id : '/game' %>" class="header-logo">⚔️ Divoké kmeny</a>
-    <% if (globalPlayerWorlds && globalPlayerWorlds.length > 0) { %>
-    <button class="world-selector-btn" onclick="document.getElementById('wdrop').classList.toggle('show')">
-      <%= globalVillage ? globalVillage.world_name : 'Světy' %> ▾
-    </button>
-    <div class="world-dropdown" id="wdrop">
-      <% globalPlayerWorlds.forEach(w => { %>
-      <a href="/village/<%= w.village_id %>" class="<%= globalVillage && w.id == globalVillage.world_id ? 'active-world' : '' %>">
-        ⚔️ <%= w.name %>
-      </a>
-      <% }) %>
-      <a href="/join" style="color:#c8961e">+ Nový svět</a>
-    </div>
-    <% } %>
-  </div>
-  <div class="header-right">
-    <span style="color:#f5d78e;font-size:1rem"><%= globalUsername %></span>
-    <a href="/logout" class="logout-btn">Odhlásit se</a>
-  </div>
-</div>
-<div class="game-nav">
-  <% const navVillageId = globalVillage ? globalVillage.id : null; %>
-  <% const navWorldId = globalVillage ? globalVillage.world_id : (typeof world !== 'undefined' ? world.id : (typeof sessionWorldId !== 'undefined' ? sessionWorldId : null)); %>
-  <a href="<%= navWorldId ? '/world/' + navWorldId + '/overview' : '/game' %>" class="<%= typeof currentPage !== 'undefined' && currentPage === 'overview' ? 'active' : '' %>">👁️ Náhled</a>
-  <% if (navVillageId) { %>
-  <a href="/village/<%= navVillageId %>" class="<%= typeof currentPage !== 'undefined' && (currentPage === 'village' || currentPage === 'townhall' || currentPage === 'building') ? 'active' : '' %>">🏘️ <%= globalVillage.name %></a>
-  <% } %>
-  <a href="<%= navWorldId ? '/world/' + navWorldId + '/map' : '/game' %>" class="<%= typeof currentPage !== 'undefined' && currentPage === 'map' ? 'active' : '' %>">🗺️ Mapa</a>
-  <a href="<%= navWorldId ? '/world/' + navWorldId + '/ranking' : '/game' %>" class="<%= typeof currentPage !== 'undefined' && currentPage === 'ranking' ? 'active' : '' %>">🏆 Žebříček</a>
-  <a href="<%= navWorldId ? '/world/' + navWorldId + '/tribes' : '/game' %>" class="<%= typeof currentPage !== 'undefined' && currentPage === 'tribes' ? 'active' : '' %>">⚔️ Kmeny</a>
-  <a href="/profile/<%= globalUserId %>">👤 Profil</a>
-  <a href="/messages" class="<%= typeof currentPage !== 'undefined' && currentPage === 'messages' ? 'active' : '' %>">✉️ Zprávy <% if (globalUnreadCount > 0) { %><span style="display:inline-block;background:#c84040;color:#fff;border-radius:10px;font-size:0.7rem;padding:1px 6px;font-family:Arial,sans-serif;font-weight:bold;vertical-align:middle"><%= globalUnreadCount %></span><% } %></a>
-    <a href="/notifications" class="<%= typeof currentPage !== 'undefined' && currentPage === 'notifications' ? 'active' : '' %>" style="position:relative" onclick="markNotifRead()">🔔 Oznámení <% if (globalUnreadNotif > 0) { %><span id="notif-badge" style="display:inline-block;background:#c84040;color:#fff;border-radius:10px;font-size:0.7rem;padding:1px 6px;font-family:Arial,sans-serif;font-weight:bold;vertical-align:middle"><%= globalUnreadNotif %></span><% } %></a>
-  <% if (globalResources) { %>
-  <div class="nav-resources">
-    <div class="nav-res-box" style="<%= globalResources.wood >= globalCap*0.99 ? 'border-color:#c84040;color:#ff6666;font-weight:bold' : '' %>">🪵 <span id="g-wood"><%= Math.floor(globalResources.wood) %></span>/<%= globalCap %></div>
-    <div class="nav-res-box" style="<%= globalResources.clay >= globalCap*0.99 ? 'border-color:#c84040;color:#ff6666;font-weight:bold' : '' %>">🧱 <span id="g-clay"><%= Math.floor(globalResources.clay) %></span>/<%= globalCap %></div>
-    <div class="nav-res-box" style="<%= globalResources.iron >= globalCap*0.99 ? 'border-color:#c84040;color:#ff6666;font-weight:bold' : '' %>">⚙️ <span id="g-iron"><%= Math.floor(globalResources.iron) %></span>/<%= globalCap %></div>
-    <div class="nav-res-box" style="border-color:<%= globalUsedPop > globalFarmCap*0.9 ? '#c84040' : '#8B6914' %>">👥 <%= globalUsedPop %>/<%= globalFarmCap %></div>
-  </div>
-  <% } %>
-</div>
-<script>
-function markNotifRead() {
-  fetch('/notifications/mark-read', { method: 'POST' });
-  const b = document.getElementById('notif-badge');
-  if (b) b.remove();
-}
-</script>
-<% if (globalResources) { %>
-<script>
-(function() {
-  const prod = <%- JSON.stringify(typeof production !== 'undefined' ? production : {wood:0,clay:0,iron:0}) %>;
-  let w = <%= globalResources ? Math.floor(globalResources.wood) : 0 %>;
-  let cl = <%= globalResources ? Math.floor(globalResources.clay) : 0 %>;
-  let ir = <%= globalResources ? Math.floor(globalResources.iron) : 0 %>;
-  const cap = <%= globalCap %>;
-  setInterval(() => {
-    w = Math.min(w + prod.wood/3600, cap);
-    cl = Math.min(cl + prod.clay/3600, cap);
-    ir = Math.min(ir + prod.iron/3600, cap);
-    const ew = document.getElementById('g-wood');
-    const ec = document.getElementById('g-clay');
-    const ei = document.getElementById('g-iron');
-    if(ew) { ew.textContent = Math.floor(w); ew.parentElement.style.borderColor = w >= cap*0.99 ? '#c84040' : '#8B6914'; ew.parentElement.style.color = w >= cap*0.99 ? '#ff6666' : ''; ew.parentElement.style.fontWeight = w >= cap*0.99 ? 'bold' : ''; }
-    if(ec) { ec.textContent = Math.floor(cl); ec.parentElement.style.borderColor = cl >= cap*0.99 ? '#c84040' : '#8B6914'; ec.parentElement.style.color = cl >= cap*0.99 ? '#ff6666' : ''; ec.parentElement.style.fontWeight = cl >= cap*0.99 ? 'bold' : ''; }
-    if(ei) { ei.textContent = Math.floor(ir); ei.parentElement.style.borderColor = ir >= cap*0.99 ? '#c84040' : '#8B6914'; ei.parentElement.style.color = ir >= cap*0.99 ? '#ff6666' : ''; ei.parentElement.style.fontWeight = ir >= cap*0.99 ? 'bold' : ''; }
-  }, 1000);
-})();
-</script>
-<% } %>
+<%
+  /* ── Defensive defaults ─────────────────────────────────────────────────────
+   * header.ejs is included by many pages. Not every route passes every variable,
+   * so we fall back to safe values here rather than crashing.
+   * Routes that DO have a village should pass all of these properly.
+   * ────────────────────────────────────────────────────────────────────────── */
+  const _village      = (typeof village      !== 'undefined' && village)      ? village      : null;
+  const _villagePoints= (typeof villagePoints !== 'undefined')                 ? villagePoints : (typeof globalVillagePoints !== 'undefined' ? globalVillagePoints : 0);
+  const _resources    = (typeof resources    !== 'undefined' && resources)    ? resources    : { wood:0, clay:0, iron:0 };
+  const _production   = (typeof production   !== 'undefined' && production)   ? production   : { wood:0, clay:0, iron:0 };
+  const _cap          = (typeof cap          !== 'undefined')                  ? cap          : 0;
+  const _usedPop      = (typeof usedPop      !== 'undefined')                  ? usedPop      : 0;
+  const _farmCap      = (typeof farmCap      !== 'undefined')                  ? farmCap      : 0;
+  const _unreadCount  = (typeof globalUnreadCount !== 'undefined')             ? globalUnreadCount : 0;
+  const _unreadNotif  = (typeof globalUnreadNotif !== 'undefined')             ? globalUnreadNotif : 0;
+  const _currentPage  = (typeof currentPage  !== 'undefined')                  ? currentPage  : '';
+  const _userId       = (typeof globalUserId !== 'undefined')                  ? globalUserId : '';
+  const _pageTitle    = (typeof pageTitle    !== 'undefined')                  ? pageTitle    : 'Divoké Kmeny';
+  const _pageStyles   = (typeof pageStyles   !== 'undefined')                  ? pageStyles   : '';
+%><!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <title><%= _pageTitle %></title>
+  <link rel="shortcut icon" href="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/favicon-32x32.webp">
+  <link rel="stylesheet" type="text/css" href="/game.css">
+  <link rel="stylesheet" type="text/css" href="/overview.css">
+  <%- _pageStyles %>
+</head>
+<body id="ds_body" class="desktop" dir="ltr">
+
+<div class="top_bar"><div class="bg_left"></div><div class="bg_right"></div></div>
+<div class="top_shadow"></div>
+<div class="top_background"></div>
+<div class="questlog_placeholder">&nbsp;</div>
+
+<table id="main_layout" cellspacing="0">
+  <tbody>
+  <tr style="height:48px;">
+    <td class="topbar left fixed"></td>
+    <td class="topbar center fixed">
+
+      <div id="topContainer">
+        <table id="topTable" style="text-align:center;" cellspacing="0">
+          <tbody><tr><td style="text-align:center;">
+            <table class="menu nowrap" style="white-space:nowrap;">
+              <tbody><tr id="menu_row">
+                <td class="menu-side"></td>
+
+                <td class="menu-item <%= _currentPage==='village'?'active':'' %>">
+                  <a href="/world/<%= _village ? _village.world_id : '#' %>/overview">
+                    <span class="icon header overview"></span> Náhled
+                  </a>
+                </td>
+
+                <td class="menu-item <%= _currentPage==='map'?'active':'' %>">
+                  <a href="/world/<%= _village ? _village.world_id : '#' %>/map">
+                    <span class="icon header map2"></span> Mapa
+                  </a>
+                </td>
+
+                <td class="menu-item <%= _currentPage==='notifications'?'active':'' %>">
+                  <a href="/notifications">
+                    <span class="icon header new_report"></span>
+                    Oznámení<% if(_unreadNotif>0){ %><span class="badge badge-report"> (<%= _unreadNotif %>)</span><% } %>
+                  </a>
+                </td>
+
+                <td class="menu-item <%= _currentPage==='messages'?'active':'' %>">
+                  <a href="/messages">
+                    <span class="icon header new_mail"></span>
+                    Zprávy<% if(_unreadCount>0){ %><span class="badge badge-mail"> (<%= _unreadCount %>)</span><% } %>
+                  </a>
+                </td>
+
+                <td class="menu-item lpad"> </td>
+                <td class="menu-item" id="topdisplay">
+                  <div class="bg">
+                    <a href="/world/<%= _village ? _village.world_id : '#' %>/ranking">Žebříček</a>
+                    <div class="rank">(<span id="rank_points"><%= _villagePoints %></span> B)</div>
+                  </div>
+                </td>
+                <td class="menu-item rpad"> </td>
+
+                <td class="menu-item <%= _currentPage==='tribes'?'active':'' %>">
+                  <a href="/world/<%= _village ? _village.world_id : '#' %>/tribes">
+                    <span class="icon header no_new_post"></span>Kmen
+                  </a>
+                </td>
+
+                <td class="menu-item <%= _currentPage==='profile'?'active':'' %>">
+                  <a href="/profile/<%= _userId %>">
+                    <span class="icon header profile"></span> Profil
+                  </a>
+                </td>
+
+                <td class="menu-item <%= _currentPage==='settings'?'active':'' %>">
+                  <a href="/settings">
+                    <span class="icon header settings"></span> Nastavení
+                  </a>
+                </td>
+
+              </tr></tbody>
+            </table>
+          </td></tr></tbody>
+        </table>
+      </div>
+
+    </td>
+    <td class="topbar right fixed"></td>
+  </tr>
+
+  <tr class="shadedBG">
+    <td class="bg_left"><div class="bg_left"></div></td>
+    <td class="maincell">

@@ -1,149 +1,121 @@
-<!DOCTYPE html>
-<html lang="cs">
-<head>
-<meta charset="UTF-8">
-<link rel="icon" type="image/png" href="/favicon.png">
-<title>Panský dvůr – Divoké kmeny</title>
-<link rel="stylesheet" href="/styles.css">
-<style>
-.manor-wrap { max-width: 900px; margin: 142px auto 0; padding: 12px 16px; display: flex; gap: 16px; }
-.manor-main { flex: 1; }
-.manor-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
-.manor-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 8px 14px; font-family: Georgia,serif; font-size: 0.88rem; border-bottom: 1px solid #c8961e; }
-.manor-body { padding: 14px 16px; font-family: Georgia,serif; color: #3d1f00; }
+<%
+  pageTitle = 'Panský dvůr – ' + village.name + ' – Divoké kmeny';
+  pageStyles = `<style>
 .coin-box { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: linear-gradient(180deg,#2a1f0e,#1a1208); border: 2px solid #c8961e; border-radius: 4px; margin-bottom: 12px; }
 .coin-count { font-size: 2rem; color: #ffd700; font-weight: bold; }
 .coin-info { flex: 1; font-family: Georgia,serif; color: #f5d78e; font-size: 0.85rem; }
-.btn-mint { padding: 8px 20px; background: linear-gradient(180deg,#a0622a,#6b3a10); color: #f5d78e; border: 1px solid #c8961e; border-radius: 3px; font-family: Georgia,serif; font-size: 0.85rem; cursor: pointer; }
-.btn-mint:hover { background: linear-gradient(180deg,#c07a35,#8b4a15); }
-.btn-mint:disabled { background: #aaa; color: #ddd; border-color: #999; cursor: not-allowed; }
 .cost-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
-.cost-item { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; padding: 3px 10px; border-radius: 3px; font-size: 0.82rem; }
+.cost-item { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; padding: 3px 10px; border-radius: 3px; font-size: 0.82rem; color: #3d1f00; font-family: Georgia,serif; }
 .cost-item.lack { background: rgba(139,0,0,0.1); border-color: #c84040; color: #8b0000; }
-.queue-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(139,105,20,0.2); font-size: 0.85rem; }
-</style>
-</head>
-<body>
+.queue-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(139,105,20,0.2); font-size: 0.85rem; font-family: Georgia,serif; }
+</style>`;
+%>
 <%- include('header') %>
-<div class="manor-wrap">
-  <div class="manor-main">
-    <div style="margin-bottom:10px;font-family:Georgia,serif;color:#f5d78e;font-size:0.9rem">
-      🏯 Panský dvůr – Úroveň <%= manorLevel %>
-    </div>
+<%- include('content_top') %>
 
-    <% if (queryError === 'coins') { %>
-    <div style="background:rgba(139,0,0,0.1);border:1px solid #c84040;border-radius:4px;padding:10px;margin-bottom:10px;color:#8b0000;font-family:Georgia,serif">
-      💰 Nemáš dostatek zlatých mincí! Potřebuješ <%= coinsNeeded %>, máš <%= coins.amount %>.
-    </div>
-    <% } %>
-    <% if (queryError === 'resources') { %>
-    <div style="background:rgba(139,0,0,0.1);border:1px solid #c84040;border-radius:4px;padding:10px;margin-bottom:10px;color:#8b0000;font-family:Georgia,serif">
-      🪵 Nemáš dostatek surovin!
-    </div>
-    <% } %>
-    <% if (queryError === 'population') { %>
-    <div style="background:rgba(139,0,0,0.1);border:1px solid #c84040;border-radius:4px;padding:10px;margin-bottom:10px;color:#8b0000;font-family:Georgia,serif">
-      🌾 Plnej selák voe! Nestačí populace.
-    </div>
-    <% } %>
+<div style="max-width:700px;">
 
-    <div class="manor-section">
-      <div class="manor-header">💰 Zlaté mince</div>
-      <div class="manor-body">
-        <div class="coin-box">
-          <div class="coin-count">🪙 <%= coins.amount %></div>
-          <div class="coin-info">
-            <div>Vyražených mincí: <strong><%= coins.amount %></strong></div>
-            <div>Šlechtici v armádě: <strong><%= units?.noble||0 %></strong></div>
-            <div style="margin-top:6px;font-size:0.82rem">Pro <strong><%= (units?.noble||0) + 1 %>.</strong> šlechtice potřebuješ: <strong style="color:#ffd700"><%= coinsNeeded %> mincí</strong></div>
-            <div style="font-size:0.78rem;color:#c8961e;margin-top:2px">= <%= Math.floor(coinsNeeded - (units?.noble||0)) %> vesnic + <%= units?.noble||0 %> šlechticů</div>
-          </div>
-        </div>
-        <p style="font-size:0.85rem;margin-bottom:8px">Cena 1 mince:</p>
-        <div class="cost-row">
-          <span class="cost-item <%= resources.wood >= 28000 ? '' : 'lack' %>">🪵 28 000</span>
-          <span class="cost-item <%= resources.clay >= 30000 ? '' : 'lack' %>">🧱 30 000</span>
-          <span class="cost-item <%= resources.iron >= 25000 ? '' : 'lack' %>">⚙️ 25 000</span>
-        </div>
-        <% if (!(resources.wood >= 28000 && resources.clay >= 30000 && resources.iron >= 25000)) { %>
-        <% const prod = production; %>
-        <% const needW = Math.max(0, 28000 - resources.wood); const needC = Math.max(0, 30000 - resources.clay); const needI = Math.max(0, 25000 - resources.iron); %>
-        <% const secW = prod.wood > 0 ? needW/prod.wood*3600 : 0; const secC = prod.clay > 0 ? needC/prod.clay*3600 : 0; const secI = prod.iron > 0 ? needI/prod.iron*3600 : 0; %>
-        <% const secMint = Math.ceil(Math.max(secW, secC, secI)); %>
-        <% const mintTime = new Date(Date.now() + secMint*1000); %>
-        <div style="font-size:0.78rem;color:#8B4513;margin-bottom:8px;font-family:Georgia,serif">
-          ⏱️ Dost surovin na minci v: <strong><%= mintTime.getHours().toString().padStart(2,'0') %>:<%= mintTime.getMinutes().toString().padStart(2,'0') %></strong>
-        </div>
-        <% } %>
-        <form method="POST" action="/village/<%= village.id %>/manor/mint" style="margin-top:10px">
-          <button type="submit" class="btn-mint" <%= (resources.wood >= 28000 && resources.clay >= 30000 && resources.iron >= 25000) ? '' : 'disabled' %>>
-            🪙 Vyrazit minci
-          </button>
-        </form>
+<table width="100%"><tbody><tr>
+  <td width="100%"><h2>🏯 Panský dvůr – Úroveň <%= manorLevel %></h2></td>
+  <td align="right" valign="top"><a href="/village/<%= village.id %>">← Zpět do vesnice</a></td>
+</tr></tbody></table>
+<br>
+
+<% if (queryError === 'coins') { %>
+<div class="info_box"><div class="content" style="color:#8b0000">
+  💰 Nemáš dostatek zlatých mincí! Potřebuješ <%= coinsNeeded %>, máš <%= coins.amount %>.
+</div></div><br>
+<% } %>
+<% if (queryError === 'resources') { %>
+<div class="info_box"><div class="content" style="color:#8b0000">🪵 Nemáš dostatek surovin!</div></div><br>
+<% } %>
+<% if (queryError === 'population') { %>
+<div class="info_box"><div class="content" style="color:#8b0000">🌾 Nestačí populace.</div></div><br>
+<% } %>
+
+<!-- Zlaté mince -->
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr><th colspan="2">💰 Zlaté mince</th></tr>
+  <tr><td colspan="2">
+    <div class="coin-box">
+      <div class="coin-count">🪙 <%= coins.amount %></div>
+      <div class="coin-info">
+        <div>Vyražených mincí: <strong><%= coins.amount %></strong></div>
+        <div>Šlechtici v armádě: <strong><%= units?.noble||0 %></strong></div>
+        <div style="margin-top:6px;font-size:0.82rem">Pro <strong><%= (units?.noble||0)+1 %>.</strong> šlechtice potřebuješ: <strong style="color:#ffd700"><%= coinsNeeded %> mincí</strong></div>
+        <div style="font-size:0.78rem;color:#c8961e;margin-top:2px">= <%= Math.floor(coinsNeeded-(units?.noble||0)) %> vesnic + <%= units?.noble||0 %> šlechticů</div>
       </div>
     </div>
+    <div class="cost-row">
+      <span class="cost-item <%= resources.wood>=28000?'':'lack' %>"><span class="icon header wood"> </span> 28 000</span>
+      <span class="cost-item <%= resources.clay>=30000?'':'lack' %>"><span class="icon header stone"> </span> 30 000</span>
+      <span class="cost-item <%= resources.iron>=25000?'':'lack' %>"><span class="icon header iron"> </span> 25 000</span>
+    </div>
+    <% if (!(resources.wood>=28000 && resources.clay>=30000 && resources.iron>=25000)) { %>
+    <% const needW=Math.max(0,28000-resources.wood), needC=Math.max(0,30000-resources.clay), needI=Math.max(0,25000-resources.iron); %>
+    <% const secW=production.wood>0?needW/production.wood*3600:0, secC=production.clay>0?needC/production.clay*3600:0, secI=production.iron>0?needI/production.iron*3600:0; %>
+    <% const mintTime=new Date(Date.now()+Math.ceil(Math.max(secW,secC,secI))*1000); %>
+    <p style="font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;">⏱️ Dost surovin na minci v: <strong><%= mintTime.getHours().toString().padStart(2,'0') %>:<%= mintTime.getMinutes().toString().padStart(2,'0') %></strong></p>
+    <% } %>
+    <form method="POST" action="/village/<%= village.id %>/manor/mint" style="margin-top:10px">
+      <button type="submit" class="btn btn-build <%= (resources.wood>=28000&&resources.clay>=30000&&resources.iron>=25000)?'':'btn-disabled' %>" <%= (resources.wood>=28000&&resources.clay>=30000&&resources.iron>=25000)?'':'disabled' %>>
+        🪙 Vyrazit minci
+      </button>
+    </form>
+  </td></tr>
+  </tbody>
+</table>
 
-    <div class="manor-section">
-      <div class="manor-header">👑 Výcvik šlechtice</div>
-      <div class="manor-body">
-        <% const noble = UNITS['noble']; %>
-        <% const canAfford = resources.wood >= noble.wood && resources.clay >= noble.clay && resources.iron >= noble.iron; %>
-        <% const hasCoins = coins.amount >= coinsNeeded; %>
-        <p style="font-size:0.85rem;margin-bottom:8px">Cena šlechtice:</p>
-        <div class="cost-row">
-          <span class="cost-item <%= resources.wood >= noble.wood ? '' : 'lack' %>">🪵 <%= noble.wood.toLocaleString() %></span>
-          <span class="cost-item <%= resources.clay >= noble.clay ? '' : 'lack' %>">🧱 <%= noble.clay.toLocaleString() %></span>
-          <span class="cost-item <%= resources.iron >= noble.iron ? '' : 'lack' %>">⚙️ <%= noble.iron.toLocaleString() %></span>
-          <span class="cost-item <%= hasCoins ? '' : 'lack' %>">💰 <%= coinsNeeded %> mincí</span>
-          <span class="cost-item">👥 <%= noble.pop %> pop</span>
-        </div>
-        <% if (queue && queue.length > 0) { %>
-        <div style="margin:10px 0;padding:10px;background:rgba(200,150,30,0.1);border:1px solid #c8961e;border-radius:4px">
-          <% queue.forEach((q,i) => { %>
-          <div class="queue-item">
-            <span>👑 Šlechtic ve výcviku</span>
-            <span style="color:#8B4513;font-weight:bold"><span class="timer" data-finish="<%= q.finish_time %>"></span></span>
-          </div>
-          <% }) %>
-        </div>
-        <% } %>
-        <% if (!canAfford) { %>
-        <% const nW = Math.max(0, noble.wood - resources.wood); const nC = Math.max(0, noble.clay - resources.clay); const nI = Math.max(0, noble.iron - resources.iron); %>
-        <% const sW = production.wood > 0 ? nW/production.wood*3600 : 0; const sC = production.clay > 0 ? nC/production.clay*3600 : 0; const sI = production.iron > 0 ? nI/production.iron*3600 : 0; %>
-        <% const secNoble = Math.ceil(Math.max(sW, sC, sI)); %>
-        <% const nobleTime = new Date(Date.now() + secNoble*1000); %>
-        <div style="font-size:0.78rem;color:#8B4513;margin-bottom:8px;font-family:Georgia,serif">
-          ⏱️ Dost surovin na šlechtice v: <strong><%= nobleTime.getHours().toString().padStart(2,'0') %>:<%= nobleTime.getMinutes().toString().padStart(2,'0') %></strong>
-        </div>
-        <% } %>
-        <form method="POST" action="/village/<%= village.id %>/manor/train" style="margin-top:10px">
-          <button type="submit" class="btn-mint" <%= (canAfford && hasCoins) ? '' : 'disabled' %>>
-            👑 Vycvičit šlechtice
-          </button>
-          <% if (!hasCoins) { %><span style="color:#8b0000;font-size:0.78rem;margin-left:8px">💰 Potřeba <%= coinsNeeded %> mincí (máš <%= coins.amount %>)</span><% } %>
-        </form>
+<!-- Výcvik šlechtice -->
+<%
+  const noble = UNITS['noble'];
+  const canAfford = resources.wood>=noble.wood && resources.clay>=noble.clay && resources.iron>=noble.iron;
+  const hasCoins = coins.amount >= coinsNeeded;
+%>
+<table class="vis" style="width:100%;">
+  <tbody>
+  <tr><th colspan="2">👑 Výcvik šlechtice</th></tr>
+  <tr><td colspan="2">
+    <div class="cost-row">
+      <span class="cost-item <%= resources.wood>=noble.wood?'':'lack' %>"><span class="icon header wood"> </span> <%= noble.wood.toLocaleString() %></span>
+      <span class="cost-item <%= resources.clay>=noble.clay?'':'lack' %>"><span class="icon header stone"> </span> <%= noble.clay.toLocaleString() %></span>
+      <span class="cost-item <%= resources.iron>=noble.iron?'':'lack' %>"><span class="icon header iron"> </span> <%= noble.iron.toLocaleString() %></span>
+      <span class="cost-item <%= hasCoins?'':'lack' %>">💰 <%= coinsNeeded %> mincí</span>
+      <span class="cost-item"><span class="icon header population"> </span> <%= noble.pop %></span>
+    </div>
+    <% if (queue && queue.length > 0) { %>
+    <div style="margin:10px 0;padding:10px;background:rgba(200,150,30,0.1);border:1px solid #c8961e;border-radius:4px">
+      <% queue.forEach(q => { %>
+      <div class="queue-item">
+        <span>👑 Šlechtic ve výcviku</span>
+        <span style="color:#8B4513;font-weight:bold"><span class="timer" data-finish="<%= q.finish_time %>"></span></span>
       </div>
+      <% }) %>
     </div>
+    <% } %>
+    <% if (!canAfford) { %>
+    <% const nW=Math.max(0,noble.wood-resources.wood), nC=Math.max(0,noble.clay-resources.clay), nI=Math.max(0,noble.iron-resources.iron); %>
+    <% const nobleTime=new Date(Date.now()+Math.ceil(Math.max(production.wood>0?nW/production.wood*3600:0,production.clay>0?nC/production.clay*3600:0,production.iron>0?nI/production.iron*3600:0))*1000); %>
+    <p style="font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;">⏱️ Dost surovin v: <strong><%= nobleTime.getHours().toString().padStart(2,'0') %>:<%= nobleTime.getMinutes().toString().padStart(2,'0') %></strong></p>
+    <% } %>
+    <form method="POST" action="/village/<%= village.id %>/manor/train" style="margin-top:10px">
+      <button type="submit" class="btn btn-build <%= (canAfford&&hasCoins)?'':'btn-disabled' %>" <%= (canAfford&&hasCoins)?'':'disabled' %>>
+        👑 Vycvičit šlechtice
+      </button>
+      <% if (!hasCoins) { %><span style="color:#8b0000;font-size:0.78rem;margin-left:8px">💰 Potřeba <%= coinsNeeded %> mincí (máš <%= coins.amount %>)</span><% } %>
+    </form>
+  </td></tr>
+  </tbody>
+</table>
 
-  </div>
-  <div class="sidebar">
-    <div class="sidebar-card">
-      <h3>👑 Šlechtici</h3>
-      <p>V armádě: <strong><%= units?.noble||0 %></strong></p>
-      <p>Zlaté mince: <strong><%= coins.amount %></strong></p>
-      <p>Potřeba pro dalšího: <strong><%= coinsNeeded %></strong></p>
-    </div>
-    <div class="sidebar-card">
-      <h3>📊 Suroviny</h3>
-      <p>🪵 <strong><%= Math.floor(resources.wood) %></strong></p>
-      <p>🧱 <strong><%= Math.floor(resources.clay) %></strong></p>
-      <p>⚙️ <strong><%= Math.floor(resources.iron) %></strong></p>
-    </div>
-  </div>
 </div>
+
+<%- include('content_bottom') %>
+
 <script>
-function fmt(s){if(s<=0)return'Hotovo';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
-document.querySelectorAll('.timer').forEach(el=>{const f=parseInt(el.dataset.finish);setInterval(()=>{el.textContent=fmt(f-Math.floor(Date.now()/1000));},1000);});
+function fmt(s){if(s<=0)return'Hotovo';var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
+document.querySelectorAll('.timer').forEach(function(el){var f=parseInt(el.dataset.finish);setInterval(function(){el.textContent=fmt(f-Math.floor(Date.now()/1000));},1000);});
 </script>
 </body>
 </html>

@@ -1,4 +1,3 @@
-
 function calculateBattle(attackerUnits, defenderUnits, defenderBuildings) {
   // Špehové bojují jen proti špehům - ostatní jednotky je nemohou zabít
   const attackerSpies = attackerUnits.spy || 0;
@@ -112,6 +111,8 @@ const router = express.Router();
 const bcrypt = require('bcrypt');
 const Database = require('better-sqlite3');
 const db = new Database('./game.sqlite');
+db.pragma('journal_mode = WAL');
+db.pragma('synchronous = NORMAL');
 db.exec('CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, password TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)');
 db.exec('CREATE TABLE IF NOT EXISTS worlds (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, speed INTEGER DEFAULT 1, active INTEGER DEFAULT 1)');
 db.exec('CREATE TABLE IF NOT EXISTS barbarian_attacks (id INTEGER PRIMARY KEY AUTOINCREMENT, attacker_village_id INTEGER, barb_village_id INTEGER, units_sent TEXT, arrive_time INTEGER, status TEXT DEFAULT \'traveling\', created_at INTEGER)');
@@ -184,6 +185,8 @@ function meetsRequirements(type, buildings) {
     smithy:    [{ type: 'barracks', level: 1 }, { type: 'townhall', level: 5 }],
     stable:    [{ type: 'barracks', level: 5 }, { type: 'smithy', level: 5 }, { type: 'townhall', level: 10 }],
     workshop:  [{ type: 'townhall', level: 12 }, { type: 'smithy', level: 10 }],
+    statue:    [],
+    courtyard: [],
     manor:     [{ type: 'townhall', level: 20 }, { type: 'smithy', level: 20 }, { type: 'market', level: 10 }],
     hiding_place: [],
     wall:      [{ type: 'barracks', level: 1 }]
@@ -434,10 +437,40 @@ function generateBarbBuildings(points, wallLevel) {
   ];
 }
 
-function getBuildTime(level, townhallLevel) {
-  const base = Math.round(60 * Math.pow(1.5, level));
-  const thBonus = 1 + (townhallLevel || 0) * 0.05; // každá úroveň HB snižuje čas o 5%
-  return Math.round(base / thBonus);
+function getBuildTime(type, level, townhallLevel) {
+  const baseTimes = {
+    townhall:     727,
+    barracks:     1453,
+    stable:       4843,
+    workshop:     4843,
+    smithy:       4843,
+    courtyard:    8766,
+    statue:       1211,
+    market:       2179,
+    wood_camp:    727,
+    clay_pit:     727,
+    iron_mine:    872,
+    farm:         969,
+    warehouse:    823,
+    hiding_place: 1453,
+    wall:         2906,
+    manor:        473650,
+  };
+  const tbase = baseTimes[type] || 727;
+  const th = townhallLevel || 1;
+  function rawTime(lvl) {
+    const exp = lvl <= 2 ? -13 : lvl - 1 - 14 / (lvl - 1);
+    return Math.max(10, tbase * Math.pow(1.332, exp) * Math.pow(1.05, -th));
+  }
+  let t;
+  if (level <= 15) {
+    t = rawTime(level);
+  } else {
+    const t15 = rawTime(15);
+    const tRaw = rawTime(level);
+    t = t15 * Math.pow(tRaw / t15, 0.4175);
+  }
+  return Math.max(10, Math.round(t));
 }
 function updateResources(villageId) {
   const village = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ?').get(villageId);
@@ -461,6 +494,15 @@ function updateResources(villageId) {
 }
 
 // Globální middleware - předá data do všech views
+router.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const ms = Date.now() - start;
+    if (ms > 5) console.log(`SLOW [${ms}ms] ${req.method} ${req.path}`);
+  });
+  next();
+});
+
 router.use((req, res, next) => {
   try {
     const userId = req.session.userId;
@@ -491,11 +533,26 @@ router.use((req, res, next) => {
       globalUsedPop = getUsedPopulation(currentVillage.id);
     }
     
+    // Add production and points to globals
+    let globalProduction = { wood:0, clay:0, iron:0 };
+    let globalVillagePoints = 0;
+    if (currentVillage && globalResources) {
+      const _mwBuildings = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(currentVillage.id);
+      const _mwWs = currentVillage.world_speed || 1;
+      globalProduction = {
+        wood:  getProduction(_mwBuildings.find(b=>b.type==='wood_camp')?.level||0) * _mwWs,
+        clay:  getProduction(_mwBuildings.find(b=>b.type==='clay_pit')?.level||0)  * _mwWs,
+        iron:  getProduction(_mwBuildings.find(b=>b.type==='iron_mine')?.level||0) * _mwWs,
+      };
+      globalVillagePoints = getVillagePoints(currentVillage.id, db);
+    }
     res.locals.globalVillage = currentVillage;
     res.locals.globalResources = globalResources;
     res.locals.globalCap = globalCap;
     res.locals.globalFarmCap = globalFarmCap;
     res.locals.globalUsedPop = globalUsedPop;
+    res.locals.globalProduction = globalProduction;
+    res.locals.globalVillagePoints = globalVillagePoints;
     res.locals.globalPlayerWorlds = playerWorlds;
     res.locals.globalUnreadCount = unreadCount;
     const unreadNotif = db.prepare('SELECT COUNT(*) as c FROM battle_reports WHERE (defender_user_id = ? OR attacker_user_id = ?) AND read = 0').get(userId, userId).c;
@@ -503,6 +560,7 @@ router.use((req, res, next) => {
     res.locals.globalUsername = req.session.username;
   res.locals.globalUserId = req.session.userId;
   } catch(e) {}
+  res.locals.currentPage = res.locals.currentPage || '';
   next();
 });
 
@@ -540,7 +598,7 @@ router.get('/village/:id', requireLogin, (req, res) => {
   if (!village) return res.redirect('/game');
   initVillage(village.id);
   const now = Math.floor(Date.now() / 1000);
-  db.prepare('UPDATE buildings SET level = level + 1, upgrade_finish = 0 WHERE village_id = ? AND upgrade_finish > 0 AND upgrade_finish <= ?').run(village.id, now);
+  processBuildQueue(village.id);
   const resources = updateResources(village.id);
   const buildings = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(village.id);
   const isBuilding = buildings.some(b => b.upgrade_finish > now);
@@ -560,7 +618,7 @@ router.get('/village/:id', requireLogin, (req, res) => {
   req.session.worldId = village.world_id;
   const units = db.prepare('SELECT * FROM units WHERE village_id = ?').get(village.id);
   req.session.worldId = village.world_id;
-  res.render('village', { village, resources, buildings, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, villagePoints, unreadCount, farmCap, usedPop, playerWorlds, units });
+  res.render('village', { village, resources, buildings, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, villagePoints, unreadCount, farmCap, usedPop, playerWorlds, units, currentPage: 'village' });
 });
 router.post('/village/:id/upgrade', requireLogin, (req, res) => {
   const { building_type } = req.body;
@@ -583,6 +641,7 @@ router.post('/village/:id/upgrade', requireLogin, (req, res) => {
   const nextLevel = currentLevel + 1;
   const cost = getBuildingCost(building_type, nextLevel);
   if (resources.wood < cost.wood || resources.clay < cost.clay || resources.iron < cost.iron) return res.redirect('/village/' + village.id + '/townhall');
+  console.log('upgrade attempt:', building_type, nextLevel, 'meetsReqs:', meetsRequirements(building_type, buildings));
   if (!meetsRequirements(building_type, buildings)) return res.redirect('/village/' + village.id + '/townhall');
   // Kontrola max úrovně budovy
   const maxLvl = MAX_BUILDING_LEVELS[building_type] || 30;
@@ -597,7 +656,7 @@ router.post('/village/:id/upgrade', requireLogin, (req, res) => {
   const lastInQueue = db.prepare('SELECT MAX(finish_time) as last FROM build_queue WHERE village_id = ?').get(village.id);
   const startTime = Math.max(now, lastInQueue?.last || 0);
   const townhallLvl = db.prepare("SELECT level FROM buildings WHERE village_id = ? AND type = 'townhall'").get(village.id)?.level || 1;
-  const buildTime = Math.round(getBuildTime(nextLevel - 1, townhallLvl) / (village.world_speed || 1));
+  const buildTime = Math.max(3, Math.round(getBuildTime(building_type, nextLevel, townhallLvl) / (village.world_speed || 1)));
   const finishTime = startTime + buildTime;
   db.prepare('UPDATE resources SET wood = wood - ?, clay = clay - ?, iron = iron - ? WHERE village_id = ?').run(cost.wood, cost.clay, cost.iron, village.id);
   db.prepare('INSERT INTO build_queue (village_id, building_type, target_level, finish_time) VALUES (?, ?, ?, ?)').run(village.id, building_type, nextLevel, finishTime);
@@ -643,9 +702,9 @@ router.get('/village/:id/townhall', requireLogin, (req, res) => {
   if (!village) return res.redirect('/game');
   initVillage(village.id);
   const now = Math.floor(Date.now() / 1000);
-  db.prepare('UPDATE buildings SET level = level + 1, upgrade_finish = 0 WHERE village_id = ? AND upgrade_finish > 0 AND upgrade_finish <= ?').run(village.id, now);
+  processBuildQueue(village.id);
   const resources = updateResources(village.id);
-  const buildingOrder = ['townhall','barracks','smithy','stable','workshop','manor','statue','market','wood_camp','clay_pit','iron_mine','warehouse','farm','hiding_place','wall'];
+  const buildingOrder = ['townhall','barracks','courtyard','smithy','stable','workshop','manor','statue','market','wood_camp','clay_pit','iron_mine','warehouse','farm','hiding_place','wall'];
   const allB = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(village.id);
   const buildings = buildingOrder.map(t => allB.find(b => b.type === t)).filter(Boolean);
   const isBuilding = buildings.some(b => b.upgrade_finish > now);
@@ -664,7 +723,7 @@ router.get('/village/:id/townhall', requireLogin, (req, res) => {
   const unreadCountTH = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   const queuedLevels = {};
   buildQueue.forEach(q => { queuedLevels[q.building_type] = q.target_level; });
-  res.render('townhall', { village, resources, buildings, buildQueue, production, cap, now, username: req.session.username, isBuilding, getBuildTime, meetsRequirements, unreadCount: unreadCountTH, queuedLevels, farmCap: farmCapTH, usedPop: usedPopTH, playerWorlds: playerWorldsTH, query: req.query });
+  res.render('townhall', { village, resources, buildings, buildQueue, production, cap, now, username: req.session.username, isBuilding, getBuildTime, meetsRequirements, unreadCount: unreadCountTH, queuedLevels, farmCap: farmCapTH, usedPop: usedPopTH, playerWorlds: playerWorldsTH, query: req.query, currentPage: 'townhall' });
 });
 
 router.get('/world/:worldId/map', requireLogin, (req, res) => {
@@ -679,7 +738,7 @@ router.get('/world/:worldId/map', requireLogin, (req, res) => {
   const outgoingAttacks = myVillageId ? db.prepare("SELECT a.*, v.x as tx, v.y as ty FROM attacks a JOIN villages v ON a.defender_village_id = v.id WHERE a.attacker_village_id = ? AND a.status = 'traveling'").all(myVillageId) : [];
   const outgoingBarbAttacks = myVillageId ? db.prepare("SELECT a.*, b.x as tx, b.y as ty FROM barbarian_attacks a JOIN barbarian_villages b ON a.barb_village_id = b.id WHERE a.attacker_village_id = ? AND a.status = 'traveling'").all(myVillageId) : [];
   const outgoingSupports = myVillageId ? db.prepare("SELECT s.*, v.x as tx, v.y as ty FROM support s JOIN villages v ON s.to_village_id = v.id WHERE s.from_village_id = ? AND s.status = 'traveling'").all(myVillageId) : [];
-  res.render('map', { world, villages, barbVillages, myVillage, username: req.session.username, unreadCount: unreadCountM, outgoingAttacks, outgoingBarbAttacks, outgoingSupports });
+  res.render('map', { world, villages, barbVillages, myVillage, village: myVillage, username: req.session.username, unreadCount: unreadCountM, outgoingAttacks, outgoingBarbAttacks, outgoingSupports, currentPage: 'map' });
 });
 
 router.get('/village/:id/building/:type', requireLogin, (req, res) => {
@@ -687,7 +746,7 @@ router.get('/village/:id/building/:type', requireLogin, (req, res) => {
   if (!village) return res.redirect('/game');
   initVillage(village.id);
   const now = Math.floor(Date.now() / 1000);
-  db.prepare('UPDATE buildings SET level = level + 1, upgrade_finish = 0 WHERE village_id = ? AND upgrade_finish > 0 AND upgrade_finish <= ?').run(village.id, now);
+  processBuildQueue(village.id);
   const resources = updateResources(village.id);
   const buildings = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(village.id);
   const building = buildings.find(b => b.type === req.params.type);
@@ -701,7 +760,7 @@ router.get('/village/:id/building/:type', requireLogin, (req, res) => {
   const production = { wood: getProduction(woodLevel)*worldSpeedTH, clay: getProduction(clayLevel)*worldSpeedTH, iron: getProduction(ironLevel)*worldSpeedTH };
   const isBuilding = buildings.some(b => b.upgrade_finish > now);
   const unreadCountB = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
-  res.render('building', { village, resources, buildings, building, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, unreadCount: unreadCountB });
+  res.render('building', { village, resources, buildings, building, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, unreadCount: unreadCountB, currentPage: 'building' });
 });
 
 router.get('/world/:worldId/ranking', requireLogin, (req, res) => {
@@ -733,7 +792,8 @@ router.get('/world/:worldId/ranking', requireLogin, (req, res) => {
     GROUP BY t.id
     ORDER BY total_points DESC
   `).all(req.params.worldId, req.params.worldId);
-  res.render('ranking', { world, ranking, tribeRanking, username: req.session.username, myUserId: req.session.userId, unreadCount: unreadCountR });
+  const myVillageR = db.prepare('SELECT * FROM villages WHERE user_id = ? AND world_id = ?').get(req.session.userId, req.params.worldId);
+  res.render('ranking', { world, ranking, tribeRanking, village: myVillageR, username: req.session.username, myUserId: req.session.userId, unreadCount: unreadCountR, currentPage: 'ranking' });
 });
 
 router.get('/messages', requireLogin, (req, res) => {
@@ -792,7 +852,7 @@ router.get('/village/:id/barracks', requireLogin, (req, res) => {
   if (!village) return res.redirect('/game');
   initVillage(village.id);
   const now = Math.floor(Date.now() / 1000);
-  db.prepare('UPDATE buildings SET level = level + 1, upgrade_finish = 0 WHERE village_id = ? AND upgrade_finish > 0 AND upgrade_finish <= ?').run(village.id, now);
+  processBuildQueue(village.id);
   // Dokonči trénink
   const doneQueue = db.prepare('SELECT * FROM training_queue WHERE village_id = ? AND finish_time <= ?').all(village.id, now);
   doneQueue.forEach(q => {
@@ -822,7 +882,7 @@ router.get('/village/:id/barracks', requireLogin, (req, res) => {
   const usedPopB = getUsedPopulation(village.id);
   req.session.worldId = village.world_id;
   const researchDone = db.prepare('SELECT unit_type FROM research WHERE village_id = ? AND researched = 1').all(village.id).map(r => r.unit_type);
-  res.render('barracks', { village, resources, buildings, units, queue, queueStable, queueWorkshop, production, cap, now, username: req.session.username, unreadCount, UNITS, getTrainTime, farmCap: farmCapB, usedPop: usedPopB, worldSpeed: village.world_speed || 1, researchDone, RESEARCH });
+  res.render('barracks', { currentPage: 'barracks', village, resources, buildings, units, queue, queueStable, queueWorkshop, production, cap, now, username: req.session.username, unreadCount, UNITS, getTrainTime, farmCap: farmCapB, usedPop: usedPopB, worldSpeed: village.world_speed || 1, researchDone, RESEARCH });
 });
 
 router.post('/village/:id/train', requireLogin, (req, res) => {
@@ -883,7 +943,7 @@ router.get('/village/:id/attack', requireLogin, (req, res) => {
   // Všechny nepřátelské vesnice ve světě
   const targets = db.prepare('SELECT v.*, u.username as owner FROM villages v JOIN users u ON v.user_id = u.id WHERE v.world_id = ? AND v.user_id != ?').all(village.world_id, req.session.userId);
   req.session.worldId = village.world_id;
-  res.render('attack', { village, resources, buildings, units, production, cap, now, username: req.session.username, unreadCount, UNITS, targets, targetVillage });
+  res.render('attack', { village, resources, buildings, units, production, cap, now, username: req.session.username, unreadCount, UNITS, targets, targetVillage, currentPage: 'attack' });
 });
 
 router.post('/village/:id/attack', requireLogin, (req, res) => {
@@ -1035,7 +1095,7 @@ router.get('/village/:id/reports', requireLogin, (req, res) => {
   const incoming = db.prepare('SELECT a.*, v.name as attacker_name FROM attacks a JOIN villages v ON a.attacker_village_id = v.id WHERE a.defender_village_id = ? AND a.status = ? ORDER BY a.arrive_time').all(village.id, 'traveling');
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   req.session.worldId = village.world_id;
-  res.render('reports', { village, reports, outgoing, incoming, now, username: req.session.username, unreadCount, UNITS });
+  res.render('reports', { village, reports, outgoing, incoming, now, username: req.session.username, unreadCount, UNITS, currentPage: 'reports' });
 });
 
 router.get('/village/:id/reports/:reportId', requireLogin, (req, res) => {
@@ -1046,7 +1106,7 @@ router.get('/village/:id/reports/:reportId', requireLogin, (req, res) => {
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   req.session.worldId = village.world_id;
   db.prepare('UPDATE battle_reports SET read = 1 WHERE id = ?').run(req.params.reportId);
-  res.render('report_detail', { village, report, username: req.session.username, unreadCount, UNITS });
+  res.render('report_detail', { village, report, username: req.session.username, unreadCount, UNITS, currentPage: 'report_detail' });
 });
 
 
@@ -1092,7 +1152,7 @@ router.get('/village/:id/attack/barbarian/:barbId', requireLogin, (req, res) => 
   const production = { wood: getProduction(woodLevel)*worldSpeedTH, clay: getProduction(clayLevel)*worldSpeedTH, iron: getProduction(ironLevel)*worldSpeedTH };
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   req.session.worldId = village.world_id;
-  res.render('attack_barb', { village, barb: updatedBarb, resources, buildings, units, production, cap, now, username: req.session.username, unreadCount, UNITS });
+  res.render('attack_barb', { village, barb: updatedBarb, resources, buildings, units, production, cap, now, username: req.session.username, unreadCount, UNITS, currentPage: 'attack_barb' });
 });
 
 router.post('/village/:id/attack/barbarian/:barbId', requireLogin, (req, res) => {
@@ -1275,7 +1335,8 @@ router.get('/world/:worldId/overview', requireLogin, (req, res) => {
     };
   });
   req.session.worldId = parseInt(req.params.worldId);
-  res.render('overview', { world, villages: villagesWithPoints, currentPage: 'overview' });
+  const myVillageOV = db.prepare('SELECT * FROM villages WHERE user_id = ? AND world_id = ?').get(req.session.userId, req.params.worldId);
+  res.render('overview', { world, villages: villagesWithPoints, village: myVillageOV, currentPage: 'overview' });
 });
 
 
@@ -1310,9 +1371,8 @@ router.get('/village/:id/smithy', requireLogin, (req, res) => {
   });
   const activeResearch = db.prepare('SELECT * FROM research_queue WHERE village_id = ? ORDER BY finish_time').get(village.id);
   req.session.worldId = village.world_id;
-  res.render('smithy', { village, resources, buildings, smithyLevel, production, cap, now, username: req.session.username, research, activeResearch, RESEARCH, worldSpeed: village.world_speed || 1 });
+  res.render('smithy', { village, resources, buildings, smithyLevel, production, cap, now, username: req.session.username, research, activeResearch, RESEARCH, worldSpeed: village.world_speed || 1, currentPage: 'smithy' });
 });
-
 router.post('/village/:id/smithy/research', requireLogin, (req, res) => {
   const { unit_type } = req.body;
   const village = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
@@ -1415,7 +1475,7 @@ router.get('/profile/:userId', requireLogin, (req, res) => {
   const totalPoints = villagesWithPoints.reduce((s, v) => s + v.points, 0);
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   const isOwner = req.session.userId == profileUser.id;
-  res.render('profile', { profileUser, villagesWithPoints, totalPoints, unreadCount, username: req.session.username, isOwner, worlds, selectedWorld, selectedWorldId });
+  res.render('profile', { profileUser, villagesWithPoints, totalPoints, unreadCount, username: req.session.username, isOwner, worlds, selectedWorld, selectedWorldId, currentPage: 'profile' });
 });
 
 router.post('/profile/:userId/text', requireLogin, (req, res) => {
@@ -1452,7 +1512,7 @@ router.get('/world/:worldId/tribes', requireLogin, (req, res) => {
   const myVillage = db.prepare('SELECT * FROM villages WHERE user_id = ? AND world_id = ?').get(req.session.userId, worldId);
   const myMembership = myVillage ? db.prepare('SELECT tm.*, t.name as tribe_name, t.tag as tribe_tag FROM tribe_members tm JOIN tribes t ON tm.tribe_id = t.id WHERE tm.user_id = ? AND t.world_id = ?').get(req.session.userId, worldId) : null;
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
-  res.render('tribes', { world, tribes, myMembership, username: req.session.username, unreadCount, sessionWorldId: worldId });
+  res.render('tribes', { world, tribes, myMembership, village: myVillage, username: req.session.username, unreadCount, sessionWorldId: worldId, currentPage: 'tribes' });
 });
 
 router.get('/world/:worldId/tribes/:tribeId', requireLogin, (req, res) => {
@@ -1477,7 +1537,8 @@ router.get('/world/:worldId/tribes/:tribeId', requireLogin, (req, res) => {
   const myMembership = db.prepare('SELECT * FROM tribe_members WHERE user_id = ? AND tribe_id = ?').get(req.session.userId, tribeId);
   const isLeader = tribe.leader_id === req.session.userId;
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
-  res.render('tribe_detail', { world, tribe, members, chat, diplomacy, otherTribes, myMembership, isLeader, username: req.session.username, unreadCount, sessionWorldId: worldId, queryError: req.query.error || null });
+  const myVillageT = db.prepare('SELECT * FROM villages WHERE user_id = ? AND world_id = ?').get(req.session.userId, worldId);
+  res.render('tribe_detail', { world, tribe, members, chat, diplomacy, otherTribes, myMembership, isLeader, village: myVillageT, username: req.session.username, unreadCount, sessionWorldId: worldId, queryError: req.query.error || null, currentPage: 'tribe_detail' });
 });
 
 router.post('/world/:worldId/tribes/create', requireLogin, (req, res) => {
@@ -1597,7 +1658,7 @@ router.get('/village/:id/statue', requireLogin, (req, res) => {
   const queue = db.prepare("SELECT * FROM training_queue WHERE village_id = ? AND unit_type = 'paladin'").get(village.id);
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   req.session.worldId = village.world_id;
-  res.render('statue', { village, resources, buildings, units, production, cap, queue, username: req.session.username, unreadCount, UNITS, worldSpeed: village.world_speed || 1 });
+  res.render('statue', { village, resources, buildings, units, production, cap, queue, username: req.session.username, unreadCount, UNITS, worldSpeed: village.world_speed || 1, currentPage: 'statue' });
 });
 
 router.post('/village/:id/cancel-build', requireLogin, (req, res) => {
@@ -1729,7 +1790,7 @@ router.get('/village/:id/courtyard', requireLogin, (req, res) => {
   // Příchozí podpory
   const incomingSupport = db.prepare("SELECT s.*, v.name as from_name FROM support s JOIN villages v ON s.from_village_id = v.id WHERE s.to_village_id = ? ORDER BY s.arrive_time").all(village.id);
   req.session.worldId = village.world_id;
-  res.render('courtyard', { village, resources, buildings, units, production, cap, now, username: req.session.username, unreadCount, UNITS, outgoingPlayer, outgoingBarb, incoming, worldVillages, barbVillages, worldSpeed, outgoingSupport, incomingSupport });
+  res.render('courtyard', { village, resources, buildings, units, production, cap, now, username: req.session.username, unreadCount, UNITS, outgoingPlayer, outgoingBarb, incoming, worldVillages, barbVillages, worldSpeed, outgoingSupport, incomingSupport, currentPage: 'courtyard' });
 });
 
 router.post('/village/:id/support', requireLogin, (req, res) => {

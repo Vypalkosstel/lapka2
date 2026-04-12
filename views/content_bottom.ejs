@@ -1,0 +1,42 @@
+<%
+  const _cb_village = (typeof village !== 'undefined' && village) ? village : null;
+%>
+                </td></tr></tbody>
+              </table>
+            </td></tr></tbody>
+          </table>
+        </td></tr></tbody>
+      </table><!-- #contentContainer -->
+
+    </td><!-- .maincell -->
+    <td class="bg_right"></td>
+  </tr>
+
+  <tr>
+    <td class="bg_leftborder"></td><td></td><td class="bg_rightborder"></td>
+  </tr>
+  <tr class="newStyleOnly">
+    <td class="bg_bottomleft">&nbsp;</td>
+    <td class="bg_bottomcenter">&nbsp;</td>
+    <td class="bg_bottomright">&nbsp;</td>
+  </tr>
+  </tbody>
+</table><!-- #main_layout -->
+
+<div id="bottom">
+  <div id="footer">
+    <div id="linkContainer">
+      <a href="/world/<%= _cb_village ? _cb_village.world_id : '#' %>/overview" class="footer-link">Přehled světa</a>
+      &nbsp;-&nbsp;
+      <a href="#" class="footer-link" target="_blank">Veřejné fórum</a>
+      &nbsp;-&nbsp;
+      <a href="#" class="footer-link" target="_blank">Nápověda</a>
+      &nbsp;-&nbsp;
+      <a href="/village/<%= _cb_village ? _cb_village.id : '#' %>/courtyard" class="footer-link">Nádvoří</a>
+      &nbsp;-&nbsp;
+      <a href="/logout" class="footer-link">Odhlášení</a>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>

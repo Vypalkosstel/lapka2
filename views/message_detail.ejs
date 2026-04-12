@@ -1,45 +1,41 @@
-<!DOCTYPE html>
-<html lang="cs">
-<head>
-<meta charset="UTF-8">
-<link rel="icon" type="image/jpeg" href="/favicon.png">
-<title>Zpráva – Divoké kmeny</title>
-<link rel="stylesheet" href="/styles.css">
-<style>
-.msg-detail-wrap { max-width: 700px; margin: 200px auto 0; padding: 16px; }
-.msg-detail { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 2px solid #8B6914; border-radius: 4px; overflow: hidden; }
-.msg-detail-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 10px 16px; }
-.msg-detail-header h3 { font-size: 0.95rem; margin-bottom: 4px; }
-.msg-detail-header p { font-size: 0.78rem; opacity: 0.85; }
-.msg-detail-body { padding: 16px; font-size: 0.88rem; color: #3d1f00; line-height: 1.6; font-family: Georgia,serif; white-space: pre-wrap; }
-.msg-reply { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; padding: 12px; margin-top: 12px; }
-.msg-reply h4 { color: #3d1f00; font-size: 0.85rem; margin-bottom: 8px; }
-.msg-reply textarea { width: 100%; padding: 8px; background: #fffbf0; border: 1px solid #8B6914; border-radius: 3px; font-family: Georgia,serif; font-size: 0.82rem; color: #3d1f00; height: 80px; margin-bottom: 8px; }
-.msg-reply button { padding: 6px 16px; background: linear-gradient(180deg,#a0622a,#6b3a10); color: #f5d78e; border: 1px solid #c8961e; border-radius: 3px; font-family: Georgia,serif; cursor: pointer; font-size: 0.82rem; }
-</style>
-</head>
-<body>
+<%
+  pageTitle = 'Zpráva – ' + msg.subject + ' – Divoké kmeny';
+%>
 <%- include('header') %>
-<div class="msg-detail-wrap">
-  <a href="/messages" style="color:#f5d78e;text-decoration:none;font-size:0.82rem">← Zpět na zprávy</a>
-  <br><br>
-  <div class="msg-detail">
-    <div class="msg-detail-header">
-      <h3><%= msg.subject %></h3>
-      <p>Od: <strong><%= msg.from_name %></strong> · <%= new Date(msg.created_at*1000).toLocaleString('cs-CZ') %></p>
-    </div>
-    <div class="msg-detail-body"><%= msg.body %></div>
-  </div>
+<%- include('content_top') %>
 
-  <% const replyTo = msg.from_name; %>
-  <div class="msg-reply">
-    <h4>↩️ Odpovědět</h4>
+<div style="max-width:700px;">
+
+<p style="margin-bottom:12px;"><a href="/messages">← Zpět na zprávy</a></p>
+
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr><th colspan="2"><%= msg.subject %></th></tr>
+  <tr><td colspan="2" style="font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;padding:6px 12px;">
+    Od: <strong><%= msg.from_name %></strong> · <%= new Date(msg.created_at*1000).toLocaleString('cs-CZ') %>
+  </td></tr>
+  <tr><td colspan="2" style="white-space:pre-wrap;font-size:0.88rem;color:#3d1f00;line-height:1.6;font-family:Georgia,serif;padding:14px 12px;">
+    <%= msg.body %>
+  </td></tr>
+  </tbody>
+</table>
+
+<table class="vis" style="width:100%;">
+  <tbody>
+  <tr><th>↩️ Odpovědět</th></tr>
+  <tr><td>
     <form method="POST" action="/messages/send">
       <input type="hidden" name="to_user_id" value="<%= msg.from_user_id %>">
       <input type="hidden" name="subject" value="Re: <%= msg.subject %>">
-      <textarea name="body" placeholder="Tvoje odpověď..." required></textarea>
-      <button type="submit">📨 Odeslat odpověď</button>
+      <textarea name="body" placeholder="Tvoje odpověď..." required style="width:100%;height:80px;padding:8px;background:#fffbf0;border:1px solid #8B6914;border-radius:3px;font-family:Georgia,serif;font-size:0.82rem;color:#3d1f00;resize:vertical;box-sizing:border-box;margin-bottom:8px;"></textarea>
+      <button type="submit" class="btn btn-build">📨 Odeslat odpověď</button>
     </form>
-  </div>
+  </td></tr>
+  </tbody>
+</table>
+
 </div>
-</body></html>
+
+<%- include('content_bottom') %>
+</body>
+</html>
