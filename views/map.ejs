@@ -129,6 +129,20 @@ function draw() {
     ctx.fillStyle = isMe ? '#f0a500' : '#4a9eff'; ctx.fill();
     if (CELL >= 20) { ctx.font = '14px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = isMe ? '#1a1a2e' : '#fff'; ctx.fillText('🏘️', px, py + 5); }
   });
+  // Ikony útoku a podpory nad vesnicemi
+  if (CELL >= 16) {
+    ctx.font = Math.max(8, Math.floor(CELL/2.5)) + 'px Arial';
+    ctx.textAlign = 'center';
+    outgoingAttacks.forEach(function(a) {
+      ctx.fillText('⚔️', a.tx * CELL + CELL/2, a.ty * CELL + 1);
+    });
+    outgoingBarbAttacks.forEach(function(a) {
+      ctx.fillText('⚔️', a.tx * CELL + CELL/2, a.ty * CELL + 1);
+    });
+    outgoingSupports.forEach(function(a) {
+      ctx.fillText('🛡️', a.tx * CELL + CELL/2, a.ty * CELL + 1);
+    });
+  }
 }
 function zoom(factor) {
   CELL = Math.max(8, Math.min(60, Math.round(CELL * factor)));
@@ -198,7 +212,7 @@ function showBarbMenu(barb, px, py) {
   if (myVid) {
     html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">';
     html += '<a href="/village/' + myVid + '/courtyard?barb=' + barb.id + '" style="background:linear-gradient(180deg,#8b2020,#5c1010);color:#f5d78e;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #c84040;font-weight:bold">⚔️ Útok</a>';
-    html += '<a href="/village/' + myVid + '/attack/barbarian/' + barb.id + '" style="background:linear-gradient(180deg,#1a4a1a,#0f2f0f);color:#90ee90;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a8a4a;font-weight:bold">🛡️ Podpora</a>';
+    html += '<a href="/village/' + myVid + '/courtyard?support_barb=' + barb.id + '" style="background:linear-gradient(180deg,#1a4a1a,#0f2f0f);color:#90ee90;text-decoration:none;padding:7px 4px;border-radius:4px;font-size:0.78rem;text-align:center;border:1px solid #4a8a4a;font-weight:bold">🛡️ Podpora</a>';
     html += '</div>';
   }
   menu.innerHTML = html;

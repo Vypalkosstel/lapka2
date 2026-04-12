@@ -30,6 +30,7 @@
 .bldg:hover { transform: translate(-50%, -50%) scale(1.12); filter: brightness(1.15); }
 .bldg svg { display: block; margin: 0 auto; filter: drop-shadow(2px 4px 5px rgba(0,0,0,0.5)); }
 .bldg-label { font-size: 0.82rem; color: #fff; text-shadow: 1px 1px 3px #000, -1px -1px 3px #000, 0 0 6px #000; font-family: Georgia; font-weight: bold; display: block; margin-top: 3px; white-space: nowrap; }
+.bldg-timer { display:block; font-size:0.7rem; color:#3d1f00; font-family:Georgia,serif; text-align:center; font-weight:bold; background:linear-gradient(180deg,#f5d78e,#c8961e); border:1px solid #8B4513; border-radius:3px; padding:1px 5px; margin-bottom:2px; position:relative; top:-8px; }
 .bldg-lvl { font-size: 0.78rem; color: #f5d78e; text-shadow: 1px 1px 3px #000, 0 0 5px #000; display: block; font-weight: bold; }
 .bldg.building .bldg-label::after { content: ' 🔨'; }
 </style>
@@ -352,6 +353,14 @@
       <a href="/village/<%= village.id %>/<%= b.type === 'townhall' ? 'townhall' : b.type === 'barracks' ? 'barracks' : b.type === 'stable' ? 'barracks#cavalry' : b.type === 'workshop' ? 'barracks#siege' : b.type === 'smithy' ? 'smithy' : b.type === 'statue' ? 'statue' : b.type === 'courtyard' ? 'courtyard' : b.type === 'manor' ? 'manor' : 'building/' + b.type %>" style="text-decoration:none">
         <div class="bldg <%= isActive ? 'building' : '' %>" style="left:<%= pos.x %>px;top:<%= pos.y %>px;z-index:<%= Math.floor(pos.y) %>">
           <%- bSvg[b.type] || '' %>
+          <% var bqFinish = 0; %>
+          <% if (b.type === 'townhall') { var bqItems = villageBuildQueue; if (bqItems && bqItems.length > 0) { bqFinish = bqItems[bqItems.length-1].finish_time; } } %>
+          <% if (b.type === 'barracks') { var tqBarr = villageTrainQueue ? villageTrainQueue.filter(function(q){return ['spear','sword','axe','archer'].indexOf(q.unit_type)>=0;}) : []; if(tqBarr.length>0){bqFinish=tqBarr[tqBarr.length-1].finish_time;} } %>
+          <% if (b.type === 'stable') { var tqStab = villageTrainQueue ? villageTrainQueue.filter(function(q){return ['spy','light_cav','archer_cav','heavy_cav'].indexOf(q.unit_type)>=0;}) : []; if(tqStab.length>0){bqFinish=tqStab[tqStab.length-1].finish_time;} } %>
+          <% if (b.type === 'workshop') { var tqWork = villageTrainQueue ? villageTrainQueue.filter(function(q){return ['ram','catapult'].indexOf(q.unit_type)>=0;}) : []; if(tqWork.length>0){bqFinish=tqWork[tqWork.length-1].finish_time;} } %>
+          <% if (bqFinish > now) { %>
+          <span class="bldg-timer" data-finish="<%= bqFinish %>">⏳</span>
+          <% } %>
           <span class="bldg-label"><%= ({townhall:'Hlavní budova',wood_camp:'Dřevorubec',clay_pit:'Lom na hlínu',iron_mine:'Železný důl',farm:'Selský dvůr',warehouse:'Skladiště',barracks:'Kasárna',smithy:'Kovárna',stable:'Stáj',workshop:'Dílna',market:'Tržiště',statue:'Socha',hiding_place:'Skrýš',courtyard:'Nádvoří',manor:'Panský dvůr'})[b.type] || b.type %></span>
           <span class="bldg-lvl">Úr. <%= b.level %></span>
         </div>
@@ -367,6 +376,44 @@
       <p>🧱 Hlína: <strong><%= production.clay %>/h</strong></p>
       <p>⚙️ Železo: <strong><%= production.iron %>/h</strong></p>
     </div>
+    <% if (incomingSupport && incomingSupport.length > 0) { %>
+    <div class="sidebar-card">
+      <h3>🛡️ Příchozí podpory (<%= incomingSupport.length %>)</h3>
+      <% var uIcons3={spear:"🗡️",sword:"⚔️",axe:"🪓",archer:"🏹",spy:"🕵️",light_cav:"🐴",archer_cav:"🏇",heavy_cav:"🛡️",ram:"🔨",catapult:"💣",paladin:"✨",noble:"👑"}; %>
+      <% incomingSupport.forEach(function(s) { %>
+        <p style="font-size:0.78rem;margin:4px 0;color:#3d1f00;font-family:Georgia,serif">
+          ← <strong><%= s.from_name %></strong>:
+          <% var u2 = JSON.parse(s.units); Object.keys(u2).forEach(function(t) { %>
+            <% if (u2[t] > 0) { %><%= uIcons3[t]||t %> <%= u2[t] %> <% } %>
+          <% }) %>
+          <% if (s.status === 'traveling') { %>
+            <span style="color:#8B4513">– dorazí za <span class="timer" data-finish="<%= s.arrive_time %>"></span></span>
+          <% } else { %>
+            <span style="color:#2a6a2a">✅</span>
+          <% } %>
+        </p>
+      <% }) %>
+    </div>
+    <% } %>
+    <% if (villageOutgoingSupport && villageOutgoingSupport.length > 0) { %>
+    <div class="sidebar-card">
+      <h3>🛡️ Odchozí podpory (<%= villageOutgoingSupport.length %>)</h3>
+      <% villageOutgoingSupport.forEach(function(s) { %>
+        <p style="font-size:0.78rem;margin:4px 0;color:#3d1f00;font-family:Georgia,serif">
+          → <strong><%= s.target_name %></strong>
+          <% var u = JSON.parse(s.units); Object.keys(u).forEach(function(t) { %>
+            <% var uIcons2={spear:"🗡️",sword:"⚔️",axe:"🪓",archer:"🏹",spy:"🕵️",light_cav:"🐴",archer_cav:"🏇",heavy_cav:"🛡️",ram:"🔨",catapult:"💣",paladin:"✨",noble:"👑"}; %>
+            <% if (u[t] > 0) { %><%= uIcons2[t]||t %> <%= u[t] %><% } %>
+          <% }) %>
+          <% if (s.status === 'traveling') { %>
+            <span style="color:#8B4513"> – dorazí za <span class="timer" data-finish="<%= s.arrive_time %>"></span></span>
+          <% } else { %>
+            <span style="color:#2a6a2a"> ✅ aktivní</span>
+          <% } %>
+        </p>
+      <% }) %>
+    </div>
+    <% } %>
     <div class="sidebar-card">
       <h3>⚔️ Jednotky</h3>
       <% if (units) { %>
@@ -383,6 +430,37 @@
       <% if (units.paladin > 0) { %><p>⚔️ Paladin: <strong><%= units.paladin %></strong></p><% } %>
       <% if (units.noble > 0) { %><p>👑 Šlechtic: <strong><%= units.noble %></strong></p><% } %>
       <% const totalU = Object.values(units).reduce((s,v) => s+(typeof v==='number'?v:0),0); %>
+      <% if (incomingSupport && incomingSupport.length > 0) { %>
+    <div class="sidebar-card">
+      <h3>🛡️ Příchozí podpory (<%= incomingSupport.length %>)</h3>
+      <% var uIcons3={spear:"🗡️",sword:"⚔️",axe:"🪓",archer:"🏹",spy:"🕵️",light_cav:"🐴",archer_cav:"🏇",heavy_cav:"🛡️",ram:"🔨",catapult:"💣",paladin:"✨",noble:"👑"}; %>
+      <% incomingSupport.forEach(function(s) { %>
+        <p style="font-size:0.78rem;margin:4px 0;color:#3d1f00;font-family:Georgia,serif">
+          ← <strong><%= s.from_name %></strong>:
+          <% var u2 = JSON.parse(s.units); Object.keys(u2).forEach(function(t) { %>
+            <% if (u2[t] > 0) { %><%= uIcons3[t]||t %> <%= u2[t] %> <% } %>
+          <% }) %>
+          <% if (s.status === 'traveling') { %>
+            <span style="color:#8B4513">– dorazí za <span class="timer" data-finish="<%= s.arrive_time %>"></span></span>
+          <% } else { %>
+            <span style="color:#2a6a2a">✅</span>
+          <% } %>
+        </p>
+      <% }) %>
+    </div>
+    <% } %>
+    <% if (villageOutgoingSupport && villageOutgoingSupport.length > 0) { %>
+      <% var supportTotals = {}; %>
+      <% villageOutgoingSupport.forEach(function(s) { var u = JSON.parse(s.units); Object.keys(u).forEach(function(t) { supportTotals[t] = (supportTotals[t]||0) + (u[t]||0); }); }); %>
+      <% if (Object.keys(supportTotals).length > 0) { %>
+      <p style="color:#8B4513;font-size:0.78rem;margin-top:6px;font-family:Georgia,serif"><strong>🛡️ V podpoře:</strong></p>
+      <% var unitNames = {spear:'Kopiník',sword:'Šermíř',axe:'Sekerník',archer:'Lučištník',spy:'Špeh',light_cav:'Lehká kavalérie',archer_cav:'Lučištník na koni',heavy_cav:'Těžká kavalérie',ram:'Beranidlo',catapult:'Katapult',paladin:'Paladin',noble:'Šlechtic'}; %>
+      <% var unitIcons = {spear:'🗡️',sword:'⚔️',axe:'🪓',archer:'🏹',spy:'🕵️',light_cav:'🐴',archer_cav:'🏇',heavy_cav:'🛡️',ram:'🔨',catapult:'💣',paladin:'✨',noble:'👑'}; %>
+      <% Object.keys(supportTotals).forEach(function(t) { if (supportTotals[t] > 0) { %>
+      <p style="font-size:0.78rem;color:#5a3a1a"><%= unitIcons[t]||t %> <%= unitNames[t]||t %>: <strong><%= supportTotals[t] %></strong></p>
+      <% } }) %>
+      <% } %>
+      <% } %>
       <% if (totalU === 0) { %><p style="color:#888;font-style:italic">Žádné jednotky</p><% } %>
       <% } else { %><p style="color:#888;font-style:italic">Žádné jednotky</p><% } %>
     </div>
@@ -450,6 +528,11 @@ setInterval(()=>{
   if(ec) ec.textContent=Math.floor(clay);
   if(ei) ei.textContent=Math.floor(iron);
 },1000);
+document.querySelectorAll('.bldg-timer').forEach(function(el){
+  var f=parseInt(el.dataset.finish);
+  function upd(){var s=f-Math.floor(Date.now()/1000);if(s<=0){el.textContent='✅';return;}var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;el.textContent=(h?h+'h ':'')+( m?(m<10&&h?'0':'')+m+'m ':'')+( sec<10&&(h||m)?'0':'')+sec+'s';}
+  upd();setInterval(upd,1000);
+});
 function fmt(s){if(s<=0)return'Hotovo';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
 const cd=document.getElementById('countdown');
 if(cd){const f=parseInt(cd.dataset.finish);setInterval(()=>{const l=f-Math.floor(Date.now()/1000);cd.textContent=fmt(l);if(l<=0)location.reload();},1000);}

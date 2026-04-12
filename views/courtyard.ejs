@@ -201,10 +201,17 @@
         <form method="POST" action="/village/<%= village.id %>/support" id="support-form">
           <div class="form-row">
             <span class="form-label">Cíl:</span>
-            <select name="target_village_id" class="form-input" style="min-width:200px" id="support-target">
-              <% worldVillages.forEach(sv => { %>
-              <option value="<%= sv.id %>"><%= sv.name %> (<%= sv.username %>) [<%= sv.x %>,<%= sv.y %>]</option>
+            <select name="target_village_id" class="form-input" style="min-width:200px" id="support-target" onchange="updateSupportAction(this)">
+              <optgroup label="Hráčské vesnice">
+              <% worldVillages.forEach(function(sv) { %>
+              <option value="player_<%= sv.id %>"><%= sv.name %> (<%= sv.username %>) [<%= sv.x %>,<%= sv.y %>]</option>
               <% }) %>
+              </optgroup>
+              <optgroup label="Barbarské vesnice">
+              <% barbVillages.forEach(function(bv) { %>
+              <option value="barb_<%= bv.id %>"><%= bv.name %> [<%= bv.x %>,<%= bv.y %>]</option>
+              <% }) %>
+              </optgroup>
             </select>
           </div>
           <div style="margin-bottom:8px;font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;font-weight:bold">Pěchota</div>
@@ -296,6 +303,21 @@ if (barbTarget) {
   showTab('attack', document.querySelectorAll('.tab-btn')[0]);
   const sel = document.getElementById('target-select');
   if (sel) sel.value = 'barb_' + barbTarget;
+}
+const supportBarbTarget = urlParams.get('support_barb');
+if (supportBarbTarget) {
+  showTab('support', document.querySelectorAll('.tab-btn')[1]);
+  const sel = document.getElementById('support-target');
+  if (sel) { sel.value = 'barb_' + supportBarbTarget; updateSupportAction(sel); }
+}
+function updateSupportAction(sel) {
+  const form = document.getElementById('support-form');
+  const val = sel.value;
+  if (val.startsWith('barb_')) {
+    form.action = '/village/<%= village.id %>/support-barb/' + val.replace('barb_', '');
+  } else {
+    form.action = '/village/<%= village.id %>/support';
+  }
 }
 function showTab(id, btn) {
   document.getElementById('attack').style.display = id==='attack' ? 'block' : 'none';

@@ -56,7 +56,7 @@
             <div>Vyražených mincí: <strong><%= coins.amount %></strong></div>
             <div>Šlechtici v armádě: <strong><%= nobleCountTotal %></strong></div>
             <div style="margin-top:6px;font-size:0.82rem">Pro <strong><%= nobleCountTotal + 1 %>.</strong> šlechtice potřebuješ: <strong style="color:#ffd700"><%= coinsNeeded %> mincí</strong></div>
-            <div style="font-size:0.78rem;color:#c8961e;margin-top:2px">= <%= Math.floor(coinsNeeded - nobleCountTotal) %> vesnic + <%= nobleCountTotal %> šlechticů</div>
+            <div style="font-size:0.78rem;color:#c8961e;margin-top:2px">Máš: <strong><%= coins.amount %></strong> mincí – potřebuješ: <strong><%= coinsNeeded %></strong> (<%= coinsNeeded - coins.amount > 0 ? "chybí " + (coinsNeeded - coins.amount) : "máš dost" %>)</div>
           </div>
         </div>
         <p style="font-size:0.85rem;margin-bottom:8px">Cena 1 mince:</p>
