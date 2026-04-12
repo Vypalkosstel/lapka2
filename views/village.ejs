@@ -1,558 +1,468 @@
-<!DOCTYPE html>
-<html lang="cs">
-<head>
-<meta charset="UTF-8">
-<link rel="icon" type="image/jpeg" href="/favicon.png">
-<title><%= village.name %> – Divoké kmeny</title>
-<link rel="stylesheet" href="/styles.css">
-<style>
-.main-area { display: flex; justify-content: center; align-items: flex-start; gap: 16px; padding: 12px 16px; }
-.village-wrap { display: flex; flex-direction: column; align-items: center; }
-.village-scene {
-  position: relative;
-  width: 1020px; height: 760px;
-  border: 3px solid #8B6914;
-  border-radius: 6px;
-  overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.6);
-  background: #4a7a2a;
-}
-.scene-name {
-  position: absolute; top: 8px; left: 12px; color: #fff; font-size: 0.85rem;
-  font-family: Georgia; text-shadow: 1px 1px 3px #000; font-weight: bold;
-  background: rgba(0,0,0,0.4); padding: 2px 8px; border-radius: 4px; z-index: 20;
-}
-.bldg {
-  position: absolute; text-align: center; cursor: pointer;
-  transition: transform 0.15s, filter 0.15s; transform: translate(-50%, -50%);
-  z-index: 10;
-}
-.bldg:hover { transform: translate(-50%, -50%) scale(1.12); filter: brightness(1.15); }
-.bldg svg { display: block; margin: 0 auto; filter: drop-shadow(2px 4px 5px rgba(0,0,0,0.5)); }
-.bldg-label { font-size: 0.82rem; color: #fff; text-shadow: 1px 1px 3px #000, -1px -1px 3px #000, 0 0 6px #000; font-family: Georgia; font-weight: bold; display: block; margin-top: 3px; white-space: nowrap; }
-.bldg-timer { display:block; font-size:0.7rem; color:#3d1f00; font-family:Georgia,serif; text-align:center; font-weight:bold; background:linear-gradient(180deg,#f5d78e,#c8961e); border:1px solid #8B4513; border-radius:3px; padding:1px 5px; margin-bottom:2px; position:relative; top:-8px; }
-.bldg-lvl { font-size: 0.78rem; color: #f5d78e; text-shadow: 1px 1px 3px #000, 0 0 5px #000; display: block; font-weight: bold; }
-.bldg.building .bldg-label::after { content: ' 🔨'; }
-</style>
-</head>
-<body>
-<%- include('header') %>
-<div class="main-area" style="margin-top:140px">
-  <div class="village-wrap">
-    <div class="village-scene">
-      <div class="scene-name"><%= village.name %> (<%= village.x %>|<%= village.y %>)</div>
-      <% const incomingCount = (villageIncoming||[]).length; const supportCount = (incomingSupport||[]).length; %>
-      <% if (incomingCount > 0 || supportCount > 0) { %>
-      <div style="position:absolute;top:8px;right:12px;z-index:20;display:flex;gap:6px">
-        <% if (incomingCount > 0) { %>
-        <div style="background:rgba(140,20,20,0.85);border:1px solid #c84040;border-radius:4px;padding:2px 8px;font-size:0.8rem;color:#ffaaaa;font-weight:bold">
-          ⚔️ <%= incomingCount %> útok<%= incomingCount > 1 ? 'ů' : '' %>
-        </div>
-        <% } %>
-        <% if (supportCount > 0) { %>
-        <div style="background:rgba(20,80,20,0.85);border:1px solid #4a8a4a;border-radius:4px;padding:2px 8px;font-size:0.8rem;color:#90ee90;font-weight:bold">
-          🛡️ <%= supportCount %> podpora<%= supportCount > 1 ? 'y' : '' %>
-        </div>
-        <% } %>
-      </div>
-      <% } %>
-
-      <%
-      const wallBuilding = buildings.find(b => b.type === 'wall');
-      const wallLevel = wallBuilding ? wallBuilding.level : 0;
-      const hasWall = wallLevel > 0;
-      const cx = 510, cy = 390, rx = 270, ry = 210;
-      %>
-
-      <svg width="1020" height="760" viewBox="0 0 1020 760" style="position:absolute;top:0;left:0;z-index:1">
-        <defs>
-          <radialGradient id="groundGrad" cx="50%" cy="55%" r="55%">
-            <stop offset="0%" stop-color="#7ab84a"/>
-            <stop offset="100%" stop-color="#3a6a1a"/>
-          </radialGradient>
-          <radialGradient id="innerGrad" cx="50%" cy="45%" r="55%">
-            <stop offset="0%" stop-color="#d4aa6a"/>
-            <stop offset="60%" stop-color="#b89050"/>
-            <stop offset="100%" stop-color="#8B6914"/>
-          </radialGradient>
-        </defs>
-
-        <!-- Louka -->
-        <rect width="1020" height="760" fill="url(#groundGrad)"/>
-
-        <!-- Detaily louky -->
-        <ellipse cx="120" cy="140" rx="75" ry="34" fill="#5a9a2a" opacity="0.3"/>
-        <ellipse cx="890" cy="160" rx="80" ry="36" fill="#5a9a2a" opacity="0.28"/>
-        <ellipse cx="100" cy="620" rx="65" ry="30" fill="#4a8a1a" opacity="0.28"/>
-        <ellipse cx="910" cy="630" rx="72" ry="32" fill="#4a8a1a" opacity="0.26"/>
-
-        <!-- Stromy LH -->
-        <circle cx="70" cy="230" r="40" fill="#2d7a1a"/><circle cx="54" cy="213" r="28" fill="#3a8a2a"/><circle cx="88" cy="218" r="32" fill="#359a22"/><rect x="64" y="265" width="12" height="24" fill="#6B3A0F"/>
-        <circle cx="110" cy="170" r="30" fill="#2d7a1a"/><circle cx="97" cy="158" r="22" fill="#3a8a2a"/><rect x="105" y="196" width="10" height="18" fill="#6B3A0F"/>
-        <!-- Stromy LP -->
-        <circle cx="65" cy="520" r="36" fill="#2d7a1a"/><circle cx="50" cy="506" r="26" fill="#3a8a2a"/><rect x="59" y="551" width="12" height="22" fill="#6B3A0F"/>
-        <circle cx="110" cy="580" r="28" fill="#2d7a1a"/><circle cx="98" cy="568" r="20" fill="#3a8a2a"/><rect x="105" y="604" width="10" height="18" fill="#6B3A0F"/>
-        <!-- Stromy PH -->
-        <circle cx="950" cy="220" r="38" fill="#2d7a1a"/><circle cx="968" cy="206" r="27" fill="#3a8a2a"/><circle cx="936" cy="208" r="30" fill="#359a22"/><rect x="944" y="253" width="12" height="24" fill="#6B3A0F"/>
-        <circle cx="908" cy="165" r="28" fill="#2d7a1a"/><circle cx="922" cy="153" r="20" fill="#3a8a2a"/><rect x="903" y="189" width="10" height="18" fill="#6B3A0F"/>
-        <!-- Stromy PP -->
-        <circle cx="955" cy="530" r="34" fill="#2d7a1a"/><circle cx="970" cy="516" r="24" fill="#3a8a2a"/><rect x="949" y="559" width="12" height="22" fill="#6B3A0F"/>
-        <circle cx="910" cy="590" r="26" fill="#2d7a1a"/><circle cx="898" cy="578" r="19" fill="#3a8a2a"/><rect x="905" y="612" width="10" height="18" fill="#6B3A0F"/>
-        <!-- Stromy nahoře -->
-        <circle cx="320" cy="55" rx="28" r="28" fill="#2d7a1a"/><circle cx="306" cy="43" r="20" fill="#3a8a2a"/><rect x="315" y="79" width="10" height="18" fill="#6B3A0F"/>
-        <circle cx="720" cy="50" r="30" fill="#2d7a1a"/><circle cx="736" cy="38" r="22" fill="#3a8a2a"/><rect x="715" y="76" width="10" height="18" fill="#6B3A0F"/>
-
-        <!-- Centrální nádvoří u sochy -->
-        <ellipse cx="<%= cx %>" cy="<%= cy+15 %>" rx="55" ry="38" fill="#c8a060" opacity="0.5"/>
-        <ellipse cx="<%= cx %>" cy="<%= cy+15 %>" rx="50" ry="34" fill="#c09850" opacity="0.4"/>
-
-        <!-- 4 cesty z nádvoří přes bránu ven k budovám -->
-        <!-- LH - k železnému dolu (140,185) -->
-        <polygon points="<%= cx-18 %>,<%= cy-18 %> <%= cx-6 %>,<%= cy-6 %>
-                         <%= cx-rx+20 %>,<%= cy-ry+20 %> <%= cx-rx+8 %>,<%= cy-ry+8 %>
-                         150,192 138,180" fill="#b89050" opacity="0.75"/>
-
-        <!-- LD - k lomu na hlínu (140,570) -->
-        <polygon points="<%= cx-18 %>,<%= cy+28 %> <%= cx-6 %>,<%= cy+16 %>
-                         <%= cx-rx+20 %>,<%= cy+ry-20 %> <%= cx-rx+8 %>,<%= cy+ry-8 %>
-                         150,562 138,574" fill="#b89050" opacity="0.75"/>
-
-        <!-- PH - k selskému dvoru (870,185) -->
-        <polygon points="<%= cx+6 %>,<%= cy-6 %> <%= cx+18 %>,<%= cy-18 %>
-                         <%= cx+rx-8 %>,<%= cy-ry+8 %> <%= cx+rx-20 %>,<%= cy-ry+20 %>
-                         860,180 872,192" fill="#b89050" opacity="0.75"/>
-
-        <!-- PD - k dřevorubci (870,570) -->
-        <polygon points="<%= cx+6 %>,<%= cy+16 %> <%= cx+18 %>,<%= cy+28 %>
-                         <%= cx+rx-8 %>,<%= cy+ry-8 %> <%= cx+rx-20 %>,<%= cy+ry-20 %>
-                         860,574 872,562" fill="#b89050" opacity="0.75"/>
-
-        <!-- Vnitřní půda -->
-        <ellipse cx="<%= cx %>" cy="<%= cy %>" rx="<%= rx %>" ry="<%= ry %>" fill="url(#innerGrad)"/>
-
-        <!-- Centrální písčité náměstí -->
-        <ellipse cx="<%= cx %>" cy="<%= cy+15 %>" rx="100" ry="70" fill="#c8984a" opacity="0.5"/>
-
-        <!-- Studna uprostřed -->
-        <ellipse cx="<%= cx %>" cy="<%= cy+25 %>" rx="16" ry="10" fill="#444"/>
-        <rect x="<%= cx-10 %>" y="<%= cy+8 %>" width="20" height="18" fill="#777" rx="2"/>
-        <ellipse cx="<%= cx %>" cy="<%= cy+8 %>" rx="16" ry="6" fill="#555"/>
-        <rect x="<%= cx-2 %>" y="<%= cy-12 %>" width="4" height="22" fill="#8B5E3C"/>
-        <rect x="<%= cx-13 %>" y="<%= cy-14 %>" width="26" height="5" fill="#5C2E00" rx="2"/>
-
-        <% if (hasWall) { %>
-        <ellipse cx="<%= cx %>" cy="<%= cy %>" rx="<%= rx+36 %>" ry="<%= ry+36 %>" fill="#5C3A1A" opacity="0.5"/>
-        <ellipse cx="<%= cx %>" cy="<%= cy %>" rx="<%= rx+32 %>" ry="<%= ry+32 %>" fill="#3a2010" opacity="0.4"/>
-        <% for(let i=0; i<100; i++) { %>
-          <% const angle = (i/100)*2*Math.PI; %>
-          <% const wx = cx + (rx+30)*Math.cos(angle); %>
-          <% const wy = cy + (ry+30)*Math.sin(angle); %>
-          <% const kh = 26 + (i%3)*4; %>
-          <rect x="<%= wx-4 %>" y="<%= wy-kh %>" width="8" height="<%= kh+10 %>" fill="#7a4a28" rx="1" stroke="#3a1a08" stroke-width="1"/>
-          <polygon points="<%= wx-4 %>,<%= wy-kh %> <%= wx+4 %>,<%= wy-kh %> <%= wx %>,<%= wy-kh-10 %>" fill="#5a3018"/>
-          <rect x="<%= wx-4 %>" y="<%= wy-kh+4 %>" width="8" height="3" fill="#9a6a3a" opacity="0.6"/>
-        <% } %>
-        <ellipse cx="<%= cx %>" cy="<%= cy %>" rx="<%= rx+30 %>" ry="<%= ry+30 %>" fill="none" stroke="#8B5E3C" stroke-width="3" opacity="0.5" stroke-dasharray="6 2"/>
-        <% [0,60,120,180,240,300].forEach(deg => { %>
-          <% const rad2 = (deg-90)*Math.PI/180; %>
-          <% const tx = cx + (rx+30)*Math.cos(rad2); %>
-          <% const ty = cy + (ry+30)*Math.sin(rad2); %>
-          <rect x="<%= tx-10 %>" y="<%= ty-28 %>" width="20" height="30" fill="#6B4020" stroke="#3a1a08" stroke-width="1.5" rx="1"/>
-          <rect x="<%= tx-12 %>" y="<%= ty-34 %>" width="7" height="10" fill="#8B5030" stroke="#3a1a08" stroke-width="1"/>
-          <rect x="<%= tx-3 %>" y="<%= ty-34 %>" width="7" height="10" fill="#8B5030" stroke="#3a1a08" stroke-width="1"/>
-          <rect x="<%= tx+5 %>" y="<%= ty-34 %>" width="7" height="10" fill="#8B5030" stroke="#3a1a08" stroke-width="1"/>
-        <% }) %>
-        <% const gateY = cy + ry + 30; %>
-        <rect x="<%= cx-34 %>" y="<%= gateY-14 %>" width="68" height="38" fill="#5C3010" stroke="#3a1a08" stroke-width="2.5" rx="3"/>
-        <ellipse cx="<%= cx %>" cy="<%= gateY-14 %>" rx="30" ry="14" fill="#3a1800" stroke="#3a1a08" stroke-width="2"/>
-        <rect x="<%= cx-16 %>" y="<%= gateY-26 %>" width="32" height="24" fill="#2a1000"/>
-        <rect x="<%= cx-30 %>" y="<%= gateY-36 %>" width="18" height="28" fill="#7a4a20" stroke="#3a1a08" stroke-width="1.5" rx="1"/>
-        <rect x="<%= cx+12 %>" y="<%= gateY-36 %>" width="18" height="28" fill="#7a4a20" stroke="#3a1a08" stroke-width="1.5" rx="1"/>
-        <rect x="<%= cx-32 %>" y="<%= gateY-40 %>" width="8" height="10" fill="#8B5030"/>
-        <rect x="<%= cx-21 %>" y="<%= gateY-40 %>" width="8" height="10" fill="#8B5030"/>
-        <rect x="<%= cx+13 %>" y="<%= gateY-40 %>" width="8" height="10" fill="#8B5030"/>
-        <rect x="<%= cx+24 %>" y="<%= gateY-40 %>" width="8" height="10" fill="#8B5030"/>
-        <rect x="<%= cx-36 %>" y="<%= gateY+18 %>" width="72" height="22" fill="rgba(0,0,0,0.65)" rx="4"/>
-        <text x="<%= cx %>" y="<%= gateY+33 %>" text-anchor="middle" fill="#f5d78e" font-size="13" font-family="Georgia" font-weight="bold">Hradby úr. <%= wallLevel %></text>
-        <% } %>
-
-        <!-- Vlajka na hlavní budově -->
-        <line x1="<%= cx %>" y1="<%= cy-80 %>" x2="<%= cx %>" y2="<%= cy-120 %>" stroke="#8B5E3C" stroke-width="3"/>
-        <polygon points="<%= cx %>,<%= cy-120 %> <%= cx+32 %>,<%= cy-105 %> <%= cx %>,<%= cy-90 %>" fill="#c84040"/>
-      </svg>
-
-      <%
-      const bPos = {
-        townhall:     { x: 540, y: 250 },
-        barracks:     { x: 630, y: 380 },
-        smithy:       { x: 580, y: 540 },
-        stable:       { x: 500, y: 515 },
-        workshop:     { x: 440, y: 530 },
-        warehouse:    { x: 330, y: 330 },   // víc vlevo
-        statue:       { x: 400, y: 390 },
-        market:       { x: 430, y: 290 },   // blíže hlavní budově
-        hiding_place: { x: 360, y: 240 },   // víc do rohu nahoru
-        courtyard:    { x: 510, y: 390 },   // doprostřed
-        // Vně hradeb
-        iron_mine:    { x: 140, y: 185 },
-        clay_pit:     { x: 140, y: 570 },
-        farm:         { x: 870, y: 185 },
-        wood_camp:    { x: 870, y: 570 },
-        wall:         null,
-        manor:        { x: 660, y: 250 },
-      };
-
-      const bSvg = {
-        townhall: `<svg width="120" height="120" viewBox="0 0 64 64">
-          <rect x="8" y="28" width="48" height="30" fill="#c8a060" stroke="#8B6914" stroke-width="2"/>
-          <polygon points="32,6 4,28 60,28" fill="#8B4513"/>
-          <rect x="13" y="10" width="4" height="18" fill="#8B5E3C"/>
-          <rect x="47" y="10" width="4" height="18" fill="#8B5E3C"/>
-          <rect x="24" y="38" width="16" height="20" fill="#5C2E00"/>
-          <rect x="10" y="32" width="10" height="10" fill="#f5d78e" stroke="#8B6914"/>
-          <rect x="44" y="32" width="10" height="10" fill="#f5d78e" stroke="#8B6914"/>
-          <rect x="28" y="0" width="8" height="4" fill="#c84040"/>
-        </svg>`,
-        wood_camp: `<svg width="160" height="160" viewBox="0 0 56 56">
-          <circle cx="22" cy="22" r="18" fill="#2d7a2d"/>
-          <circle cx="35" cy="19" r="14" fill="#3a8a3a"/>
-          <circle cx="28" cy="14" r="12" fill="#4a9a4a"/>
-          <rect x="24" y="36" width="8" height="16" fill="#8B5E3C"/>
-          <rect x="8" y="42" width="14" height="8" fill="#c8a060" rx="1"/>
-          <rect x="24" y="42" width="14" height="8" fill="#c8a060" rx="1"/>
-          <rect x="10" y="50" width="36" height="4" fill="#b08840" rx="1"/>
-        </svg>`,
-        clay_pit: `<svg width="160" height="160" viewBox="0 0 56 56">
-          <ellipse cx="28" cy="40" rx="24" ry="11" fill="#8B6914"/>
-          <ellipse cx="28" cy="36" rx="20" ry="9" fill="#c8a060"/>
-          <ellipse cx="28" cy="33" rx="14" ry="6" fill="#b08840"/>
-          <rect x="20" y="18" width="16" height="18" fill="#b89050" stroke="#8B6914" stroke-width="1.5"/>
-          <polygon points="28,4 14,18 42,18" fill="#8B4513"/>
-          <rect x="24" y="22" width="8" height="10" fill="#5C2E00"/>
-        </svg>`,
-        iron_mine: `<svg width="160" height="160" viewBox="0 0 56 56">
-          <rect x="8" y="30" width="40" height="22" fill="#777" stroke="#555" stroke-width="1.5" rx="2"/>
-          <polygon points="28,8 6,30 50,30" fill="#666"/>
-          <rect x="20" y="38" width="16" height="14" fill="#444"/>
-          <line x1="28" y1="30" x2="28" y2="8" stroke="#999" stroke-width="2.5"/>
-          <rect x="24" y="6" width="8" height="4" fill="#888" rx="1"/>
-        </svg>`,
-        farm: `<svg width="168" height="160" viewBox="0 0 60 56">
-          <rect x="8" y="24" width="44" height="26" fill="#c8a060" stroke="#8B6914" stroke-width="1.5"/>
-          <polygon points="30,4 4,24 56,24" fill="#c84040"/>
-          <rect x="8" y="24" width="44" height="4" fill="#a03030"/>
-          <rect x="22" y="34" width="16" height="16" fill="#8B5E3C"/>
-          <rect x="4" y="40" width="14" height="3" fill="#4a8a2a"/>
-          <rect x="42" y="40" width="14" height="3" fill="#5a9a2a"/>
-          <circle cx="8" cy="36" r="5" fill="#5aaa3a"/>
-          <circle cx="52" cy="36" r="5" fill="#5aaa3a"/>
-        </svg>`,
-        warehouse: `<svg width="68" height="65" viewBox="0 0 60 56">
-          <rect x="4" y="22" width="52" height="28" fill="#b89050" stroke="#8B6914" stroke-width="2"/>
-          <polygon points="30,4 2,22 58,22" fill="#8B4513"/>
-          <rect x="8" y="22" width="52" height="5" fill="#6B3A0F"/>
-          <rect x="20" y="34" width="20" height="16" fill="#5C2E00"/>
-          <rect x="8" y="28" width="10" height="10" fill="#f5d78e" stroke="#8B6914"/>
-          <rect x="42" y="28" width="10" height="10" fill="#f5d78e" stroke="#8B6914"/>
-        </svg>`,
-        barracks: `<svg width="88" height="84" viewBox="0 0 60 56">
-          <rect x="6" y="24" width="48" height="26" fill="#8a8a8a" stroke="#555" stroke-width="2"/>
-          <polygon points="30,6 4,24 56,24" fill="#666"/>
-          <rect x="6" y="24" width="48" height="5" fill="#444"/>
-          <rect x="22" y="34" width="16" height="16" fill="#444"/>
-          <rect x="8" y="28" width="10" height="10" fill="#b0b0b0" stroke="#666"/>
-          <rect x="42" y="28" width="10" height="10" fill="#b0b0b0" stroke="#666"/>
-          <line x1="14" y1="16" x2="14" y2="6" stroke="#999" stroke-width="3"/>
-          <line x1="46" y1="16" x2="46" y2="6" stroke="#999" stroke-width="3"/>
-          <rect x="10" y="4" width="8" height="5" fill="#c84040"/>
-          <rect x="42" y="4" width="8" height="5" fill="#c84040"/>
-        </svg>`,
-        smithy: `<svg width="84" height="84" viewBox="0 0 56 56">
-          <rect x="8" y="24" width="40" height="26" fill="#777" stroke="#555" stroke-width="2"/>
-          <polygon points="28,6 6,24 50,24" fill="#555"/>
-          <rect x="18" y="34" width="20" height="16" fill="#333"/>
-          <rect x="10" y="28" width="8" height="8" fill="#888" stroke="#555"/>
-          <rect x="38" y="28" width="8" height="8" fill="#888" stroke="#555"/>
-          <line x1="22" y1="12" x2="22" y2="6" stroke="#666" stroke-width="2"/>
-          <line x1="34" y1="12" x2="34" y2="6" stroke="#666" stroke-width="2"/>
-          <ellipse cx="22" cy="5" rx="4" ry="3" fill="#888" opacity="0.6"/>
-          <ellipse cx="34" cy="5" rx="4" ry="3" fill="#888" opacity="0.6"/>
-          <ellipse cx="28" cy="18" rx="6" ry="4" fill="#c84040" opacity="0.7"/>
-        </svg>`,
-        stable: `<svg width="92" height="84" viewBox="0 0 64 56">
-          <rect x="4" y="22" width="56" height="28" fill="#c8a060" stroke="#8B6914" stroke-width="1.5"/>
-          <polygon points="32,4 2,22 62,22" fill="#8B4513"/>
-          <rect x="4" y="22" width="56" height="4" fill="#6B3A0F"/>
-          <rect x="10" y="30" width="14" height="16" fill="#8B5E3C"/>
-          <rect x="40" y="30" width="14" height="16" fill="#8B5E3C"/>
-          <rect x="26" y="34" width="12" height="12" fill="#5C2E00"/>
-          <line x1="18" y1="30" x2="18" y2="46" stroke="#6B3A0F" stroke-width="2"/>
-          <line x1="46" y1="30" x2="46" y2="46" stroke="#6B3A0F" stroke-width="2"/>
-        </svg>`,
-        workshop: `<svg width="88" height="84" viewBox="0 0 60 56">
-          <rect x="6" y="22" width="48" height="28" fill="#a09070" stroke="#6B5030" stroke-width="2"/>
-          <polygon points="30,4 4,22 56,22" fill="#6B5030"/>
-          <rect x="10" y="30" width="12" height="16" fill="#5C4020"/>
-          <rect x="38" y="30" width="12" height="16" fill="#5C4020"/>
-          <rect x="24" y="26" width="12" height="12" fill="#888" rx="6"/>
-          <circle cx="30" cy="32" r="4" fill="#666"/>
-        </svg>`,
-        market: `<svg width="50" height="46" viewBox="0 0 64 56">
-          <rect x="4" y="22" width="56" height="28" fill="#f0c070" stroke="#c8961e" stroke-width="2"/>
-          <polygon points="32,4 2,22 62,22" fill="#c8961e"/>
-          <rect x="8" y="28" width="12" height="18" fill="#e8b050"/>
-          <rect x="22" y="28" width="20" height="18" fill="#d8a040"/>
-          <rect x="44" y="28" width="12" height="18" fill="#e8b050"/>
-          <rect x="6" y="22" width="16" height="8" fill="#f8d080" opacity="0.6"/>
-          <rect x="42" y="22" width="16" height="8" fill="#f8d080" opacity="0.6"/>
-        </svg>`,
-        statue: `<svg width="60" height="80" viewBox="0 0 44 56">
-          <rect x="14" y="42" width="16" height="10" fill="#a09080"/>
-          <rect x="10" y="38" width="24" height="6" fill="#b0a090"/>
-          <rect x="18" y="10" width="8" height="32" fill="#c0b0a0"/>
-          <ellipse cx="22" cy="10" rx="8" ry="9" fill="#c0b0a0"/>
-          <ellipse cx="22" cy="8" rx="5" ry="6" fill="#d0c0b0"/>
-        </svg>`,
-        hiding_place: `<svg width="72" height="68" viewBox="0 0 48 48">
-          <ellipse cx="24" cy="30" rx="20" ry="12" fill="#8B6914"/>
-          <ellipse cx="24" cy="26" rx="16" ry="10" fill="#a08030"/>
-          <rect x="16" y="18" width="16" height="14" fill="#6B5020" rx="2"/>
-          <ellipse cx="24" cy="18" rx="8" ry="4" fill="#8B6914"/>
-        </svg>`,
-        manor: `<svg width="90" height="90" viewBox="0 0 60 60">
-          <rect x="10" y="25" width="40" height="30" fill="#8B7355" rx="2"/>
-          <rect x="15" y="15" width="10" height="20" fill="#7a6548" rx="1"/>
-          <rect x="35" y="15" width="10" height="20" fill="#7a6548" rx="1"/>
-          <rect x="13" y="12" width="4" height="6" fill="#8B7355"/>
-          <rect x="19" y="12" width="4" height="6" fill="#8B7355"/>
-          <rect x="33" y="12" width="4" height="6" fill="#8B7355"/>
-          <rect x="39" y="12" width="4" height="6" fill="#8B7355"/>
-          <rect x="23" y="35" width="14" height="20" fill="#6b5a3a" rx="1"/>
-          <rect x="27" y="38" width="6" height="8" fill="#4a3a2a" rx="1"/>
-          <rect x="8" y="30" width="8" height="15" fill="#7a6548" rx="1"/>
-          <rect x="44" y="30" width="8" height="15" fill="#7a6548" rx="1"/>
-        </svg>`,
-        courtyard: `<svg width="70" height="70" viewBox="0 0 56 56">
-          <rect x="8" y="8" width="40" height="40" fill="#c8a060" stroke="#8B6914" stroke-width="2" rx="2"/>
-          <rect x="14" y="14" width="28" height="28" fill="#b08840" stroke="#8B6914" stroke-width="1"/>
-          <rect x="20" y="20" width="16" height="16" fill="#8B6914" rx="2"/>
-          <line x1="28" y1="14" x2="28" y2="42" stroke="#6B4A1A" stroke-width="1.5"/>
-          <line x1="14" y1="28" x2="42" y2="28" stroke="#6B4A1A" stroke-width="1.5"/>
-          <rect x="4" y="4" width="8" height="8" fill="#c8a060" stroke="#8B6914" stroke-width="1.5" rx="1"/>
-          <rect x="44" y="4" width="8" height="8" fill="#c8a060" stroke="#8B6914" stroke-width="1.5" rx="1"/>
-          <rect x="4" y="44" width="8" height="8" fill="#c8a060" stroke="#8B6914" stroke-width="1.5" rx="1"/>
-          <rect x="44" y="44" width="8" height="8" fill="#c8a060" stroke="#8B6914" stroke-width="1.5" rx="1"/>
-        </svg>`,
-        wall: null,
-      };
-      %>
-
-      <% buildings.filter(b => b.level > 0 && bPos[b.type] !== undefined && bPos[b.type] !== null).forEach(b => { %>
-      <% const pos = bPos[b.type]; if (!pos) return; %>
-      <% const isActive = b.upgrade_finish > now; %>
-      <a href="/village/<%= village.id %>/<%= b.type === 'townhall' ? 'townhall' : b.type === 'barracks' ? 'barracks' : b.type === 'stable' ? 'barracks#cavalry' : b.type === 'workshop' ? 'barracks#siege' : b.type === 'smithy' ? 'smithy' : b.type === 'statue' ? 'statue' : b.type === 'courtyard' ? 'courtyard' : b.type === 'manor' ? 'manor' : 'building/' + b.type %>" style="text-decoration:none">
-        <div class="bldg <%= isActive ? 'building' : '' %>" style="left:<%= pos.x %>px;top:<%= pos.y %>px;z-index:<%= Math.floor(pos.y) %>">
-          <%- bSvg[b.type] || '' %>
-          <% var bqFinish = 0; %>
-          <% if (b.type === 'townhall') { var bqItems = villageBuildQueue; if (bqItems && bqItems.length > 0) { bqFinish = bqItems[bqItems.length-1].finish_time; } } %>
-          <% if (b.type === 'barracks') { var tqBarr = villageTrainQueue ? villageTrainQueue.filter(function(q){return ['spear','sword','axe','archer'].indexOf(q.unit_type)>=0;}) : []; if(tqBarr.length>0){bqFinish=tqBarr[tqBarr.length-1].finish_time;} } %>
-          <% if (b.type === 'stable') { var tqStab = villageTrainQueue ? villageTrainQueue.filter(function(q){return ['spy','light_cav','archer_cav','heavy_cav'].indexOf(q.unit_type)>=0;}) : []; if(tqStab.length>0){bqFinish=tqStab[tqStab.length-1].finish_time;} } %>
-          <% if (b.type === 'workshop') { var tqWork = villageTrainQueue ? villageTrainQueue.filter(function(q){return ['ram','catapult'].indexOf(q.unit_type)>=0;}) : []; if(tqWork.length>0){bqFinish=tqWork[tqWork.length-1].finish_time;} } %>
-          <% if (bqFinish > now) { %>
-          <span class="bldg-timer" data-finish="<%= bqFinish %>">⏳</span>
-          <% } %>
-          <span class="bldg-label"><%= ({townhall:'Hlavní budova',wood_camp:'Dřevorubec',clay_pit:'Lom na hlínu',iron_mine:'Železný důl',farm:'Selský dvůr',warehouse:'Skladiště',barracks:'Kasárna',smithy:'Kovárna',stable:'Stáj',workshop:'Dílna',market:'Tržiště',statue:'Socha',hiding_place:'Skrýš',courtyard:'Nádvoří',manor:'Panský dvůr'})[b.type] || b.type %></span>
-          <span class="bldg-lvl">Úr. <%= b.level %></span>
-        </div>
-      </a>
-      <% }) %>
-    </div>
-  </div>
-
-  <div class="sidebar">
-    <div class="sidebar-card">
-      <h3>📊 Produkce za hodinu</h3>
-      <p>🪵 Dřevo: <strong><%= production.wood %>/h</strong></p>
-      <p>🧱 Hlína: <strong><%= production.clay %>/h</strong></p>
-      <p>⚙️ Železo: <strong><%= production.iron %>/h</strong></p>
-    </div>
-    <% if (incomingSupport && incomingSupport.length > 0) { %>
-    <div class="sidebar-card">
-      <h3>🛡️ Příchozí podpory (<%= incomingSupport.length %>)</h3>
-      <% var uIcons3={spear:"🗡️",sword:"⚔️",axe:"🪓",archer:"🏹",spy:"🕵️",light_cav:"🐴",archer_cav:"🏇",heavy_cav:"🛡️",ram:"🔨",catapult:"💣",paladin:"✨",noble:"👑"}; %>
-      <% incomingSupport.forEach(function(s) { %>
-        <p style="font-size:0.78rem;margin:4px 0;color:#3d1f00;font-family:Georgia,serif">
-          ← <strong><%= s.from_name %></strong>:
-          <% var u2 = JSON.parse(s.units); Object.keys(u2).forEach(function(t) { %>
-            <% if (u2[t] > 0) { %><%= uIcons3[t]||t %> <%= u2[t] %> <% } %>
-          <% }) %>
-          <% if (s.status === 'traveling') { %>
-            <span style="color:#8B4513">– dorazí za <span class="timer" data-finish="<%= s.arrive_time %>"></span></span>
-          <% } else { %>
-            <span style="color:#2a6a2a">✅</span>
-          <% } %>
-        </p>
-      <% }) %>
-    </div>
-    <% } %>
-    <% if (villageOutgoingSupport && villageOutgoingSupport.length > 0) { %>
-    <div class="sidebar-card">
-      <h3>🛡️ Odchozí podpory (<%= villageOutgoingSupport.length %>)</h3>
-      <% villageOutgoingSupport.forEach(function(s) { %>
-        <p style="font-size:0.78rem;margin:4px 0;color:#3d1f00;font-family:Georgia,serif">
-          → <strong><%= s.target_name %></strong>
-          <% var u = JSON.parse(s.units); Object.keys(u).forEach(function(t) { %>
-            <% var uIcons2={spear:"🗡️",sword:"⚔️",axe:"🪓",archer:"🏹",spy:"🕵️",light_cav:"🐴",archer_cav:"🏇",heavy_cav:"🛡️",ram:"🔨",catapult:"💣",paladin:"✨",noble:"👑"}; %>
-            <% if (u[t] > 0) { %><%= uIcons2[t]||t %> <%= u[t] %><% } %>
-          <% }) %>
-          <% if (s.status === 'traveling') { %>
-            <span style="color:#8B4513"> – dorazí za <span class="timer" data-finish="<%= s.arrive_time %>"></span></span>
-          <% } else { %>
-            <span style="color:#2a6a2a"> ✅ aktivní</span>
-          <% } %>
-        </p>
-      <% }) %>
-    </div>
-    <% } %>
-    <div class="sidebar-card">
-      <h3>⚔️ Jednotky</h3>
-      <% if (units) { %>
-      <% if (units.spear > 0) { %><p>🗡️ Kopiníci: <strong><%= units.spear %></strong></p><% } %>
-      <% if (units.sword > 0) { %><p>⚔️ Šermíři: <strong><%= units.sword %></strong></p><% } %>
-      <% if (units.axe > 0) { %><p>🪓 Sekerníci: <strong><%= units.axe %></strong></p><% } %>
-      <% if (units.archer > 0) { %><p>🏹 Lučištníci: <strong><%= units.archer %></strong></p><% } %>
-      <% if (units.spy > 0) { %><p>🕵️ Špehové: <strong><%= units.spy %></strong></p><% } %>
-      <% if (units.light_cav > 0) { %><p>🐴 Lehká kavalérie: <strong><%= units.light_cav %></strong></p><% } %>
-      <% if (units.archer_cav > 0) { %><p>🏇 Lučištník na koni: <strong><%= units.archer_cav %></strong></p><% } %>
-      <% if (units.heavy_cav > 0) { %><p>🛡️ Těžká kavalérie: <strong><%= units.heavy_cav %></strong></p><% } %>
-      <% if (units.ram > 0) { %><p>🔨 Beranidlo: <strong><%= units.ram %></strong></p><% } %>
-      <% if (units.catapult > 0) { %><p>💣 Katapult: <strong><%= units.catapult %></strong></p><% } %>
-      <% if (units.paladin > 0) { %><p>⚔️ Paladin: <strong><%= units.paladin %></strong></p><% } %>
-      <% if (units.noble > 0) { %><p>👑 Šlechtic: <strong><%= units.noble %></strong></p><% } %>
-      <% const totalU = Object.values(units).reduce((s,v) => s+(typeof v==='number'?v:0),0); %>
-      <% if (incomingSupport && incomingSupport.length > 0) { %>
-    <div class="sidebar-card">
-      <h3>🛡️ Příchozí podpory (<%= incomingSupport.length %>)</h3>
-      <% var uIcons3={spear:"🗡️",sword:"⚔️",axe:"🪓",archer:"🏹",spy:"🕵️",light_cav:"🐴",archer_cav:"🏇",heavy_cav:"🛡️",ram:"🔨",catapult:"💣",paladin:"✨",noble:"👑"}; %>
-      <% incomingSupport.forEach(function(s) { %>
-        <p style="font-size:0.78rem;margin:4px 0;color:#3d1f00;font-family:Georgia,serif">
-          ← <strong><%= s.from_name %></strong>:
-          <% var u2 = JSON.parse(s.units); Object.keys(u2).forEach(function(t) { %>
-            <% if (u2[t] > 0) { %><%= uIcons3[t]||t %> <%= u2[t] %> <% } %>
-          <% }) %>
-          <% if (s.status === 'traveling') { %>
-            <span style="color:#8B4513">– dorazí za <span class="timer" data-finish="<%= s.arrive_time %>"></span></span>
-          <% } else { %>
-            <span style="color:#2a6a2a">✅</span>
-          <% } %>
-        </p>
-      <% }) %>
-    </div>
-    <% } %>
-    <% if (villageOutgoingSupport && villageOutgoingSupport.length > 0) { %>
-      <% var supportTotals = {}; %>
-      <% villageOutgoingSupport.forEach(function(s) { var u = JSON.parse(s.units); Object.keys(u).forEach(function(t) { supportTotals[t] = (supportTotals[t]||0) + (u[t]||0); }); }); %>
-      <% if (Object.keys(supportTotals).length > 0) { %>
-      <p style="color:#8B4513;font-size:0.78rem;margin-top:6px;font-family:Georgia,serif"><strong>🛡️ V podpoře:</strong></p>
-      <% var unitNames = {spear:'Kopiník',sword:'Šermíř',axe:'Sekerník',archer:'Lučištník',spy:'Špeh',light_cav:'Lehká kavalérie',archer_cav:'Lučištník na koni',heavy_cav:'Těžká kavalérie',ram:'Beranidlo',catapult:'Katapult',paladin:'Paladin',noble:'Šlechtic'}; %>
-      <% var unitIcons = {spear:'🗡️',sword:'⚔️',axe:'🪓',archer:'🏹',spy:'🕵️',light_cav:'🐴',archer_cav:'🏇',heavy_cav:'🛡️',ram:'🔨',catapult:'💣',paladin:'✨',noble:'👑'}; %>
-      <% Object.keys(supportTotals).forEach(function(t) { if (supportTotals[t] > 0) { %>
-      <p style="font-size:0.78rem;color:#5a3a1a"><%= unitIcons[t]||t %> <%= unitNames[t]||t %>: <strong><%= supportTotals[t] %></strong></p>
-      <% } }) %>
-      <% } %>
-      <% } %>
-      <% if (totalU === 0) { %><p style="color:#888;font-style:italic">Žádné jednotky</p><% } %>
-      <% } else { %><p style="color:#888;font-style:italic">Žádné jednotky</p><% } %>
-    </div>
-    <div class="sidebar-card">
-      <h3>🗺️ Informace</h3>
-      <p>Vesnice: <strong><%= village.name %></strong></p>
-      <p>Svět: <strong><%= village.world_name %></strong></p>
-      <p>Pozice: <strong>[<%= village.x %>, <%= village.y %>]</strong></p>
-        <p>❤️ Oddanost: <strong><%= Math.round(village.loyalty || 100) %>/100</strong></p>
-    </div>
-  </div>
-</div>
-
-
-
-<% 
-  const allMoves = [
-    ...(villageOutgoing||[]).map(a => ({type:'outgoing', label:'⚔️ Útok na', name: a.target_name, x: a.tx, y: a.ty, time: a.arrive_time})),
-    ...(villageOutgoingBarb||[]).map(a => ({type:'outgoing', label:'⚔️ Útok na', name: a.target_name, x: a.tx, y: a.ty, time: a.arrive_time})),
-    ...(villageIncoming||[]).map(a => ({type:'incoming', label:'⚠️ Útok od', name: a.attacker_name, x: a.ax, y: a.ay, time: a.arrive_time})),
-    ...(villageReturning||[]).map(a => ({type:'return', label:'↩️ Návrat z', name: a.target_name, x: a.tx, y: a.ty, time: a.return_time})),
-    ...(villageReturningBarb||[]).map(a => ({type:'return', label:'↩️ Návrat z', name: a.target_name, x: a.tx, y: a.ty, time: a.return_time})),
-  ].sort((a,b) => a.time - b.time).slice(0,20);
+<%
+  pageTitle = village.name + ' (' + village.x + '|' + village.y + ') - Divoké Kmeny';
 %>
-<% if (allMoves.length > 0) { %>
-<div style="max-width:900px;margin:18px auto 0 auto;padding:0 12px">
-  <div style="background:linear-gradient(180deg,#3a2a0f,#2a1f0a);border:2px solid #8B6914;border-radius:8px;overflow:hidden">
-    <div style="background:linear-gradient(180deg,#5a3e1b,#3a2a0f);padding:8px 14px;font-size:0.95rem;font-weight:bold;color:#f5d78e;letter-spacing:1px">
-      📋 Pohyby (<%= allMoves.length %>)
-    </div>
-    <table style="width:100%;border-collapse:collapse;font-size:0.82rem">
-      <thead>
-        <tr style="background:rgba(0,0,0,0.2);color:#c8a96e">
-          <th style="padding:5px 10px;text-align:left">Typ</th>
-          <th style="padding:5px 10px;text-align:left">Cíl / Zdroj</th>
-          <th style="padding:5px 10px;text-align:left">Pozice</th>
-          <th style="padding:5px 10px;text-align:right">Čas</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% allMoves.forEach((m,i) => { %>
-        <tr style="border-top:1px solid rgba(139,105,20,0.3);background:<%= m.type==='incoming' ? 'rgba(180,30,30,0.15)' : m.type==='return' ? 'rgba(30,100,30,0.15)' : 'rgba(0,0,0,0.1)' %>">
-          <td style="padding:5px 10px;color:<%= m.type==='incoming' ? '#ff8080' : m.type==='return' ? '#90ee90' : '#f5d78e' %>"><%= m.label %></td>
-          <td style="padding:5px 10px;color:#e8d5a0"><%= m.name %></td>
-          <td style="padding:5px 10px;color:#a89060">[<%= m.x %>, <%= m.y %>]</td>
-          <td style="padding:5px 10px;text-align:right;color:#f5d78e"><span class="timer" data-finish="<%= m.time %>"></span></td>
-        </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  </div>
-</div>
-<% } %>
+<%- include('header') %>
+<%- include('content_top') %>
 
-<script>
-const production = <%- JSON.stringify(production) %>;
-let wood=<%= resources.wood %>, clay=<%= resources.clay %>, iron=<%= resources.iron %>;
-const cap=<%= cap %>;
-setInterval(()=>{
-  wood=Math.min(wood+production.wood/3600,cap);
-  clay=Math.min(clay+production.clay/3600,cap);
-  iron=Math.min(iron+production.iron/3600,cap);
-  const ew=document.getElementById('wood'), ec=document.getElementById('clay'), ei=document.getElementById('iron');
-  if(ew) ew.textContent=Math.floor(wood);
-  if(ec) ec.textContent=Math.floor(clay);
-  if(ei) ei.textContent=Math.floor(iron);
-},1000);
-document.querySelectorAll('.bldg-timer').forEach(function(el){
-  var f=parseInt(el.dataset.finish);
-  function upd(){var s=f-Math.floor(Date.now()/1000);if(s<=0){el.textContent='✅';return;}var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;el.textContent=(h?h+'h ':'')+( m?(m<10&&h?'0':'')+m+'m ':'')+( sec<10&&(h||m)?'0':'')+sec+'s';}
-  upd();setInterval(upd,1000);
-});
-function fmt(s){if(s<=0)return'Hotovo';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
-const cd=document.getElementById('countdown');
-if(cd){const f=parseInt(cd.dataset.finish);setInterval(()=>{const l=f-Math.floor(Date.now()/1000);cd.textContent=fmt(l);if(l<=0)location.reload();},1000);}
-function startTimers(){
-  document.querySelectorAll('.timer[data-finish]').forEach(el=>{
-    if(el._timerStarted) return; el._timerStarted=true;
-    const f=parseInt(el.dataset.finish);
-    function update(){
-      const l=f-Math.floor(Date.now()/1000);
-      const d=new Date(f*1000);
-      const hh=String(d.getHours()).padStart(2,'0');
-      const mm=String(d.getMinutes()).padStart(2,'0');
-      const ss=String(d.getSeconds()).padStart(2,'0');
-      el.textContent=hh+':'+mm+':'+ss+' ('+fmt(l)+')';
-      if(l<=0)location.reload();
+<%
+  const dbToTW = {
+    townhall:'main', wood_camp:'wood', clay_pit:'stone', iron_mine:'iron',
+    warehouse:'storage', hiding_place:'hide', barracks:'barracks',
+    smithy:'smith', stable:'stable', workshop:'garage', market:'market',
+    farm:'farm', wall:'wall', statue:'statue', courtyard:'place', manor:'snob',
+  };
+  const bldMap = {};
+  buildings.forEach(b => { bldMap[dbToTW[b.type]||b.type] = b.level; });
+
+  const twToRoute = {
+    main:'townhall', barracks:'barracks', place:'courtyard', statue:'statue', smith:'smithy',
+    wood:'building/wood_camp', stone:'building/clay_pit', iron:'building/iron_mine',
+    farm:'building/farm', storage:'building/warehouse', hide:'building/hiding_place',
+    market:'building/market', stable:'barracks', garage:'barracks', wall:'building/wall', snob:'manor',
+  };
+
+  function getSprite(id, level) {
+    if (!level) return 0;
+    switch(id) {
+      case 'main':    return level<=4?1:level<=14?2:3;
+      case 'barracks':return level<=4?1:level<=19?2:3;
+      case 'stable': case 'garage': return level<=4?1:level<=9?2:3;
+      case 'smith':  case 'market': return level<=4?1:level<=14?2:3;
+      case 'wood': case 'stone': case 'iron': case 'farm': case 'storage':
+        return level<=9?1:level<=19?2:3;
+      case 'wall': return level<=4?1:level<=14?2:3;
+      default: return 1;
     }
-    update(); setInterval(update,1000);
-  });
+  }
+
+  const VISUAL_ORDER = ['wall','main','barracks','place','statue',
+    'wood','stone','iron','farm','storage','hide','smith','market','stable','garage','snob'];
+  
+  const twNames = {
+    main:'Hlavní budova', barracks:'Kasárna', place:'Nádvoří', statue:'Socha',
+    wood:'Dřevorubec', stone:'Lom na těžbu hlíny', iron:'Železný důl',
+    farm:'Selský dvůr', storage:'Skladiště', hide:'Skrýš',
+    smith:'Kovárna', market:'Tržiště', stable:'Stáj', garage:'Dílna', wall:'Hradby', snob:'Panský dvůr',
+  };
+%>
+
+<table cellspacing="0" cellpadding="0" id="overviewtable">
+                    <tbody><tr>
+
+                      <!-- LEFT COLUMN -->
+                      <td valign="top" id="leftcolumn">
+
+                        <div id="show_summary" class="vis moveable widget" style="width:660px;overflow:hidden;">
+                          <h4 class="with-button">
+                            <img class="widget-button widget-toggle-btn" data-widget="show_summary"
+                                 src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−"/>
+                            <span id="village-name-widget"><%= village.name %></span>
+                            &nbsp;<span id="village-pts" style="font-size:10px;color:#7a6040;">(<%= villagePoints %> bodů)</span>
+                          </h4>
+                          <div class="widget_content" style="display:block;padding:0;">
+                            <div class="visual day" id="village-visual">
+
+                              <!-- Wall -->
+                              <div id="vb-wall"
+                                   class="visual-building visual-building-wall<%= getSprite('wall', bldMap['wall']||0) %>"
+                                   style="<%= (bldMap['wall']||0)===0?'display:none;':'' %>"></div>
+
+                              <!-- Buildings -->
+                              <% VISUAL_ORDER.filter(t=>t!=='wall').forEach(function(twType) {
+                                   const lvl   = bldMap[twType]||0;
+                                   const sp    = getSprite(twType, lvl);
+                                   const route = twToRoute[twType]||'townhall';
+                              %>
+                              <a href="/village/<%= village.id %>/<%= route %>"
+                                 class="visual-building visual-building-<%= twType %><%= sp %>"
+                                 id="vb-<%= twType %>"
+                                 title="<%= twNames[twType]||twType %>"
+                                 style="<%= lvl===0?'display:none;':'' %>"></a>
+                              <% }); %>
+
+                              <!-- Level labels -->
+                              <% VISUAL_ORDER.forEach(function(twType) {
+                                   const lvl    = bldMap[twType]||0;
+                                   const route  = twToRoute[twType]||'townhall';
+                                   const bldObj = buildings.find(b=>(dbToTW[b.type]||b.type)===twType);
+                                   const inProg = bldObj && bldObj.upgrade_finish > now;
+                                   const show   = lvl>0 || twType==='wall' || twType==='place';
+                              %>
+                              <div class="visual-label visual-label-<%= twType %>"
+                                   id="lbl-<%= twType %>"
+                                   style="<%= show?'':'display:none;' %>">
+                                <a href="/village/<%= village.id %>/<%= route %>"><%= lvl %><% if(inProg){%> 🔨<%}%></a>
+                              </div>
+                                  <% }); %>
+                                  <% const mainLvl = bldMap['main'] || 0; %>
+                                  <% if (mainLvl >= 1 && mainLvl <= 4) { %>
+                                  <canvas class="visual-anim anim-building-main-1" width="31" height="20"></canvas>
+                                  <% } else if (mainLvl >= 5 && mainLvl <= 14) { %>
+                                  <canvas class="visual-anim anim-building-main-2" width="31" height="20"></canvas>
+                                  <% } else if (mainLvl >= 15) { %>
+                                  <canvas class="visual-anim anim-building-main-3" width="32" height="22"></canvas>
+                                  <% } %>
+                                  
+                                  <% if ((bldMap['farm'] || 0) >= 2) { %>
+                                  <canvas class="visual-anim anim-building-farm-prod" width="35" height="28"></canvas>
+                                  <% } %>
+                                  
+                                  <% if ((bldMap['wood'] || 0) >= 1) { %>
+                                  <canvas class="visual-anim anim-building-wood-prod" width="26" height="24"></canvas>
+                                  <% } %>
+                                  
+                                  <% if ((bldMap['iron'] || 0) >= 1) { %>
+                                  <canvas class="visual-anim anim-building-iron-prod" width="30" height="28"></canvas>
+                                  <% } %>
+                                  
+                                  <% if ((bldMap['stone'] || 0) >= 1) { %>
+                                  <canvas class="visual-anim anim-building-stone-prod" width="33" height="23"></canvas>
+                                  <% } %>
+                                  
+                                  <% if ((bldMap['barracks'] || 0) >= 1) { %>
+                                  <canvas class="visual-anim anim-building-barracks-prod" width="48" height="39"></canvas>
+                                  <% } %>
+                                  
+                                  <% if ((bldMap['stable'] || 0) >= 1) { %>
+                                  <canvas class="visual-anim anim-building-stable-prod" width="51" height="40"></canvas>
+                                  <% } %>
+                                  
+                                  <% if ((bldMap['smith'] || 0) >= 1) { %>
+                                  <canvas class="visual-anim anim-building-smith-prod" width="27" height="25"></canvas>
+                                  <% } %>
+                                  
+                                  <!-- Guard always walks at the gate -->
+                                  <canvas class="visual-anim anim-guard" width="29" height="38"></canvas>
+                            </div><!-- .visual.day -->
+                          </div>
+                        </div><!-- #show_summary -->
+
+                        <!-- Poznámky -->
+                        <div id="show_notes" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Poznámky o vesnici
+                            <a id="edit_notes_link" href="#" style="font-size:10px;margin-left:8px;">[upravit]</a>
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <div id="village_note" style="display:none;">
+                              <span class="village-note-time"></span>
+                              <span class="village-note-time"></span>
+                              <div class="village-note-body"></div>
+                              <a class="village-note-delete" href="#">[smazat]</a>
+                            </div>
+                            <div id="note_input" style="display:none;">
+                              <textarea name="note" placeholder="Napiš poznámku o této vesnici..."></textarea>
+                              <div style="margin-top:4px;">
+                                <button id="note_submit_button" class="note-btn">Uložit</button>
+                              </div>
+                            </div>
+                            <p style="font-size:11px;color:#7a6040;" id="note_empty_msg">
+                              Žádné poznámky. <a id="edit_notes_link2" href="#">Přidat poznámku.</a>
+                            </p>
+                          </div>
+                        </div>
+
+                      </td><!-- #leftcolumn -->
+
+                      <!-- RIGHT COLUMN -->
+                      <td valign="top" id="rightcolumn">
+
+                        <!-- Ochrana -->
+                        <div id="show_newbie" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Obrana před útokem
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <div class="vis_item">Tvá začátečnická ochrana skončí zítra v 19:55:23.</div>
+                          </div>
+                        </div>
+
+                        <!-- Fronta výstavby -->
+                        <div id="show_queue" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Fronta výstavby <span id="queue-badge" style="font-size:10px;color:#7a6040;font-weight:400;"></span>
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <div id="queue-list"><span class="queue-empty">Žádná budova se právě nestaví.</span></div>
+                          </div>
+                        </div>
+
+                        <!-- Produkce -->
+                        <div id="show_prod" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Produkce
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <table width="100%">
+                              <tbody>
+                                <tr class="nowrap">
+                                  <td width="70"><a href="/village/<%= village.id %>/building/wood_camp"><span class="icon header wood"> </span></a> Dřevo</td>
+                                  <td><strong id="prod-wood"><%= production.wood %></strong> za hodinu</td>
+                                </tr>
+                                <tr class="nowrap">
+                                  <td width="70"><a href="/village/<%= village.id %>/building/clay_pit"><span class="icon header stone"> </span></a> Hlína</td>
+                                  <td><strong id="prod-clay"><%= production.clay %></strong> za hodinu</td>
+                                </tr>
+                                <tr class="nowrap">
+                                  <td width="70"><a href="/village/<%= village.id %>/building/iron_mine"><span class="icon header iron"> </span></a> Železo</td>
+                                  <td><strong id="prod-iron"><%= production.iron %></strong> za hodinu</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                        <!-- Jednotky -->
+                        <div id="show_units" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Jednotky
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <table id="unit_overview_table" class="vis bordered-table" width="100%" style="vertical-align:middle;">
+                              <thead>
+                                <tr style="border-bottom-width:1px;"><td>
+                                  <div style="width:15%;float:left;"><a class="units-widget-prev" data-direction="-1"><div class="widget-arrow arrowLeft"> </div></a></div>
+                                  <div style="line-height:22px;height:22px;width:70%;float:left;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">
+                                    <strong class="units-widget-group" style="color:#603000;">Vlastní</strong>
+                                  </div>
+                                  <div style="width:15%;float:right;text-align:right;"><a class="units-widget-next" data-direction="1"><div class="widget-arrow arrowRight"> </div></a></div>
+                                </td></tr>
+                              </thead>
+                              <tbody id="unit-tbody">
+                                <%
+                                  const unitDefs=[
+                                    {key:'spear',     icon:'unit_spear',    label:'Kopiník'},
+                                    {key:'sword',     icon:'unit_sword',    label:'Šermíř'},
+                                    {key:'axe',       icon:'unit_axe',      label:'Sekerník'},
+                                    {key:'archer',    icon:'unit_archer',   label:'Lučištník'},
+                                    {key:'spy',       icon:'unit_spy',      label:'Špeh'},
+                                    {key:'light_cav', icon:'unit_light',    label:'Lehká kavalérie'},
+                                    {key:'archer_cav',icon:'unit_marcher',  label:'Lučištník na koni'},
+                                    {key:'heavy_cav', icon:'unit_heavy',    label:'Těžká kavalérie'},
+                                    {key:'ram',       icon:'unit_ram',      label:'Beranidlo'},
+                                    {key:'catapult',  icon:'unit_catapult', label:'Katapult'},
+                                    {key:'paladin',   icon:'unit_knight',   label:'Paladin'},
+                                  ];
+                                  const hasAny=units&&unitDefs.some(u=>(units[u.key]||0)>0);
+                                %>
+                                <% if(hasAny){ %>
+                                <tr class="home_unit">
+                                  <% unitDefs.forEach(function(u){if((units[u.key]||0)>0){ %>
+                                  <td title="<%= u.label %>">
+                                    <img src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/unit/<%= u.icon %>@2x.webp"
+                                         onerror="this.src='https://dscs.innogamescdn.com/asset/7a2845af/graphic/unit/<%= u.icon %>.png';this.onerror=null;"
+                                         alt="<%= u.label %>" style="width:25px;height:25px;">
+                                    <div class="unit-count"><%= units[u.key] %></div>
+                                  </td>
+                                  <%}}); %>
+                                </tr>
+                                <% }else{ %>
+                                <tr><td style="padding:4px 6px;font-size:11px;color:#7a6040;font-style:italic;">Žádné jednotky</td></tr>
+                                <% } %>
+                              </tbody>
+                              <tfoot>
+                                <tr><td><a href="/village/<%= village.id %>/barracks">» naverbovat</a></td></tr>
+                              </tfoot>
+                            </table>
+                          </div>
+                        </div>
+
+                        <!-- Oddanost (jen s manorem) -->
+                        <% if((bldMap['snob']||0)>=1){ %>
+                        <div id="show_mood" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Oddanost
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <div class="vis_item">Oddanost vesnice: <strong><%= Math.round(village.loyalty||100) %>/100</strong></div>
+                          </div>
+                        </div>
+                        <% } %>
+
+                        <!-- Aktivní bonus -->
+                        <div id="show_effects" class="vis moveable widget">
+                          <h4 class="head with-button">
+                            <img class="widget-button" src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png" alt="−">
+                            Aktivní bonus
+                          </h4>
+                          <div class="widget_content" style="display:block;">
+                            <table style="width:100%;">
+                              <tbody>
+                                <tr>
+                                  <td class="village_overview_effect">
+                                    <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/relic_system/no_relic.webp" alt="" style="vertical-align:middle;">
+                                    <a href="/village/<%= village.id %>/relics">Přiřadit relikvii</a>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td class="village_overview_effect">
+                                    <img src="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/flags/small/none.webp" alt="" style="vertical-align:middle;">
+                                    <a href="/village/<%= village.id %>/flags">Přiřadit vlajku</a>
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                      </td><!-- #rightcolumn -->
+                    </tr></tbody>
+                  </table><!-- #overviewtable -->
+
+                  <p class="server_info">
+                    Serverový čas: <span id="server-time">00:00:00</span>
+                    &nbsp;<span id="server-date"></span>
+                  </p>
+
+                
+
+<%- include('content_bottom') %>
+
+<script src="/game.js"></script>
+<script>
+// Inject server state
+(function() {
+  var serverState = {
+    village: {
+      name:   '<%- village.name.replace(/\\/g,"\\\\").replace(/'/g,"\\'") %>',
+      x:      <%= village.x %>,
+      y:      <%= village.y %>,
+      points: <%= villagePoints %>,
+    },
+    resources: {
+      wood: <%= Math.floor(resources.wood) %>,
+      clay: <%= Math.floor(resources.clay) %>,
+      iron: <%= Math.floor(resources.iron) %>,
+    },
+    buildings: {
+      <%
+        const twIds=['main','barracks','stable','garage','smith','place',
+                     'statue','market','wood','stone','iron','farm','storage','hide','wall'];
+        const dbToTWjs={
+          townhall:'main',wood_camp:'wood',clay_pit:'stone',iron_mine:'iron',
+          warehouse:'storage',hiding_place:'hide',barracks:'barracks',
+          smithy:'smith',stable:'stable',workshop:'garage',market:'market',
+          farm:'farm',wall:'wall',statue:'statue',courtyard:'place',
+        };
+        const bldMapJs={};
+        buildings.forEach(b=>{bldMapJs[dbToTWjs[b.type]||b.type]=b.level;});
+      %>
+      <%- twIds.map(id=>id+': '+(bldMapJs[id]||0)).join(',\n      ') %>
+    },
+    units: {
+      spear:    <%= units?(units.spear    ||0):0 %>,
+      sword:    <%= units?(units.sword    ||0):0 %>,
+      axe:      <%= units?(units.axe      ||0):0 %>,
+      spy:      <%= units?(units.spy      ||0):0 %>,
+      light:    <%= units?(units.light_cav||0):0 %>,
+      heavy:    <%= units?(units.heavy_cav||0):0 %>,
+      ram:      <%= units?(units.ram      ||0):0 %>,
+      catapult: <%= units?(units.catapult ||0):0 %>,
+      knight:   <%= units?(units.paladin  ||0):0 %>,
+    },
+    queue: [], notes: null, lastTick: Date.now(),
+  };
+  try {
+    var saved=JSON.parse(localStorage.getItem('tw_clone_v3')||'{}');
+    if(Array.isArray(saved.queue)&&saved.queue.length) serverState.queue=saved.queue;
+    if(saved.notes) serverState.notes=saved.notes;
+  } catch(e) {}
+  localStorage.setItem('tw_clone_v3', JSON.stringify(serverState));
+})();
+
+// Server clock
+function updateClock() {
+  var now=new Date();
+  var te=document.getElementById('server-time');
+  var de=document.getElementById('server-date');
+  if(te) te.textContent=now.toLocaleTimeString('cs-CZ');
+  if(de) de.textContent=now.toLocaleDateString('cs-CZ',{day:'2-digit',month:'2-digit',year:'numeric'}).replace(/\./g,'/').replace(/ /g,'');
 }
-document.addEventListener('DOMContentLoaded', startTimers);
-startTimers();
+setInterval(updateClock,1000); updateClock();
+
+// Widget collapse
+document.querySelectorAll('.widget-button').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var widget=this.closest('.vis');
+    var content=widget.querySelector('.widget_content');
+    if(!content) return;
+    var collapsed=content.style.display==='none';
+    content.style.display=collapsed?'block':'none';
+    this.src=collapsed
+      ?'https://dscs.innogamescdn.com/asset/7a2845af/graphic/minus.png'
+      :'https://dscs.innogamescdn.com/asset/7a2845af/graphic/plus.png';
+  });
+});
+
+// Sprite animations
+(function(){
+  'use strict';
+  var BASE='https://dscs.innogamescdn.com/asset/7a2845af/graphic/visual/2016/';
+  var ANIMS=[
+    {cls:'anim-building-main-1',       url:'anim-building-main-1.webp',       fw:31,fh:20,frames:4,fps:6},
+    {cls:'anim-building-main-2',       url:'anim-building-main-2.webp',       fw:31,fh:20,frames:4,fps:6},
+    {cls:'anim-building-main-3',       url:'anim-building-main-3.webp',       fw:32,fh:22,frames:4,fps:6},
+    {cls:'anim-building-farm-prod',    url:'anim-building-farm-prod.webp',    fw:35,fh:28,frames:4,fps:4},
+    {cls:'anim-building-wood-prod',    url:'anim-building-wood-prod.webp',    fw:26,fh:24,frames:4,fps:6},
+    {cls:'anim-building-iron-prod',    url:'anim-building-iron-prod.webp',    fw:30,fh:28,frames:4,fps:6},
+    {cls:'anim-building-stone-prod',   url:'anim-building-stone-prod.webp',   fw:33,fh:23,frames:4,fps:6},
+    {cls:'anim-building-barracks-prod',url:'anim-building-barracks-prod.webp',fw:48,fh:39,frames:4,fps:6},
+    {cls:'anim-building-stable-prod',  url:'anim-building-stable-prod.webp',  fw:51,fh:40,frames:6,fps:8},
+    {cls:'anim-building-smith-prod',   url:'anim-building-smith-prod.webp',   fw:27,fh:25,frames:4,fps:8},
+    {cls:'anim-guard',                 url:'anim-guard.webp',                 fw:29,fh:38,frames:8,fps:12},
+  ];
+  function SpriteAnim(canvas,imgUrl,fw,fh,total,fps){
+    this.canvas=canvas;this.ctx=canvas.getContext('2d');
+    this.fw=fw;this.fh=fh;this.total=total;this.fps=fps;
+    this.frame=0;this.loaded=false;this.running=false;this.lastT=0;
+    var self=this;
+    this.img=new Image();
+    this.img.onload=function(){self.loaded=true;self.start();};
+    this.img.onerror=function(){self.drawFallback();};
+    this.img.src=imgUrl;
+  }
+  SpriteAnim.prototype.start=function(){
+    if(this.running) return; this.running=true;
+    var self=this;
+    function loop(t){
+      if(!self.running) return; requestAnimationFrame(loop);
+      if(t-self.lastT<1000/self.fps) return;
+      self.lastT=t; self.draw(); self.frame=(self.frame+1)%self.total;
+    }
+    requestAnimationFrame(loop);
+  };
+  SpriteAnim.prototype.draw=function(){
+    if(!this.loaded) return;
+    this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
+    this.ctx.drawImage(this.img,this.frame*this.fw,0,this.fw,this.fh,0,0,this.canvas.width,this.canvas.height);
+  };
+  SpriteAnim.prototype.drawFallback=function(){
+    var ctx=this.ctx,w=this.canvas.width,h=this.canvas.height,offset=0;
+    function puff(){
+      ctx.clearRect(0,0,w,h);
+      var alpha=Math.max(0,1-offset/h);
+      ctx.beginPath();ctx.arc(w/2,h-offset-4,4,0,Math.PI*2);
+      ctx.fillStyle='rgba(180,180,180,'+alpha.toFixed(2)+')';ctx.fill();
+      offset+=0.5;if(offset>h)offset=0;requestAnimationFrame(puff);
+    }
+    puff();
+  };
+  function init(){
+    ANIMS.forEach(function(def){
+      document.querySelectorAll('canvas.'+def.cls).forEach(function(c){
+        new SpriteAnim(c,BASE+def.url,def.fw,def.fh,def.frames,def.fps);
+      });
+    });
+  }
+  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',init):init();
+})();
 </script>
-</body></html>
+
+</body>
+</html>
