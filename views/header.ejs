@@ -48,13 +48,13 @@
                 <td class="menu-side"></td>
 
                 <td class="menu-item <%= _currentPage==='village'?'active':'' %>">
-                  <a href="/world/<%= _village ? _village.world_id : '#' %>/overview">
+                  <a href="/world/<%= _village ? _village.world_id : (typeof sessionWorldId !== 'undefined' ? sessionWorldId : '#') %>/overview">
                     <span class="icon header overview"></span> Náhled
                   </a>
                 </td>
 
                 <td class="menu-item <%= _currentPage==='map'?'active':'' %>">
-                  <a href="/world/<%= _village ? _village.world_id : '#' %>/map">
+                  <a href="/world/<%= _village ? _village.world_id : (typeof sessionWorldId !== 'undefined' ? sessionWorldId : '#') %>/map">
                     <span class="icon header map2"></span> Mapa
                   </a>
                 </td>
@@ -76,14 +76,14 @@
                 <td class="menu-item lpad"> </td>
                 <td class="menu-item" id="topdisplay">
                   <div class="bg">
-                    <a href="/world/<%= _village ? _village.world_id : '#' %>/ranking">Žebříček</a>
+                    <a href="/world/<%= _village ? _village.world_id : (typeof sessionWorldId !== 'undefined' ? sessionWorldId : '#') %>/ranking">Žebříček</a>
                     <div class="rank">(<span id="rank_points"><%= _villagePoints %></span> B)</div>
                   </div>
                 </td>
                 <td class="menu-item rpad"> </td>
 
                 <td class="menu-item <%= _currentPage==='tribes'?'active':'' %>">
-                  <a href="/world/<%= _village ? _village.world_id : '#' %>/tribes">
+                  <a href="/world/<%= _village ? _village.world_id : (typeof sessionWorldId !== 'undefined' ? sessionWorldId : '#') %>/tribes">
                     <span class="icon header no_new_post"></span>Kmen
                   </a>
                 </td>

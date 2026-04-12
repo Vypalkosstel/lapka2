@@ -1,102 +1,85 @@
-<!DOCTYPE html>
-<html lang="cs">
-<head>
-<meta charset="UTF-8">
-<link rel="icon" type="image/jpeg" href="/favicon.png">
-<title>Náhled – Divoké kmeny</title>
-<link rel="stylesheet" href="/styles.css">
-<style>
-.overview-wrap { max-width: 860px; margin: 142px auto 0; padding: 16px; }
-.ov-title { color: #f5d78e; font-size: 1rem; text-shadow: 1px 1px 2px #000; margin-bottom: 16px; font-family: Georgia,serif; }
-.village-overview-card { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 6px; margin-bottom: 16px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+<%
+  pageTitle = 'Přehled vesnic – Divoké kmeny';
+  pageStyles = `<style>
 .voc-header { background: linear-gradient(180deg,#8B4513,#5C2E00); padding: 10px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #c8961e; }
 .voc-name { color: #f5d78e; font-size: 1rem; font-family: Georgia,serif; font-weight: bold; flex: 1; }
-.voc-points { color: #f5d78e; font-size: 0.82rem; opacity: 0.85; }
-.voc-pos { color: #f5d78e; font-size: 0.78rem; opacity: 0.7; }
 .voc-body { padding: 12px 16px; display: flex; gap: 16px; flex-wrap: wrap; }
 .voc-section { flex: 1; min-width: 160px; }
 .voc-section h4 { color: #5C2E00; font-size: 0.78rem; font-family: Georgia,serif; margin-bottom: 6px; border-bottom: 1px solid rgba(139,105,20,0.3); padding-bottom: 3px; }
 .voc-res { display: flex; gap: 8px; flex-wrap: wrap; }
 .voc-res-item { background: rgba(139,69,19,0.08); border: 1px solid #c8961e; border-radius: 4px; padding: 4px 10px; font-size: 0.8rem; color: #3d1f00; font-family: Georgia,serif; }
 .voc-res-item.full { border-color: #c84040; background: rgba(139,0,0,0.08); }
-.voc-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.voc-btn { padding: 6px 14px; border-radius: 4px; font-family: Georgia,serif; font-size: 0.8rem; text-decoration: none; font-weight: bold; border: 1px solid; }
-.voc-btn-primary { background: linear-gradient(180deg,#a0622a,#6b3a10); color: #f5d78e; border-color: #c8961e; }
-.voc-btn-primary:hover { background: linear-gradient(180deg,#c07a35,#8b4a15); }
-.voc-btn-red { background: linear-gradient(180deg,#8b2020,#5c1010); color: #f5d78e; border-color: #c84040; }
-.voc-btn-dark { background: linear-gradient(180deg,#2a2a6a,#1a1a4a); color: #e0e0ff; border-color: #4a4a8a; }
 .queue-tag { display: inline-block; background: rgba(200,150,30,0.2); border: 1px solid #c8961e; border-radius: 3px; padding: 2px 8px; font-size: 0.72rem; color: #8B4513; font-family: Georgia,serif; margin-right: 4px; }
-.prod-tag { font-size: 0.75rem; color: #666; font-family: Georgia,serif; }
-</style>
-</head>
-<body>
+</style>`;
+%>
 <%- include('header') %>
+<%- include('content_top') %>
 
-<div class="overview-wrap">
-  <p class="ov-title">👁️ Přehled vesnic – <%= world.name %></p>
-  <% if (totalIncoming > 0) { %>
-  <div style="background:linear-gradient(180deg,#8b2020,#5c1010);border:1px solid #c84040;border-radius:6px;padding:8px 16px;margin-bottom:14px;font-family:Georgia,serif;display:flex;align-items:center;gap:10px">
-    <span style="font-size:1.2rem">⚔️</span>
-    <span style="color:#ffaaaa;font-size:0.92rem">Příchozí útoky na tvé vesnice: <strong style="color:#fff;font-size:1rem"><%= totalIncoming %></strong></span>
-  </div>
-  <% } %>
+<h2 style="margin-bottom:16px;">👁️ Přehled vesnic – <%= world.name %></h2>
 
-  <% if (villages.length === 0) { %>
-  <div style="background:linear-gradient(180deg,#f4e4bc,#e8d5a0);border:1px solid #8B6914;border-radius:6px;padding:24px;text-align:center;font-family:Georgia,serif;color:#5a3a1a">
-    Nemáš žádnou vesnici v tomto světě. <a href="/join" style="color:#8B4513">Připoj se!</a>
-  </div>
-  <% } %>
+<% if (villages.length===0) { %>
+<div class="inactive center" style="padding:24px;">
+  Nemáš žádnou vesnici v tomto světě. <a href="/join">Připoj se!</a>
+</div>
+<% } %>
 
-  <% villages.forEach(v => { %>
-  <div class="village-overview-card">
-    <div class="voc-header">
-      <span style="font-size:1.4rem">🏘️</span>
-      <span class="voc-name"><%= v.name %></span>
-      <span class="voc-points">⭐ <%= v.points %> bodů</span>
-      <span class="voc-pos">📍 [<%= v.x %>, <%= v.y %>]</span>
-    </div>
+<% villages.forEach(function(v) { %>
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr>
+    <th colspan="2">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:1.2rem;">🏘️</span>
+        <span class="voc-name"><%= v.name %></span>
+        <span style="color:#f5d78e;font-size:0.82rem;opacity:0.85;">⭐ <%= v.points %> bodů</span>
+        <span style="color:#f5d78e;font-size:0.78rem;opacity:0.7;">📍 [<%= v.x %>, <%= v.y %>]</span>
+      </div>
+    </th>
+  </tr>
+  <tr><td colspan="2">
     <div class="voc-body">
 
       <div class="voc-section">
         <h4>💰 Suroviny</h4>
         <div class="voc-res">
-          <div class="voc-res-item <%= v.wood >= v.cap ? 'full' : '' %>">🪵 <%= v.wood %>/<%= v.cap %></div>
-          <div class="voc-res-item <%= v.clay >= v.cap ? 'full' : '' %>">🧱 <%= v.clay %>/<%= v.cap %></div>
-          <div class="voc-res-item <%= v.iron >= v.cap ? 'full' : '' %>">⚙️ <%= v.iron %>/<%= v.cap %></div>
+          <div class="voc-res-item <%= v.wood>=v.cap?'full':'' %>"><span class="icon header wood"> </span> <%= v.wood %>/<%= v.cap %></div>
+          <div class="voc-res-item <%= v.clay>=v.cap?'full':'' %>"><span class="icon header stone"> </span> <%= v.clay %>/<%= v.cap %></div>
+          <div class="voc-res-item <%= v.iron>=v.cap?'full':'' %>"><span class="icon header iron"> </span> <%= v.iron %>/<%= v.cap %></div>
         </div>
-        <p class="prod-tag" style="margin-top:5px">
-          Produkce: 🪵<%= v.production.wood %> 🧱<%= v.production.clay %> ⚙️<%= v.production.iron %>/hod
+        <p style="font-size:0.75rem;color:#666;font-family:Georgia,serif;margin-top:5px;">
+          Produkce: <span class="icon header wood"> </span><%= v.production.wood %> <span class="icon header stone"> </span><%= v.production.clay %> <span class="icon header iron"> </span><%= v.production.iron %>/hod
         </p>
       </div>
 
       <div class="voc-section">
         <h4>👥 Populace & Armáda</h4>
         <div class="voc-res">
-          <div class="voc-res-item <%= v.usedPop > v.farmCap*0.9 ? 'full' : '' %>">👥 <%= v.usedPop %>/<%= v.farmCap %></div>
+          <div class="voc-res-item <%= v.usedPop>v.farmCap*0.9?'full':'' %>"><span class="icon header population"> </span> <%= v.usedPop %>/<%= v.farmCap %></div>
           <div class="voc-res-item">⚔️ <%= v.totalUnits %> vojáků</div>
         </div>
       </div>
 
-      <% if (v.buildQueue && v.buildQueue.length > 0) { %>
+      <% if (v.buildQueue && v.buildQueue.length>0) { %>
       <div class="voc-section">
         <h4>🏗️ Stavební fronta</h4>
-        <% v.buildQueue.forEach((q,i) => { %>
-        <span class="queue-tag"><%= i===0?'▶':'⏸' %> <%= ({townhall:'Hlavní',wood_camp:'Dřevorubec',clay_pit:'Lom',iron_mine:'Důl',farm:'Selský dvůr',warehouse:'Sklad',barracks:'Kasárna',smithy:'Kovárna',stable:'Stáj',wall:'Hradby',market:'Tržiště',workshop:'Dílna',statue:'Socha',manor:'Panský dvůr'})[q.building_type]||q.building_type %> → úr.<%= q.target_level %></span>
+        <% const bNames={townhall:'Hlavní',wood_camp:'Dřevorubec',clay_pit:'Lom',iron_mine:'Důl',farm:'Selský dvůr',warehouse:'Sklad',barracks:'Kasárna',smithy:'Kovárna',stable:'Stáj',wall:'Hradby',market:'Tržiště',workshop:'Dílna',statue:'Socha',manor:'Panský dvůr'}; %>
+        <% v.buildQueue.forEach(function(q,i) { %>
+        <span class="queue-tag"><%= i===0?'▶':'⏸' %> <%= bNames[q.building_type]||q.building_type %> → úr.<%= q.target_level %></span>
         <% }) %>
       </div>
       <% } %>
 
     </div>
-    <div style="padding:0 16px 12px">
-      <div class="voc-actions">
-        <a href="/village/<%= v.id %>" class="voc-btn voc-btn-primary">🏘️ Do vesnice</a>
-        <a href="/village/<%= v.id %>/townhall" class="voc-btn voc-btn-primary">🏛️ Stavět</a>
-        <a href="/village/<%= v.id %>/barracks" class="voc-btn voc-btn-primary">⚔️ Rekrutovat</a>
-
-      </div>
+    <div style="padding:4px 0 8px;display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="/village/<%= v.id %>" class="btn btn-build">🏘️ Do vesnice</a>
+      <a href="/village/<%= v.id %>/townhall" class="btn btn-build">🏛️ Stavět</a>
+      <a href="/village/<%= v.id %>/barracks" class="btn btn-build">⚔️ Rekrutovat</a>
     </div>
-  </div>
-  <% }) %>
+  </td></tr>
+  </tbody>
+</table>
+<% }) %>
 
-</div>
-</body></html>
+<%- include('content_bottom') %>
+</body>
+</html>

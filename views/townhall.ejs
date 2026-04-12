@@ -57,23 +57,11 @@
 
   // Build time formula with soft cap above level 15
   function calcBuildTime(twKey, level, thLevel) {
-    const c = twCosts[twKey];
-    if (!c) return 0;
     const th = thLevel || 1;
     const ws = village.world_speed || 1;
-    function rawTime(lvl) {
-      const exp = lvl <= 2 ? -13 : lvl - 1 - 14 / (lvl - 1);
-      return Math.max(10, c.tbase * Math.pow(1.332, exp) * Math.pow(1.05, -th));
-    }
-    var t;
-    if (level <= 15) {
-      t = rawTime(level);
-    } else {
-      var t15 = rawTime(15);
-      var tRaw = rawTime(level);
-      t = t15 * Math.pow(tRaw / t15, 0.4175);
-    }
-    return Math.max(1, Math.round(t / ws));
+    const base = Math.round(100 * Math.pow(1.26, level - 1));
+    const thBonus = Math.pow(1.06, Math.max(1, th) - 1);
+    return Math.max(1, Math.round(base / thBonus / ws));
   }
 
   function calcCost(twKey, nextLevel) {

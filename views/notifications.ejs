@@ -1,15 +1,7 @@
-<!DOCTYPE html>
-<html lang="cs">
-<head>
-<meta charset="UTF-8">
-<link rel="icon" type="image/jpeg" href="/favicon.png">
-<title>Oznámení – Divoké kmeny</title>
-<link rel="stylesheet" href="/styles.css">
-<style>
-.notif-wrap { max-width: 900px; margin: 140px auto 0; padding: 12px 16px; }
-.notif-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
-.notif-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 7px 14px; font-size: 0.88rem; font-family: Georgia,serif; border-bottom: 1px solid #c8961e; }
-.rep-row { position:relative; display: flex; align-items: center; gap: 0; border-bottom: 1px solid rgba(139,105,20,0.12); text-decoration: none; color: #3d1f00; transition: background 0.1s; cursor: pointer; }
+<%
+  pageTitle = 'Oznámení – Divoké kmeny';
+  pageStyles = `<style>
+.rep-row { display: flex; align-items: center; gap: 0; border-bottom: 1px solid rgba(139,105,20,0.12); text-decoration: none; color: #3d1f00; cursor: pointer; position: relative; }
 .rep-row:hover { background: rgba(200,150,30,0.1); }
 .rep-row:last-child { border-bottom: none; }
 .rep-icon { width: 44px; text-align: center; font-size: 1.3rem; padding: 10px 0; flex-shrink: 0; }
@@ -22,92 +14,93 @@
 .loss { color: #8b0000; font-weight: bold; }
 .travel-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-bottom: 1px solid rgba(139,105,20,0.12); font-size: 0.82rem; font-family: Georgia,serif; color: #3d1f00; }
 .travel-row:last-child { border-bottom: none; }
-.travel-timer { color: #8B4513; font-weight: bold; font-size: 0.82rem; }
-.empty { padding: 16px; text-align: center; color: #888; font-family: Georgia,serif; font-size: 0.85rem; }
-</style>
-</head>
-<body>
+.travel-timer { color: #8B4513; font-weight: bold; }
+</style>`;
+%>
 <%- include('header') %>
-<div class="notif-wrap">
+<%- include('content_top') %>
 
-  <% if (typeof outgoing !== 'undefined' && outgoing.length > 0) { %>
-  <div class="notif-section">
-    <div class="notif-header">⚔️ Odchozí útoky (<%= outgoing.length %>)</div>
-    <% outgoing.forEach(a => { %>
-    <div class="travel-row">
-      <span>⚔️ Útok na <strong><%= a.target_name || 'Barbarská vesnice' %></strong></span>
-      <span class="travel-timer">Dorazí za: <span class="timer" data-finish="<%= a.arrive_time %>"></span></span>
-    </div>
-    <% }) %>
-  </div>
+<% if (typeof outgoing!=='undefined' && outgoing.length>0) { %>
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr><th colspan="2">⚔️ Odchozí útoky (<%= outgoing.length %>)</th></tr>
+  <% outgoing.forEach(function(a) { %>
+  <tr>
+    <td>⚔️ Útok na <strong><%= a.target_name||'Barbarská vesnice' %></strong></td>
+    <td class="travel-timer" style="text-align:right;">Dorazí za: <span class="timer" data-finish="<%= a.arrive_time %>"></span></td>
+  </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+
+<% if (typeof incoming!=='undefined' && incoming.length>0) { %>
+<table class="vis" style="width:100%;margin-bottom:12px;border-color:#c84040;">
+  <tbody>
+  <tr><th colspan="2" style="background:linear-gradient(180deg,#8b2020,#5c1010);">🛡️ Příchozí útoky (<%= incoming.length %>)</th></tr>
+  <% incoming.forEach(function(a) { %>
+  <tr>
+    <td>⚠️ Útok od <strong><%= a.attacker_name %></strong></td>
+    <td style="text-align:right;color:#c84040;font-weight:bold;">Dorazí za: <span class="timer" data-finish="<%= a.arrive_time %>"></span></td>
+  </tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+
+<table class="vis" style="width:100%;">
+  <tbody>
+  <tr><th colspan="4">📋 Oznámení (<%= totalPages>1?'strana '+page+'/'+totalPages:reports.length %>)</th></tr>
+  <% if (!reports||reports.length===0) { %>
+  <tr><td colspan="4" class="inactive center">Žádné bojové reporty</td></tr>
   <% } %>
-
-  <% if (typeof incoming !== 'undefined' && incoming.length > 0) { %>
-  <div class="notif-section" style="border-color:#c84040">
-    <div class="notif-header" style="background:linear-gradient(180deg,#8b2020,#5c1010)">🛡️ Příchozí útoky (<%= incoming.length %>)</div>
-    <% incoming.forEach(a => { %>
-    <div class="travel-row">
-      <span>⚠️ Útok od <strong><%= a.attacker_name %></strong></span>
-      <span class="travel-timer" style="color:#c84040">Dorazí za: <span class="timer" data-finish="<%= a.arrive_time %>"></span></span>
-    </div>
-    <% }) %>
-  </div>
-  <% } %>
-
-  <div class="notif-section">
-    <div class="notif-header">📋 Oznámení (<%= totalPages > 1 ? "strana " + page + "/" + totalPages : reports.length %>)</div>
-    <% if (!reports || reports.length === 0) { %>
-    <div class="empty">Žádné bojové reporty</div>
-    <% } %>
-    <% if (reports) { reports.forEach(r => { %>
-    <% const isAttacker = r.attacker_user_id == currentUserId; %>
-    <% const won = isAttacker ? r.attacker_wins : !r.attacker_wins; %>
-    <% const attackerLosses = JSON.parse(r.attacker_losses || '{}'); const defenderLosses2 = JSON.parse(r.defender_losses || '{}'); const totalAttLoss = Object.values(attackerLosses).reduce((s,v) => s+(v||0), 0); const totalDefLoss = Object.values(defenderLosses2).reduce((s,v) => s+(v||0), 0); const myLoss = isAttacker ? totalAttLoss : totalDefLoss; %>
-    <% const repVillageId = r.defender_user_id == currentUserId ? r.defender_village_id : r.attacker_village_id; %>
-    <a href="/village/<%= repVillageId %>/reports/<%= r.id %>" class="rep-row" style="<%= !r.read ? 'border-left:3px solid #c8961e;background:linear-gradient(180deg,#fff8e8,#f5e8cc)' : 'opacity:0.7' %>">
-      <% if (!r.read) { %><span style="position:absolute;right:10px;top:8px;background:#c8961e;color:#3d1f00;font-size:0.65rem;padding:1px 6px;border-radius:3px;font-family:Georgia,serif;font-weight:bold">NOVÉ</span><% } %>
-      <div class="rep-icon"><%= won ? '🏆' : '💀' %></div>
-      <div class="rep-main">
-        <div class="rep-title">
+  <% if (reports) { reports.forEach(function(r) {
+       const isAttacker = r.attacker_village_id == village.id;
+       const won = isAttacker ? r.attacker_wins : !r.attacker_wins;
+       const attackerLosses = JSON.parse(r.attacker_losses||'{}');
+       const totalAttLoss = Object.values(attackerLosses).reduce(function(s,v){return s+(v||0);},0);
+  %>
+  <tr>
+    <td style="width:44px;text-align:center;font-size:1.3rem;"><%= won?'🏆':'💀' %></td>
+    <td>
+      <a href="/village/<%= village.id %>/reports/<%= r.id %>" style="text-decoration:none;color:inherit;">
+        <div class="rep-title" style="<%= !r.read?'font-weight:bold;':'opacity:0.7' %>">
           <% if (isAttacker) { %>
-            ⚔️ Útok na <strong><%= r.defender_village_name %></strong>
-            <% if (r.defender_name !== 'Barbaři') { %> (<%= r.defender_name %>)<% } %>
+            ⚔️ Útok na <strong><%= r.defender_village_name %></strong><% if(r.defender_name!=='Barbaři'){ %> (<%= r.defender_name %>)<% } %>
           <% } else { %>
             🛡️ Obrana proti <strong><%= r.attacker_village_name %></strong> (<%= r.attacker_name %>)
           <% } %>
+          <% if (!r.read) { %><span style="margin-left:8px;background:#c8961e;color:#3d1f00;font-size:0.65rem;padding:1px 6px;border-radius:3px;font-family:Georgia,serif;">NOVÉ</span><% } %>
         </div>
         <div class="rep-detail">
-          <% if (won && isAttacker && (r.stolen_wood > 0 || r.stolen_clay > 0 || r.stolen_iron > 0)) { %>
-            🪵 +<%= r.stolen_wood %>  🧱 +<%= r.stolen_clay %>  ⚙️ +<%= r.stolen_iron %>
-            <% if (myLoss > 0) { %> &nbsp;|&nbsp; Ztráty: <%= myLoss %> jednotek<% } %>
-          <% } else if (myLoss > 0) { %>
-            Ztráty: <%= myLoss %> jednotek
+          <% if (won&&isAttacker&&(r.stolen_wood>0||r.stolen_clay>0||r.stolen_iron>0)) { %>
+            <span class="icon header wood"> </span> +<%= r.stolen_wood %> &nbsp;<span class="icon header stone"> </span> +<%= r.stolen_clay %> &nbsp;<span class="icon header iron"> </span> +<%= r.stolen_iron %>
+            <% if(totalAttLoss>0){ %> &nbsp;|&nbsp; Ztráty: <%= totalAttLoss %> jednotek<% } %>
+          <% } else if (totalAttLoss>0) { %>
+            Ztráty: <%= totalAttLoss %> jednotek
           <% } %>
         </div>
-      </div>
-      <div class="rep-result <%= won ? 'win' : 'loss' %>"><%= won ? '✅ Vítězství' : '❌ Porážka' %></div>
-      <div class="rep-time"><%= new Date(r.created_at*1000).toLocaleString('cs-CZ', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) %></div>
-    </a>
-    <% }) } %>
-    <% if (totalPages > 1) { %>
-    <div style="display:flex;justify-content:center;align-items:center;gap:8px;padding:12px;font-family:Georgia,serif">
-      <% if (page > 1) { %>
-      <a href="/notifications?page=<%= page-1 %>" style="padding:5px 14px;background:linear-gradient(180deg,#8B4513,#5C2E00);color:#f5d78e;border:1px solid #c8961e;border-radius:3px;text-decoration:none;font-size:0.82rem">← Novější</a>
-      <% } %>
-      <span style="color:#f5d78e;font-size:0.82rem">Strana <%= page %> / <%= totalPages %></span>
-      <% if (page < totalPages) { %>
-      <a href="/notifications?page=<%= page+1 %>" style="padding:5px 14px;background:linear-gradient(180deg,#8B4513,#5C2E00);color:#f5d78e;border:1px solid #c8961e;border-radius:3px;text-decoration:none;font-size:0.82rem">Starší →</a>
-      <% } %>
-    </div>
-    <% } %>
-  </div>
+      </a>
+    </td>
+    <td class="<%= won?'win':'loss' %>" style="text-align:right;white-space:nowrap;"><%= won?'✅ Vítězství':'❌ Porážka' %></td>
+    <td style="text-align:right;color:#888;font-size:0.72rem;white-space:nowrap;font-family:Georgia,serif;"><%= new Date(r.created_at*1000).toLocaleString('cs-CZ',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) %></td>
+  </tr>
+  <% }) } %>
+  <% if (totalPages>1) { %>
+  <tr><td colspan="4" style="text-align:center;padding:12px;">
+    <% if(page>1){ %><a href="/notifications?page=<%= page-1 %>" class="btn btn-build">← Novější</a><% } %>
+    <span style="font-family:Georgia,serif;font-size:0.82rem;margin:0 10px;">Strana <%= page %> / <%= totalPages %></span>
+    <% if(page<totalPages){ %><a href="/notifications?page=<%= page+1 %>" class="btn btn-build">Starší →</a><% } %>
+  </td></tr>
+  <% } %>
+  </tbody>
+</table>
 
-</div>
+<%- include('content_bottom') %>
+
 <script>
-function fmt(s){if(s<=0)return'Dorazilo!';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
-document.querySelectorAll('.timer').forEach(el=>{
-  const f=parseInt(el.dataset.finish);
-  setInterval(()=>{el.textContent=fmt(f-Math.floor(Date.now()/1000));if(f<=Math.floor(Date.now()/1000))location.reload();},1000);
-});
+function fmt(s){if(s<=0){location.reload();return'Dorazilo!';}var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h?h+'h ':'')+( m?m+'m ':'')+sec+'s';}
+document.querySelectorAll('.timer').forEach(function(el){var f=parseInt(el.dataset.finish);setInterval(function(){el.textContent=fmt(f-Math.floor(Date.now()/1000));},1000);});
 </script>
-</body></html>
+</body>
+</html>

@@ -518,7 +518,7 @@ function generateBarbBuildings(points, wallLevel) {
 }
 
 function getBuildTime(level, townhallLevel) {
-  // Originál DK: base 100s, faktor 1.26, TH bonus 1.06^(-level)
+  // Originál DK: base 100s, faktor 1.66, TH bonus 1.06^(-level)
   const base = Math.round(100 * Math.pow(1.26, level - 1));
   const thBonus = Math.pow(1.06, Math.max(1, townhallLevel || 1) - 1);
   return Math.round(base / thBonus);
@@ -582,6 +582,7 @@ router.use((req, res, next) => {
     }
     
     res.locals.globalVillage = currentVillage;
+    res.locals.globalVillagePoints = currentVillage ? getVillagePoints(currentVillage.id, db) : 0;
     const pathMatch = req.path.match(/\/village\/\d+(.*)/);
     res.locals.currentPath = pathMatch ? pathMatch[1] : '';
     res.locals.globalResources = globalResources;
@@ -816,7 +817,7 @@ router.get('/world/:worldId/map', requireLogin, (req, res) => {
   const outgoingAttacks = myVids.length > 0 ? db.prepare("SELECT a.*, v.x as tx, v.y as ty FROM attacks a JOIN villages v ON a.defender_village_id = v.id WHERE a.attacker_village_id IN (" + ph + ") AND a.status = 'traveling'").all(...myVids) : [];
   const outgoingBarbAttacks = myVids.length > 0 ? db.prepare("SELECT a.*, b.x as tx, b.y as ty FROM barbarian_attacks a JOIN barbarian_villages b ON a.barb_village_id = b.id WHERE a.attacker_village_id IN (" + ph + ") AND a.status = 'traveling'").all(...myVids) : [];
   const outgoingSupports = myVids.length > 0 ? db.prepare("SELECT s.*, v.x as tx, v.y as ty FROM support s JOIN villages v ON s.to_village_id = v.id WHERE s.from_village_id IN (" + ph + ") AND s.status = 'traveling'").all(...myVids) : [];
-  res.render('map', { world, villages, barbVillages, myVillage, myVillageIds, username: req.session.username, unreadCount: unreadCountM, outgoingAttacks, outgoingBarbAttacks, outgoingSupports, currentPage: 'map' });
+  res.render('map', { world, villages, barbVillages, myVillage, myVillageIds, username: req.session.username, unreadCount: unreadCountM, outgoingAttacks, outgoingBarbAttacks, outgoingSupports, currentPage: 'map', sessionWorldId: world.id });
 });
 
 router.get('/village/:id/building/:type', requireLogin, (req, res) => {
@@ -878,7 +879,7 @@ router.get('/world/:worldId/ranking', requireLogin, (req, res) => {
     GROUP BY t.id
     ORDER BY total_points DESC
   `).all(req.params.worldId, req.params.worldId);
-  res.render('ranking', { world, ranking, tribeRanking, username: req.session.username, myUserId: req.session.userId, unreadCount: unreadCountR });
+  res.render('ranking', { world, ranking, tribeRanking, username: req.session.username, myUserId: req.session.userId, unreadCount: unreadCountR, sessionWorldId: world.id });
 });
 
 router.get('/messages', requireLogin, (req, res) => {
@@ -1730,7 +1731,7 @@ router.get('/profile/:userId', requireLogin, (req, res) => {
   const totalPoints = villagesWithPoints.reduce((s, v) => s + v.points, 0);
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   const isOwner = req.session.userId == profileUser.id;
-  res.render('profile', { profileUser, villagesWithPoints, totalPoints, unreadCount, username: req.session.username, isOwner, worlds, selectedWorld, selectedWorldId });
+  res.render('profile', { profileUser, villagesWithPoints, totalPoints, unreadCount, username: req.session.username, isOwner, worlds, selectedWorld, selectedWorldId, sessionWorldId: req.session.worldId });
 });
 
 router.post('/profile/:userId/text', requireLogin, (req, res) => {

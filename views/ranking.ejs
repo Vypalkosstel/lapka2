@@ -1,91 +1,86 @@
-<!DOCTYPE html>
-<html lang="cs">
-<head>
-<meta charset="UTF-8">
-<link rel="icon" type="image/jpeg" href="/favicon.png">
-<title>Žebříček – Divoké kmeny</title>
-<link rel="stylesheet" href="/styles.css">
-<style>
-.rank-wrap { max-width: 700px; margin: 200px auto 0; padding: 16px; }
-.rank-table { width: 100%; border-collapse: collapse; background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 2px solid #8B6914; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
-.rank-table th { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 9px 14px; text-align: left; font-size: 0.85rem; font-family: Georgia,serif; }
-.rank-table td { padding: 8px 14px; font-size: 0.85rem; color: #3d1f00; border-bottom: 1px solid rgba(139,105,20,0.2); font-family: Georgia,serif; }
-.rank-table tr:last-child td { border-bottom: none; }
-.rank-table tr:hover td { background: rgba(200,150,30,0.08); }
-.rank-table tr.my-row td { background: rgba(200,150,30,0.2); font-weight: bold; }
+<%
+  pageTitle = 'Žebříček – ' + world.name + ' – Divoké kmeny';
+  pageStyles = `<style>
+.tab-btn { padding: 6px 18px; font-family: Georgia,serif; font-size: 0.85rem; color: #5a3a1a; cursor: pointer; border: none; background: transparent; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+.tab-btn.active { color: #3d1f00; border-bottom-color: #c8961e; font-weight: bold; background: rgba(200,150,30,0.1); }
+.my-row td { background: rgba(200,150,30,0.2) !important; font-weight: bold; }
 .rank-medal { font-size: 1.1rem; }
-.tab-btn-r { padding: 6px 18px; font-family: Georgia,serif; font-size: 0.85rem; color: #f5d78e; cursor: pointer; border: 1px solid #8B6914; background: linear-gradient(180deg,#5C2E00,#3d1f00); border-radius: 3px; }
-.tab-btn-r.active { background: linear-gradient(180deg,#8B4513,#5C2E00); border-color: #c8961e; }
-.rank-title { color: #f5d78e; font-size: 1rem; text-shadow: 1px 1px 2px #000; margin-bottom: 12px; }
-</style>
-</head>
-<body>
+</style>`;
+%>
 <%- include('header') %>
-<div class="rank-wrap">
-  <div style="display:flex;gap:8px;margin-bottom:12px">
-    <button class="tab-btn-r active" onclick="showTab('players',this)">👤 Hráči</button>
-    <button class="tab-btn-r" onclick="showTab('tribes',this)">⚔️ Kmeny</button>
-  </div>
-  <div id="players" class="tab-r active">
-  <p class="rank-title">🏆 Žebříček hráčů – <%= world.name %></p>
-  <table class="rank-table">
-    <tr>
-      <th>#</th>
-      <th>Hráč</th>
-      <th>Kmen</th>
-      <th>Body celkem</th>
-      <th>Vesnice</th>
-      <th>Body/vesnice</th>
-    </tr>
-    <% ranking.forEach((v, i) => { %>
-    <tr class="<%= v.userId === myUserId ? 'my-row' : '' %>">
-      <td>
-        <% if(i===0) { %><span class="rank-medal">🥇</span>
-        <% } else if(i===1) { %><span class="rank-medal">🥈</span>
-        <% } else if(i===2) { %><span class="rank-medal">🥉</span>
-        <% } else { %><%= i+1 %><% } %>
-      </td>
-      <td><a href="/profile/<%= v.userId %>" style="color:#3d1f00;text-decoration:none;font-weight:bold"><%= v.username %></a></td>
-      <td><% const tribe = tribeRanking.find(t => false); %><span style="color:#8B4513">–</span></td>
-      <td><strong><%= v.totalPoints %></strong></td>
-      <td><%= v.villageCount %></td>
-      <td><%= v.avgPoints %></td>
-    </tr>
-    <% }) %>
-  </table>
-  </div>
+<%- include('content_top') %>
 
-  <div id="tribes" class="tab-r" style="display:none">
-  <p class="rank-title">⚔️ Žebříček kmenů – <%= world.name %></p>
-  <table class="rank-table">
-    <tr>
-      <th>#</th>
-      <th>Kmen</th>
-      <th>Členů</th>
-      <th>Body</th>
-      <th>Vůdce</th>
-    </tr>
-    <% if (tribeRanking.length === 0) { %>
-    <tr><td colspan="5" style="text-align:center;color:#888;padding:16px">Zatím žádné kmeny</td></tr>
-    <% } %>
-    <% tribeRanking.forEach((t, i) => { %>
-    <tr>
-      <td><% if(i===0){ %><span class="rank-medal">🥇</span><% } else if(i===1){ %><span class="rank-medal">🥈</span><% } else if(i===2){ %><span class="rank-medal">🥉</span><% } else { %><%= i+1 %><% } %></td>
-      <td><a href="/world/<%= world.id %>/tribes/<%= t.id %>" style="color:#3d1f00;text-decoration:none;font-weight:bold">[<%= t.tag %>] <%= t.name %></a></td>
-      <td><%= t.member_count %></td>
-      <td><strong><%= t.total_points %></strong></td>
-      <td><%= t.leader_name %></td>
-    </tr>
-    <% }) %>
-  </table>
-  </div>
+<div style="max-width:800px;">
+
+<table class="vis" style="width:100%;">
+  <tbody>
+  <tr>
+    <th>
+      <span class="tab-btn active" onclick="showTab('players',this)">👤 Hráči</span>
+      <span class="tab-btn" onclick="showTab('tribes',this)">⚔️ Kmeny</span>
+    </th>
+  </tr>
+  <tr><td style="padding:0;">
+
+    <!-- Players -->
+    <div id="players">
+      <table class="vis nowrap" style="width:100%;">
+        <tbody>
+        <tr>
+          <th>#</th><th>Hráč</th><th>Vesnice</th><th>Body</th><th>Pozice</th>
+        </tr>
+        <% ranking.forEach(function(v,i) { %>
+        <tr class="<%= v.user_id===myUserId?'my-row':'' %>">
+          <td><% if(i===0){ %><span class="rank-medal">🥇</span><% }else if(i===1){ %><span class="rank-medal">🥈</span><% }else if(i===2){ %><span class="rank-medal">🥉</span><% }else{ %><%= i+1 %><% } %></td>
+          <td><a href="/profile/<%= v.userId %>" style="color:#3d1f00;font-weight:bold;"><%= v.username %></a></td>
+          <td><a href="/world/<%= world.id %>/map?cx=<%= v.x %>&cy=<%= v.y %>" style="color:#8B4513;"><%= v.name %></a></td>
+          <td><strong><%= v.totalPoints %></strong></td>
+          <td>[<%= v.x %>, <%= v.y %>]</td>
+        </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Tribes -->
+    <div id="tribes" style="display:none;">
+      <table class="vis nowrap" style="width:100%;">
+        <tbody>
+        <tr>
+          <th>#</th><th>Kmen</th><th>Členů</th><th>Body</th><th>Vůdce</th>
+        </tr>
+        <% if (tribeRanking.length===0) { %>
+        <tr><td colspan="5" class="inactive center">Zatím žádné kmeny</td></tr>
+        <% } %>
+        <% tribeRanking.forEach(function(t,i) { %>
+        <tr>
+          <td><% if(i===0){ %><span class="rank-medal">🥇</span><% }else if(i===1){ %><span class="rank-medal">🥈</span><% }else if(i===2){ %><span class="rank-medal">🥉</span><% }else{ %><%= i+1 %><% } %></td>
+          <td><a href="/world/<%= world.id %>/tribes/<%= t.id %>" style="color:#3d1f00;font-weight:bold;">[<%= t.tag %>] <%= t.name %></a></td>
+          <td><%= t.member_count %></td>
+          <td><strong><%= t.total_points %></strong></td>
+          <td><%= t.leader_name %></td>
+        </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+  </td></tr>
+  </tbody>
+</table>
+
 </div>
+
+<%- include('content_bottom') %>
+
 <script>
 function showTab(id, btn) {
-  document.querySelectorAll('.tab-r').forEach(t=>t.style.display='none');
-  document.querySelectorAll('.tab-btn-r').forEach(b=>b.classList.remove('active'));
-  document.getElementById(id).style.display='block';
+  document.getElementById('players').style.display = 'none';
+  document.getElementById('tribes').style.display  = 'none';
+  document.getElementById(id).style.display = 'block';
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
   btn.classList.add('active');
 }
 </script>
-</body></html>
+</body>
+</html>

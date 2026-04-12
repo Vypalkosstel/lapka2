@@ -1,104 +1,92 @@
-<!DOCTYPE html>
-<html lang="cs">
-<head>
-<meta charset="UTF-8">
-<link rel="icon" type="image/png" href="/favicon.png">
-<title>Profil – <%= profileUser.username %></title>
-<link rel="stylesheet" href="/styles.css">
-<style>
-.profile-wrap { max-width: 900px; margin: 142px auto 0; padding: 12px 16px; display: flex; gap: 16px; }
-.profile-main { flex: 1; }
-.profile-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
-.profile-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 8px 14px; font-family: Georgia,serif; font-size: 0.88rem; border-bottom: 1px solid #c8961e; }
-.profile-body { padding: 12px 16px; font-family: Georgia,serif; color: #3d1f00; }
-.profile-username { font-size: 1.4rem; font-weight: bold; color: #3d1f00; margin-bottom: 6px; }
-.profile-points { font-size: 1rem; color: #8B4513; margin-bottom: 4px; }
-.village-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(139,105,20,0.2); font-size: 0.85rem; }
+<%
+  pageTitle = 'Profil – ' + profileUser.username + ' – Divoké kmeny';
+  pageStyles = `<style>
+.village-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; border-bottom: 1px solid rgba(139,105,20,0.2); font-size: 0.85rem; font-family: Georgia,serif; color: #3d1f00; }
 .village-row:last-child { border-bottom: none; }
-.village-coords { color: #8B4513; font-size: 0.78rem; }
-.village-points { font-weight: bold; color: #2a6a2a; }
-.personal-text { white-space: pre-wrap; font-size: 0.88rem; line-height: 1.6; color: #3d1f00; min-height: 60px; }
-.btn-edit { padding: 5px 14px; background: linear-gradient(180deg,#a0622a,#6b3a10); color: #f5d78e; border: 1px solid #c8961e; border-radius: 3px; font-family: Georgia,serif; font-size: 0.82rem; cursor: pointer; }
-.btn-edit:hover { background: linear-gradient(180deg,#c07a35,#8b4a15); }
+.personal-text { white-space: pre-wrap; font-size: 0.88rem; line-height: 1.6; color: #3d1f00; font-family: Georgia,serif; min-height: 60px; padding: 12px; }
 textarea.edit-text { width: 100%; height: 120px; padding: 8px; font-family: Georgia,serif; font-size: 0.85rem; border: 1px solid #8B6914; border-radius: 3px; background: #fffbf0; color: #3d1f00; resize: vertical; box-sizing: border-box; }
-</style>
-</head>
-<body>
+</style>`;
+%>
 <%- include('header') %>
-<div class="profile-wrap">
-  <div class="profile-main">
+<%- include('content_top') %>
 
-    <div class="profile-section">
-      <div class="profile-header">👤 Profil hráče</div>
-      <div class="profile-body">
-        <div class="profile-username">⚔️ <%= profileUser.username %></div>
-        <div class="profile-points">🏆 Celkové body: <strong><%= totalPoints %></strong></div>
-      </div>
-    </div>
+<div style="max-width:800px;">
 
-    <% if (worlds.length > 1) { %>
-    <div class="profile-section">
-      <div class="profile-header">🌍 Svět</div>
-      <div class="profile-body" style="display:flex;gap:8px;flex-wrap:wrap">
-        <% worlds.forEach(w => { %>
-        <a href="/profile/<%= profileUser.id %>?world_id=<%= w.id %>" style="padding:5px 14px;border-radius:3px;font-family:Georgia,serif;font-size:0.82rem;text-decoration:none;<%= w.id === selectedWorldId ? 'background:linear-gradient(180deg,#8B4513,#5C2E00);color:#f5d78e;border:1px solid #c8961e' : 'background:rgba(139,69,19,0.1);color:#3d1f00;border:1px solid #8B6914' %>"><%= w.name %></a>
-        <% }) %>
-      </div>
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr><th colspan="2">👤 Profil hráče</th></tr>
+  <tr><td>
+    <p style="font-size:1.3rem;font-weight:bold;color:#3d1f00;font-family:Georgia,serif;margin-bottom:4px;">⚔️ <%= profileUser.username %></p>
+    <p style="font-size:1rem;color:#8B4513;font-family:Georgia,serif;">🏆 Celkové body: <strong><%= totalPoints %></strong></p>
+  </td></tr>
+  </tbody>
+</table>
+
+<% if (worlds.length>1) { %>
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr><th>🌍 Svět</th></tr>
+  <tr><td style="display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;">
+    <% worlds.forEach(function(w) { %>
+    <a href="/profile/<%= profileUser.id %>?world_id=<%= w.id %>"
+       style="padding:5px 14px;border-radius:3px;font-family:Georgia,serif;font-size:0.82rem;text-decoration:none;<%= w.id===selectedWorldId?'background:linear-gradient(180deg,#8B4513,#5C2E00);color:#f5d78e;border:1px solid #c8961e':'background:rgba(139,69,19,0.1);color:#3d1f00;border:1px solid #8B6914' %>">
+      <%= w.name %>
+    </a>
+    <% }) %>
+  </td></tr>
+  </tbody>
+</table>
+<% } %>
+
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr><th>🏘️ Vesnice v <%= selectedWorld?.name||'' %> (<%= villagesWithPoints.length %>)</th></tr>
+  <% if (villagesWithPoints.length===0) { %>
+  <tr><td class="inactive center">Hráč nemá žádné vesnice.</td></tr>
+  <% } %>
+  <% villagesWithPoints.forEach(function(v) { %>
+  <tr><td>
+    <div class="village-row">
+      <span>🏡 <strong><%= v.name %></strong> <span style="color:#8B4513;font-size:0.78rem;">(<%= v.x %>|<%= v.y %>)</span> — <%= v.world_name %></span>
+      <span style="font-weight:bold;color:#2a6a2a;">🏆 <%= v.points %> bodů</span>
     </div>
+  </td></tr>
+  <% }) %>
+  </tbody>
+</table>
+
+<table class="vis" style="width:100%;">
+  <tbody>
+  <tr><th>📝 Osobní text</th></tr>
+  <tr><td>
+    <% if (isOwner) { %>
+    <form method="POST" action="/profile/<%= profileUser.id %>/text" id="editForm" style="display:none;padding:12px;">
+      <textarea name="personal_text" class="edit-text" maxlength="500"><%= profileUser.personal_text||'' %></textarea>
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <button type="submit" class="btn btn-build">💾 Uložit</button>
+        <button type="button" class="btn" onclick="toggleEdit()">✕ Zrušit</button>
+      </div>
+    </form>
+    <div id="textDisplay">
+      <div class="personal-text"><%= profileUser.personal_text||'(Zatím žádný text)' %></div>
+      <div style="padding:0 12px 12px;"><button class="btn btn-build" onclick="toggleEdit()">✏️ Upravit</button></div>
+    </div>
+    <% } else { %>
+    <div class="personal-text"><%= profileUser.personal_text||'(Hráč nemá osobní text)' %></div>
     <% } %>
-    <div class="profile-section">
-      <div class="profile-header">🏘️ Vesnice v <%= selectedWorld?.name || '' %> (<%= villagesWithPoints.length %>)</div>
-      <div class="profile-body">
-        <% if (villagesWithPoints.length === 0) { %>
-          <p style="color:#888">Hráč nemá žádné vesnice.</p>
-        <% } %>
-        <% villagesWithPoints.forEach(v => { %>
-        <div class="village-row">
-          <span>🏡 <strong><%= v.name %></strong> <span class="village-coords">(<%= v.x %>|<%= v.y %>)</span> — <%= v.world_name %></span>
-          <span class="village-points">🏆 <%= v.points %> bodů</span>
-        </div>
-        <% }) %>
-      </div>
-    </div>
+  </td></tr>
+  </tbody>
+</table>
 
-    <div class="profile-section">
-      <div class="profile-header">📝 Osobní text</div>
-      <div class="profile-body">
-        <% if (isOwner) { %>
-        <form method="POST" action="/profile/<%= profileUser.id %>/text" id="editForm" style="display:none">
-          <textarea name="personal_text" class="edit-text" maxlength="500"><%= profileUser.personal_text || '' %></textarea>
-          <div style="margin-top:8px;display:flex;gap:8px">
-            <button type="submit" class="btn-edit">💾 Uložit</button>
-            <button type="button" class="btn-edit" onclick="toggleEdit()" style="background:linear-gradient(180deg,#666,#444)">✕ Zrušit</button>
-          </div>
-        </form>
-        <div id="textDisplay">
-          <div class="personal-text"><%= profileUser.personal_text || '(Zatím žádný text)' %></div>
-          <button class="btn-edit" onclick="toggleEdit()" style="margin-top:10px">✏️ Upravit</button>
-        </div>
-        <% } else { %>
-        <div class="personal-text"><%= profileUser.personal_text || '(Hráč nemá osobní text)' %></div>
-        <% } %>
-      </div>
-    </div>
-
-  </div>
-
-  <div class="sidebar">
-    <div class="sidebar-card">
-      <h3>🏆 Statistiky</h3>
-      <p>Svět: <strong><%= selectedWorld?.name || '-' %></strong></p>
-      <p>Body: <strong><%= totalPoints %></strong></p>
-      <p>Vesnice: <strong><%= villagesWithPoints.length %></strong></p>
-    </div>
-  </div>
 </div>
+
+<%- include('content_bottom') %>
 
 <script>
 function toggleEdit() {
-  const form = document.getElementById('editForm');
-  const display = document.getElementById('textDisplay');
-  form.style.display = form.style.display === 'none' ? 'block' : 'none';
+  var form    = document.getElementById('editForm');
+  var display = document.getElementById('textDisplay');
+  form.style.display    = form.style.display    === 'none' ? 'block' : 'none';
   display.style.display = display.style.display === 'none' ? 'block' : 'none';
 }
 </script>

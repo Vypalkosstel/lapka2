@@ -1,80 +1,49 @@
-<!DOCTYPE html>
-<html lang="cs">
-<head>
-<meta charset="UTF-8">
-<link rel="icon" type="image/png" href="/favicon.png">
-<title>Kmeny – Divoké kmeny</title>
-<link rel="stylesheet" href="/styles.css">
-<style>
-.tribes-wrap { max-width: 900px; margin: 142px auto 0; padding: 12px 16px; display: flex; gap: 16px; }
-.tribes-main { flex: 1; }
-.tribes-section { background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
-.tribes-header { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 8px 14px; font-family: Georgia,serif; font-size: 0.88rem; border-bottom: 1px solid #c8961e; }
-.tribe-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid rgba(139,105,20,0.15); font-family: Georgia,serif; }
-.tribe-row:last-child { border-bottom: none; }
-.tribe-row:hover { background: rgba(200,150,30,0.08); }
-.tribe-tag { background: linear-gradient(180deg,#8B4513,#5C2E00); color: #f5d78e; padding: 3px 10px; border-radius: 3px; font-size: 0.82rem; font-weight: bold; min-width: 50px; text-align: center; }
-.tribe-name { flex: 1; font-size: 0.92rem; color: #3d1f00; font-weight: bold; }
-.tribe-info { font-size: 0.78rem; color: #8B4513; }
-.btn-tribe { padding: 6px 16px; background: linear-gradient(180deg,#a0622a,#6b3a10); color: #f5d78e; border: 1px solid #c8961e; border-radius: 3px; font-family: Georgia,serif; font-size: 0.82rem; cursor: pointer; text-decoration: none; display: inline-block; }
-.btn-tribe:hover { background: linear-gradient(180deg,#c07a35,#8b4a15); }
-.form-group { padding: 12px 14px; }
-.form-group input, .form-group textarea { width: 100%; padding: 7px; background: #fffbf0; border: 1px solid #8B6914; border-radius: 3px; font-family: Georgia,serif; font-size: 0.85rem; color: #3d1f00; margin-bottom: 8px; box-sizing: border-box; }
-.rank-num { width: 30px; text-align: center; font-size: 0.85rem; color: #8B4513; font-family: Georgia,serif; }
-</style>
-</head>
-<body>
+<%
+  pageTitle = 'Kmeny – ' + world.name + ' – Divoké kmeny';
+%>
 <%- include('header') %>
-<div class="tribes-wrap">
-  <div class="tribes-main">
+<%- include('content_top') %>
 
-    <% if (myMembership) { %>
-    <div style="background:linear-gradient(180deg,#2a1f0e,#1a1208);border:1px solid #c8961e;border-radius:4px;padding:10px 16px;margin-bottom:12px;font-family:Georgia,serif;color:#f5d78e;display:flex;align-items:center;justify-content:space-between">
-      <span>⚔️ Jsi členem kmene: <strong>[<%= myMembership.tribe_tag %>] <%= myMembership.tribe_name %></strong></span>
-      <a href="/world/<%= world.id %>/tribes/<%= myMembership.tribe_id %>" class="btn-tribe">Jít do kmene</a>
-    </div>
-    <% } %>
-
-    <div class="tribes-section">
-      <div class="tribes-header">⚔️ Žebříček kmenů – <%= world.name %></div>
-      <% if (tribes.length === 0) { %>
-      <div style="padding:16px;font-family:Georgia,serif;color:#888;text-align:center">Zatím žádné kmeny</div>
-      <% } %>
-      <% tribes.forEach((t, i) => { %>
-      <div class="tribe-row">
-        <div class="rank-num"><%= i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'.' %></div>
-        <div class="tribe-tag">[<%= t.tag %>]</div>
-        <div class="tribe-name"><a href="/world/<%= world.id %>/tribes/<%= t.id %>" style="color:#3d1f00;text-decoration:none"><%= t.name %></a></div>
-        <div class="tribe-info">👥 <%= t.member_count %> členů &nbsp;|&nbsp; 🏆 <%= t.total_points %> bodů</div>
-        <div class="tribe-info">👑 <%= t.leader_name %></div>
-      </div>
-      <% }) %>
-    </div>
-
-    <% if (!myMembership) { %>
-    <div class="tribes-section">
-      <div class="tribes-header">🏰 Založit nový kmen</div>
-      <form method="POST" action="/world/<%= world.id %>/tribes/create" class="form-group">
-        <input type="text" name="name" placeholder="Název kmene (max 30 znaků)" maxlength="30" required>
-        <input type="text" name="tag" placeholder="Zkratka [max 5 znaků]" maxlength="5" required>
-        <textarea name="description" placeholder="Popis kmene..." rows="3" maxlength="500"></textarea>
-        <button type="submit" class="btn-tribe">⚔️ Založit kmen</button>
-      </form>
-    </div>
-    <% } %>
-
-  </div>
-  <div class="sidebar">
-    <div class="sidebar-card">
-      <h3>⚔️ Kmeny</h3>
-      <p>Celkem kmenů: <strong><%= tribes.length %></strong></p>
-      <% if (myMembership) { %>
-      <p>Tvůj kmen: <strong>[<%= myMembership.tribe_tag %>]</strong></p>
-      <% } else { %>
-      <p style="color:#888">Nejsi v žádném kmeni</p>
-      <% } %>
-    </div>
-  </div>
+<% if (myMembership) { %>
+<div style="background:linear-gradient(180deg,#2a1f0e,#1a1208);border:1px solid #c8961e;border-radius:4px;padding:10px 16px;margin-bottom:12px;font-family:Georgia,serif;color:#f5d78e;display:flex;align-items:center;justify-content:space-between;">
+  <span>⚔️ Jsi členem kmene: <strong>[<%= myMembership.tribe_tag %>] <%= myMembership.tribe_name %></strong></span>
+  <a href="/world/<%= world.id %>/tribes/<%= myMembership.tribe_id %>" class="btn btn-build">Jít do kmene</a>
 </div>
+<% } %>
+
+<table class="vis" style="width:100%;margin-bottom:12px;">
+  <tbody>
+  <tr><th colspan="4">⚔️ Žebříček kmenů – <%= world.name %></th></tr>
+  <% if (tribes.length===0) { %>
+  <tr><td colspan="4" class="inactive center">Zatím žádné kmeny</td></tr>
+  <% } %>
+  <% tribes.forEach(function(t, i) { %>
+  <tr>
+    <td style="width:32px;text-align:center;font-size:0.85rem;color:#8B4513;font-family:Georgia,serif;"><%= i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'.' %></td>
+    <td style="background:linear-gradient(180deg,#8B4513,#5C2E00);color:#f5d78e;padding:3px 10px;border-radius:3px;font-size:0.82rem;font-weight:bold;width:60px;text-align:center;">[<%= t.tag %>]</td>
+    <td><a href="/world/<%= world.id %>/tribes/<%= t.id %>" style="color:#3d1f00;text-decoration:none;font-weight:bold;font-family:Georgia,serif;"><%= t.name %></a></td>
+    <td style="font-size:0.78rem;color:#8B4513;font-family:Georgia,serif;white-space:nowrap;">👥 <%= t.member_count %> členů &nbsp;|&nbsp; 🏆 <%= t.total_points %> bodů &nbsp;|&nbsp; 👑 <%= t.leader_name %></td>
+  </tr>
+  <% }) %>
+  </tbody>
+</table>
+
+<% if (!myMembership) { %>
+<table class="vis" style="width:100%;max-width:600px;">
+  <tbody>
+  <tr><th>🏰 Založit nový kmen</th></tr>
+  <tr><td>
+    <form method="POST" action="/world/<%= world.id %>/tribes/create">
+      <input type="text" name="name" placeholder="Název kmene (max 30 znaků)" maxlength="30" required style="width:100%;padding:7px;background:#fffbf0;border:1px solid #8B6914;border-radius:3px;font-family:Georgia,serif;font-size:0.85rem;color:#3d1f00;margin-bottom:8px;box-sizing:border-box;">
+      <input type="text" name="tag" placeholder="Zkratka [max 5 znaků]" maxlength="5" required style="width:100%;padding:7px;background:#fffbf0;border:1px solid #8B6914;border-radius:3px;font-family:Georgia,serif;font-size:0.85rem;color:#3d1f00;margin-bottom:8px;box-sizing:border-box;">
+      <textarea name="description" placeholder="Popis kmene..." rows="3" maxlength="500" style="width:100%;padding:7px;background:#fffbf0;border:1px solid #8B6914;border-radius:3px;font-family:Georgia,serif;font-size:0.85rem;color:#3d1f00;margin-bottom:8px;box-sizing:border-box;resize:vertical;"></textarea>
+      <button type="submit" class="btn btn-build">⚔️ Založit kmen</button>
+    </form>
+  </td></tr>
+  </tbody>
+</table>
+<% } %>
+
+<%- include('content_bottom') %>
 </body>
 </html>
