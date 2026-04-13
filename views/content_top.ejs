@@ -86,7 +86,7 @@
                       </a>
                     </td>
                     <td class="box-item" align="center" style="margin:0;padding:0;" title="Selský dvůr">
-                      <span id="pop_current_label" class="<%= _ct_usedPop>=_ct_farmCap*0.9?'near-cap':'' %>"><%= _ct_usedPop %></span>/<span id="pop_max_label"><%= _ct_farmCap %></span>
+                      <span id="pop_current_label" class="<%= _ct_usedPop>=_ct_farmCap?'at-cap':_ct_usedPop>=_ct_farmCap*0.95?'near-cap':'' %>"><%= _ct_usedPop %></span>/<span id="pop_max_label"><%= _ct_farmCap %></span>
                     </td>
                   </tr></tbody>
                 </table>

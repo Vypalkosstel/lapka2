@@ -64,6 +64,29 @@
     return Math.max(1, Math.round(base / thBonus / ws));
   }
 
+  const popTable = {
+    main:[5,1,1,1,1,2,2,2,3,3,3,5,5,5,7,8,9,10,12,15,17,19,23,27,31,37,43,51,59,69],
+    barracks:[7,7,8,8,8,9,9,9,11,12,14,16,18,22,26,31,36,42,49,57,67,79,92,107,126],
+    smith:[8,8,8,8,8,9,9,9,10,12,14,16,20,22,26,31,36,42,49,57],
+    stable:[8,8,8,8,8,9,9,9,10,12,14,16,20,22,26,31,36,42,49,57],
+    garage:[10,10,10,10,10,12,12,12,14,16,18,21,24,28,33],
+    market:[20,14,16,18,20,22,24,26,28,31,34,38,42,47,52,58,65,73,82,92],
+    wood:[5,1,1,1,1,2,2,2,3,3,3,4,4,5,5,6,7,8,9,10,12,14,16,19,21,24,28,33,38,43],
+    stone:[5,1,1,1,1,2,2,2,3,3,3,4,4,5,5,6,7,8,9,10,12,14,16,19,21,24,28,33,38,43],
+    iron:[10,1,2,2,2,3,3,3,4,4,5,5,6,7,8,9,11,12,14,16,18,21,24,27,31,36,42,49,57,66],
+    farm:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    storage:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    hide:[2,1,1,1,1,1,1,1,1,1],
+    wall:[5,1,1,2,2,2,3,3,4,4,5,5,6,7,8,9,10,11,13,15],
+    place:[0],
+    statue:[10],
+    snob:[30]
+  };
+  function calcPopCost(twKey, level) {
+    const t = popTable[twKey];
+    if (!t || level <= 0) return 1;
+    return t[Math.min(level-1, t.length-1)] || 1;
+  }
   function calcCost(twKey, nextLevel) {
     const c = twCosts[twKey];
     if (!c) return {w:0,c:0,i:0,t:0};
@@ -231,12 +254,14 @@
     <td data-cost="<%= cost.c %>" class="cost_stone"><span class="icon header stone"> </span><%= cost.c %></td>
     <td data-cost="<%= cost.i %>" class="cost_iron"><span class="icon header iron"> </span><%= cost.i %></td>
     <td><span class="icon header time"></span><%= fmtTime(buildTime) %></td>
-    <td><span class="icon header population"> </span>1</td>
+    <td><span class="icon header population"> </span><%= calcPopCost(b.twKey, nl) %></td>
     <td class="build_options">
       <% if (!b.reqsMet) { %>
         <span class="inactive">Nesplněné požadavky</span>
       <% } else if (queueFull) { %>
         <a class="btn btn-build btn-disabled">⏸ Fronta plná</a>
+      <% } else if (popFull && b.dbKey !== 'farm' && b.dbKey !== 'warehouse') { %>
+        <span style="background:#a04020;color:#f5d78e;font-weight:bold;padding:2px 8px;border-radius:3px;font-size:11px;border:1px solid #c8961e;">Máš plnej selák voe</span>
       <% } else if (!canAfford) {
            // Calculate when resources will be available
            const missing = {

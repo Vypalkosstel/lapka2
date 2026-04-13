@@ -233,9 +233,9 @@ function getUsedPopulation(villageId) {
   });
   // Jednotky ve vesnici
   if (units) Object.keys(UNITS).forEach(t => { pop += (units[t] || 0) * (UNITS[t]?.pop || 1); });
-  // Jednotky ve výrobní frontě
-  const trainingQueue = db.prepare("SELECT unit_type, amount FROM training_queue WHERE village_id = ?").all(villageId);
-  trainingQueue.forEach(q => { if(UNITS[q.unit_type]) pop += (q.amount || 0) * (UNITS[q.unit_type].pop || 1); });
+  // Jednotky ve výrobní frontě (jen nevyrobené - odečteme již vydané)
+  const trainingQueue = db.prepare("SELECT unit_type, amount, given FROM training_queue WHERE village_id = ?").all(villageId);
+  trainingQueue.forEach(q => { if(UNITS[q.unit_type]) pop += Math.max(0, (q.amount || 0) - (q.given || 0)) * (UNITS[q.unit_type].pop || 1); });
   // Cestující jednotky (útoky, barb útoky, podpory)
   const travelAttacks = db.prepare("SELECT units_sent FROM attacks WHERE attacker_village_id = ? AND status = 'traveling'").all(villageId);
   travelAttacks.forEach(a => { const u=JSON.parse(a.units_sent); Object.keys(u).forEach(t => { if(UNITS[t]) pop += (u[t]||0)*(UNITS[t].pop||1); }); });

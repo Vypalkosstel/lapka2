@@ -39,12 +39,15 @@ function canAffordOne(u) {
   return resources.wood>=u.wood && resources.clay>=u.clay && resources.iron>=u.iron;
 }
 function maxTrainable(u) {
-  if (u.wood===0&&u.clay===0&&u.iron===0) return 99;
-  return Math.min(
+  const freePop = farmCap - usedPop;
+  const maxByPop = u.pop>0 ? Math.floor(freePop/u.pop) : 999;
+  if (u.wood===0&&u.clay===0&&u.iron===0) return Math.max(0, maxByPop);
+  return Math.max(0, Math.min(
+    maxByPop,
     u.wood>0?Math.floor(resources.wood/u.wood):999,
     u.clay>0?Math.floor(resources.clay/u.clay):999,
     u.iron>0?Math.floor(resources.iron/u.iron):999
-  );
+  ));
 }
 %>
 
@@ -55,7 +58,7 @@ function maxTrainable(u) {
       <span class="tab-btn active" onclick="showTab('infantry',this)">⚔️ Pěchota</span>
       <span class="tab-btn" onclick="showTab('cavalry',this)">🐴 Jízda</span>
       <span class="tab-btn" onclick="showTab('siege',this)">🔧 Obléhací</span>
-      <span class="tab-btn" onclick="showTab('special',this)">✨ Speciální</span>
+
     </th>
   </tr>
   <tr><td style="padding:0;">
@@ -114,8 +117,12 @@ function maxTrainable(u) {
           <form method="POST" action="/village/<%= village.id %>/train" style="display:inline">
             <input type="hidden" name="unit_type" value="<%= utype %>">
             <div class="unit-train-row">
-              <input type="number" name="amount" value="1" min="1" max="<%= maxT %>" class="train-inp" id="inp_<%= utype %>">
+              <input type="number" name="amount" value="<%= maxT > 0 ? 1 : 0 %>" min="1" max="<%= maxT %>" class="train-inp" id="inp_<%= utype %>" <%= maxT <= 0 ? "disabled style='opacity:0.4'" : "" %>>
+              <% if (maxT <= 0) { %>
+              <span style="font-size:0.72rem;color:#8b0000;font-family:Georgia,serif;">Máš plnej selák voe</span>
+              <% } else { %>
               <span class="train-max" onclick="document.getElementById('inp_<%= utype %>').value=<%= maxT %>">Max (<%= maxT %>)</span>
+              <% } %>
               <button type="submit" class="btn btn-build" <%= maxT===0?'disabled':'' %>>Naverbovat</button>
             </div>
           </form>
@@ -180,8 +187,12 @@ function maxTrainable(u) {
           <form method="POST" action="/village/<%= village.id %>/train" style="display:inline">
             <input type="hidden" name="unit_type" value="<%= utype %>">
             <div class="unit-train-row">
-              <input type="number" name="amount" value="1" min="1" max="<%= maxT %>" class="train-inp" id="inp_<%= utype %>">
+              <input type="number" name="amount" value="<%= maxT > 0 ? 1 : 0 %>" min="1" max="<%= maxT %>" class="train-inp" id="inp_<%= utype %>" <%= maxT <= 0 ? "disabled style='opacity:0.4'" : "" %>>
+              <% if (maxT <= 0) { %>
+              <span style="font-size:0.72rem;color:#8b0000;font-family:Georgia,serif;">Máš plnej selák voe</span>
+              <% } else { %>
               <span class="train-max" onclick="document.getElementById('inp_<%= utype %>').value=<%= maxT %>">Max (<%= maxT %>)</span>
+              <% } %>
               <button type="submit" class="btn btn-build" <%= maxT===0?'disabled':'' %>>Naverbovat</button>
             </div>
           </form>
@@ -241,8 +252,12 @@ function maxTrainable(u) {
           <form method="POST" action="/village/<%= village.id %>/train" style="display:inline">
             <input type="hidden" name="unit_type" value="<%= utype %>">
             <div class="unit-train-row">
-              <input type="number" name="amount" value="1" min="1" max="<%= maxT %>" class="train-inp" id="inp_<%= utype %>">
+              <input type="number" name="amount" value="<%= maxT > 0 ? 1 : 0 %>" min="1" max="<%= maxT %>" class="train-inp" id="inp_<%= utype %>" <%= maxT <= 0 ? "disabled style='opacity:0.4'" : "" %>>
+              <% if (maxT <= 0) { %>
+              <span style="font-size:0.72rem;color:#8b0000;font-family:Georgia,serif;">Máš plnej selák voe</span>
+              <% } else { %>
               <span class="train-max" onclick="document.getElementById('inp_<%= utype %>').value=<%= maxT %>">Max (<%= maxT %>)</span>
+              <% } %>
               <button type="submit" class="btn btn-build" <%= maxT===0?'disabled':'' %>>Vyrobit</button>
             </div>
           </form>
@@ -284,7 +299,7 @@ function maxTrainable(u) {
           <form method="POST" action="/village/<%= village.id %>/train" style="display:inline">
             <input type="hidden" name="unit_type" value="<%= utype %>">
             <div class="unit-train-row">
-              <input type="number" name="amount" value="1" min="1" max="<%= maxT %>" class="train-inp" id="inp_<%= utype %>">
+              <input type="number" name="amount" value="<%= maxT > 0 ? 1 : 0 %>" min="1" max="<%= maxT %>" class="train-inp" id="inp_<%= utype %>" <%= maxT <= 0 ? "disabled style='opacity:0.4'" : "" %>>
               <button type="submit" class="btn btn-build">Trénovat</button>
             </div>
           </form>
@@ -326,7 +341,7 @@ window.addEventListener('load', function() {
   var hash = window.location.hash;
   if (hash==='#cavalry') showTab('cavalry', document.querySelectorAll('.tab-btn')[1]);
   else if (hash==='#siege') showTab('siege', document.querySelectorAll('.tab-btn')[2]);
-  else if (hash==='#special') showTab('special', document.querySelectorAll('.tab-btn')[3]);
+
 });
 </script>
 </body>

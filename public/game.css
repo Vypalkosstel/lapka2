@@ -74,3 +74,27 @@ a { font-weight:700; text-decoration:none; color:#603000; } td { padding:0; marg
 .world-content { max-height: 0; display: flex; overflow: hidden; transition: max-height ease-in-out 0.2s; } .world-content.world-opened { max-height: 1000px; } .award-toggle.world-opened { transform: rotate(90deg); } .award-arcordion-row { display: flex; align-items: center; justify-content: space-between } .award-toggle { background-image: url("https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/notes/closed_note.webp"); display: block; cursor: pointer; height: 20px; width: 20px; float: right; transition: transform ease-in-out 0.2s; } .global-awards-sort-container { float: right; margin-top: 3px; } 
 /**** game/post_reaction.css ****/
 .reactions { max-width: 400px; max-height: 400px; overflow: hidden; } .reactions .emoji-ingame { margin-right: 4px; } .reaction { margin-left: 4px; margin-right: 4px; } .reaction-wrapper { border-top: 1px solid #804000; padding: 3px; } .mod-reaction-remove { color: red; font-weight: bold; text-decoration: none; } .mod-reaction-remove:hover { color: darkred; } .new-reaction { display: inline; } .new-reaction a { font-weight: normal; margin-right: 3px; } .single-reaction { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; margin-right: 2px; margin-bottom: 2px; background-color: #f4e8d1; border: 1px solid #c0a875; border-radius: 10px; cursor: pointer; height: 13px; } .single-reaction:hover { background-color: #e8d9b8; } .single-reaction img { max-width: 14px; max-height: 14px; object-fit: contain; } .single-reaction.reacted { background-color: #dcc89a; border-color: #8b6914; } .reaction-count { font-size: 11px; line-height: 1; color: #5a4a2a; } .single-reaction.reacted .reaction-count { color: #6b4f0a; } 
+
+/* Plné sklady / populace */
+.res.at-cap { color: #cc0000 !important; font-weight: bold; }
+.res.near-cap { color: #cc6600 !important; font-weight: bold; }
+#pop_current_label.near-cap { color: #cc0000 !important; font-weight: bold; }
+
+/* Plné sklady / populace */
+.res.at-cap { color: #cc0000 !important; font-weight: bold; }
+.res.near-cap { color: #cc6600 !important; font-weight: bold; }
+#pop_current_label.near-cap { color: #cc0000 !important; font-weight: bold; }
+
+/* Zvýraznění plných skladů a populace */
+span.res.at-cap, span.res.at-cap * { color: #cc0000 !important; font-weight: bold !important; }
+span.res.near-cap, span.res.near-cap * { color: #cc6600 !important; font-weight: bold !important; }
+#pop_current_label.near-cap { color: #cc0000 !important; font-weight: bold !important; }
+#pop_current_label.at-cap { color: #cc0000 !important; font-weight: bold !important; }
+
+/* Oprava barev populace */
+#pop_current_label.near-cap { color: #cc6600 !important; font-weight: bold !important; }
+#pop_current_label.at-cap { color: #cc0000 !important; font-weight: bold !important; }
+
+/* Plný selák v hlavní budově */
+.inactive.pop-full { color: #cc0000 !important; font-weight: bold !important; }
+span.inactive.pop-full, td span.inactive.pop-full { color: #cc0000 !important; font-weight: bold !important; }
