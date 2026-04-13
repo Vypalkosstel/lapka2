@@ -1,19 +1,6 @@
 <%
   pageTitle = 'Report – ' + village.name + ' – Divoké kmeny';
-  pageStyles = `<style>
-.rep-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-.rep-table-wrap { overflow-x: auto; }
-.rep-table th { background: rgba(139,69,19,0.15); padding: 5px 10px; text-align: center; font-size: 0.78rem; color: #5C2E00; border-bottom: 1px solid rgba(139,105,20,0.3); font-family: Georgia,serif; }
-.rep-table td { padding: 5px 10px; text-align: center; font-size: 0.82rem; color: #3d1f00; border-bottom: 1px solid rgba(139,105,20,0.1); font-family: Georgia,serif; }
-.rep-table tr:last-child td { border-bottom: none; }
-.loss-red { color: #8b0000; font-weight: bold; }
-.loss-green { color: #2a6a2a; }
-.result-banner { text-align: center; padding: 14px; font-size: 1.1rem; font-weight: bold; font-family: Georgia,serif; border-radius: 4px; margin-bottom: 12px; }
-.result-win { background: rgba(42,106,42,0.15); border: 1px solid #4a8a4a; color: #2a6a2a; }
-.result-loss { background: rgba(139,0,0,0.1); border: 1px solid #c84040; color: #8b0000; }
-.stolen-box { display: flex; gap: 12px; flex-wrap: wrap; }
-.stolen-item { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; border-radius: 4px; padding: 6px 12px; font-size: 0.82rem; color: #3d1f00; font-family: Georgia,serif; }
-</style>`;
+  pageStyles = '<style> .rep-table { width: 100%; border-collapse: collapse; margin-top: 8px; } .rep-table-wrap { overflow-x: auto; } .rep-table th { background: rgba(139,69,19,0.15); padding: 5px 10px; text-align: center; font-size: 0.78rem; color: #5C2E00; border-bottom: 1px solid rgba(139,105,20,0.3); font-family: Georgia,serif; } .rep-table td { padding: 5px 10px; text-align: center; font-size: 0.82rem; color: #3d1f00; border-bottom: 1px solid rgba(139,105,20,0.1); font-family: Georgia,serif; } .rep-table tr:last-child td { border-bottom: none; } .loss-red { color: #8b0000; font-weight: bold; } .loss-green { color: #2a6a2a; } .result-banner { text-align: center; padding: 14px; font-size: 1.1rem; font-weight: bold; font-family: Georgia,serif; border-radius: 4px; margin-bottom: 12px; } .result-win { background: rgba(42,106,42,0.15); border: 1px solid #4a8a4a; color: #2a6a2a; } .result-loss { background: rgba(139,0,0,0.1); border: 1px solid #c84040; color: #8b0000; } .stolen-box { display: flex; gap: 12px; flex-wrap: wrap; } .stolen-item { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; border-radius: 4px; padding: 6px 12px; font-size: 0.82rem; color: #3d1f00; font-family: Georgia,serif; } </style>';
 %>
 <%- include('header') %>
 <%- include('content_top') %>

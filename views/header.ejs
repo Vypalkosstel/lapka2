@@ -61,14 +61,14 @@
 
                 <td class="menu-item <%= _currentPage==='notifications'?'active':'' %>">
                   <a href="/notifications">
-                    <span class="icon header new_report"></span>
+                    <span class="icon header <%= _unreadNotif>0 ? 'new_report' : 'new_report_faded' %>"></span>
                     Oznámení<% if(_unreadNotif>0){ %><span class="badge badge-report"> (<%= _unreadNotif %>)</span><% } %>
                   </a>
                 </td>
 
                 <td class="menu-item <%= _currentPage==='messages'?'active':'' %>">
                   <a href="/messages">
-                    <span class="icon header new_mail"></span>
+                    <span class="icon header <%= _unreadCount>0 ? 'new_mail' : 'new_mail_faded' %>"></span>
                     Zprávy<% if(_unreadCount>0){ %><span class="badge badge-mail"> (<%= _unreadCount %>)</span><% } %>
                   </a>
                 </td>
@@ -77,7 +77,7 @@
                 <td class="menu-item" id="topdisplay">
                   <div class="bg">
                     <a href="/world/<%= _village ? _village.world_id : (typeof sessionWorldId !== 'undefined' ? sessionWorldId : '#') %>/ranking">Žebříček</a>
-                    <div class="rank">(<span id="rank_points"><%= _villagePoints %></span> B)</div>
+                    <div class="rank">(<% if(typeof globalPlayerRank !== 'undefined' && globalPlayerRank > 0){ %><%= globalPlayerRank %>. | <% } %><span id="rank_points"><%= typeof globalVillagePoints !== 'undefined' ? globalVillagePoints : _villagePoints %></span> P)</div>
                   </div>
                 </td>
                 <td class="menu-item rpad"> </td>

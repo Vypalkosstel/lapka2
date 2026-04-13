@@ -20,8 +20,13 @@
   const twMeta = {
     main:     { name:'Hlavní budova',     img:'main',     max:30, req:{} },
     barracks: { name:'Kasárna',           img:'barracks', max:25, req:{main:3} },
-    place:    { name:'Nádvoří',           img:'place',    max:1,  req:{} },
+    stable:   { name:'Stáj',              img:'stable',   max:20, req:{main:10,barracks:5,smith:5} },
+    garage:   { name:'Dílna',             img:'garage',   max:15, req:{main:10,smith:10} },
+    smith:    { name:'Kovárna',           img:'smith',    max:20, req:{main:5,barracks:1} },
+    snob:     { name:'Panský dvůr',       img:'snob',     max:1,  req:{main:20,smith:20,market:10} },
     statue:   { name:'Socha',             img:'statue',   max:1,  req:{} },
+    place:    { name:'Nádvoří',           img:'place',    max:1,  req:{} },
+    market:   { name:'Tržiště',           img:'market',   max:25, req:{main:3,storage:2} },
     wood:     { name:'Dřevorubec',        img:'wood',     max:30, req:{} },
     stone:    { name:'Lom na těžbu hlíny',img:'stone',    max:30, req:{} },
     iron:     { name:'Železný důl',       img:'iron',     max:30, req:{} },
@@ -29,11 +34,6 @@
     storage:  { name:'Skladiště',         img:'storage',  max:30, req:{} },
     hide:     { name:'Skrýš',             img:'hide',     max:10, req:{} },
     wall:     { name:'Hradby',            img:'wall',     max:20, req:{barracks:1} },
-    smith:    { name:'Kovárna',           img:'smith',    max:20, req:{main:5,barracks:1} },
-    stable:   { name:'Stáj',              img:'stable',   max:20, req:{main:10,barracks:5,smith:5} },
-    garage:   { name:'Dílna',             img:'garage',   max:15, req:{main:10,smith:10} },
-    market:   { name:'Tržiště',           img:'market',   max:25, req:{main:3,storage:2} },
-    snob:     { name:'Panský dvůr',       img:'snob',     max:1,  req:{main:20,smith:20,market:10} },
   };
 
   const twCosts = {
@@ -55,13 +55,14 @@
     snob:    {w:580,c:460,i:420,wf:1.26, cf:1.275, If:1.26, tbase:473650},
   };
 
-  // Build time formula with soft cap above level 15
+  // Originální TW vzorec: base * 1.18 * factor^exponent * 1.05^(-hq) / worldSpeed
   function calcBuildTime(twKey, level, thLevel) {
-    const th = thLevel || 1;
+    const hq = Math.max(1, thLevel || 1);
     const ws = village.world_speed || 1;
-    const base = Math.round(100 * Math.pow(1.26, level - 1));
-    const thBonus = Math.pow(1.06, Math.max(1, th) - 1);
-    return Math.max(1, Math.round(base / thBonus / ws));
+    const lv = Math.max(2, level);
+    const exponent = Math.max(-13, (lv - 1 - 14 / (lv - 1)));
+    const baseTime = Math.round(100 * 1.18 * Math.pow(1.26, exponent));
+    return Math.max(1, Math.round(baseTime * Math.pow(1.05, -hq) / ws));
   }
 
   const popTable = {
@@ -84,8 +85,8 @@
   };
   function calcPopCost(twKey, level) {
     const t = popTable[twKey];
-    if (!t || level <= 0) return 1;
-    return t[Math.min(level-1, t.length-1)] || 1;
+    if (!t || level <= 0) return 0;
+    const v = t[Math.min(level-1, t.length-1)]; return v !== undefined ? v : 0;
   }
   function calcCost(twKey, nextLevel) {
     const c = twCosts[twKey];
@@ -229,7 +230,8 @@
        const cost = calcCost(b.twKey, nl);
        const buildTime = cost.t; // from calcBuildTime
        const canAfford = resources.wood >= cost.w && resources.clay >= cost.c && resources.iron >= cost.i;
-       const popFull = usedPop >= farmCap;
+       const thisPopCost = calcPopCost(b.twKey, nl);
+       const popFull = b.dbKey !== 'farm' && (usedPop + thisPopCost) > farmCap;
        const queueFull = buildQueue && buildQueue.length >= 5;
        const inQueue = queuedLevels[b.twKey] !== undefined && queuedLevels[b.twKey] > b.currentLevel;
        const il = imgLevel(b.twKey, b.currentLevel);
@@ -254,7 +256,7 @@
     <td data-cost="<%= cost.c %>" class="cost_stone"><span class="icon header stone"> </span><%= cost.c %></td>
     <td data-cost="<%= cost.i %>" class="cost_iron"><span class="icon header iron"> </span><%= cost.i %></td>
     <td><span class="icon header time"></span><%= fmtTime(buildTime) %></td>
-    <td><span class="icon header population"> </span><%= calcPopCost(b.twKey, nl) %></td>
+    <td><span class="icon header population"> </span><%= calcPopCost(b.twKey, nl) || "" %></td>
     <td class="build_options">
       <% if (!b.reqsMet) { %>
         <span class="inactive">Nesplněné požadavky</span>
@@ -341,7 +343,7 @@
     <tbody>
     <tr><th colspan="2">Změnit jméno vesnice</th></tr>
     <tr>
-      <td><input type="text" name="name" value="<%= village.name %>" maxlength="32" size="32"></td>
+      <td><input type="text" name="new_name" value="<%= village.name %>" maxlength="30" size="32"></td>
       <td><input type="submit" class="btn" value="Změnit"></td>
     </tr>
     </tbody>
@@ -526,8 +528,12 @@ var BuildingMain = {
     }
     document.querySelectorAll('.timer').forEach(function(el) {
       var f = parseInt(el.dataset.finish, 10);
+      console.log("TIMER DEBUG: f="+f+" now="+Math.floor(Date.now()/1000)+" remaining="+(f-Math.floor(Date.now()/1000)));
+
+  // finish_time může být v milisekundách – převeď na sekundy
+  if (f > 1e12) f = Math.floor(f / 1000);
       var interval = setInterval(function() {
-        var remaining = (f - 3) - Math.floor(Date.now() / 1000);
+        var remaining = f - Math.floor(Date.now() / 1000);
         el.textContent = fmt(remaining);
         if (remaining <= 0) {
           clearInterval(interval);

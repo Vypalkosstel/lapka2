@@ -98,3 +98,20 @@ span.res.near-cap, span.res.near-cap * { color: #cc6600 !important; font-weight:
 /* Plný selák v hlavní budově */
 .inactive.pop-full { color: #cc0000 !important; font-weight: bold !important; }
 span.inactive.pop-full, td span.inactive.pop-full { color: #cc0000 !important; font-weight: bold !important; }
+
+/* Timery nad budovami ve vesnici */
+.building-timer {
+  position: absolute;
+  z-index: 10;
+  background: rgba(0,0,0,0.75);
+  color: #fff;
+  font-size: 11px;
+  font-family: monospace;
+  font-weight: bold;
+  padding: 2px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(255,255,255,0.3);
+  pointer-events: none;
+  min-width: 48px;
+  text-align: center;
+}

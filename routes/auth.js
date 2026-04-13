@@ -236,6 +236,9 @@ function getUsedPopulation(villageId) {
   // Jednotky ve výrobní frontě (jen nevyrobené - odečteme již vydané)
   const trainingQueue = db.prepare("SELECT unit_type, amount, given FROM training_queue WHERE village_id = ?").all(villageId);
   trainingQueue.forEach(q => { if(UNITS[q.unit_type]) pop += Math.max(0, (q.amount || 0) - (q.given || 0)) * (UNITS[q.unit_type].pop || 1); });
+  // Budovy ve frontě stavby
+  const buildQueue = db.prepare("SELECT building_type, target_level FROM build_queue WHERE village_id = ?").all(villageId);
+  buildQueue.forEach(q => { pop += getBuildingPopCost(q.building_type, q.target_level); });
   // Cestující jednotky (útoky, barb útoky, podpory)
   const travelAttacks = db.prepare("SELECT units_sent FROM attacks WHERE attacker_village_id = ? AND status = 'traveling'").all(villageId);
   travelAttacks.forEach(a => { const u=JSON.parse(a.units_sent); Object.keys(u).forEach(t => { if(UNITS[t]) pop += (u[t]||0)*(UNITS[t].pop||1); }); });
@@ -317,13 +320,14 @@ const UNITS = {
 };
 
 function getTrainTime(unitType, barrackLevel, worldSpeed) {
-  const base = { spear:2880,sword:3600,axe:3240,archer:4320,spy:2700,light_cav:5400,archer_cav:7200,heavy_cav:10800,ram:10800,catapult:21600,paladin:43200,noble:64800 };
+  // Originální TW vzorec: čas = (2/3) * base_time * 1.06^(-level) / world_speed
+  // Vrací float sekundy pro přesnost na speed 1000+
+  const base = { spear:1020, sword:1500, axe:1320, archer:1800, spy:900, light_cav:1800, archer_cav:2700, heavy_cav:3600, ram:4800, catapult:7200, paladin:21600, noble:18000 };
   const t = base[unitType] || 960;
   const speed = worldSpeed || 1;
-  // Kasárna zkracuje čas podle vzorce z DK: bonus = 1 + (level-1) * 0.02
-  // Max zkrácení při úrovni 25 = 1.48x (ne 25x!)
-  const buildingBonus = 1 + (Math.max(1, barrackLevel) - 1) * 0.02;
-  return Math.round(t / buildingBonus / speed);
+  const level = Math.max(1, barrackLevel || 1);
+  const result = (2/3) * t * Math.pow(1.06, -level) / speed;
+  return Math.max(0.1, result);
 }
 
 
@@ -408,16 +412,16 @@ function getHidingCapacity(level) {
 
 
 const RESEARCH = {
-  spear:      { name: 'Kopí',                  icon: '🗡️',  wood: 220, clay: 180, iron: 220, time: 3600,  smithy_req: 1,  stable_req: 0 },
-  sword:      { name: 'Meč',                   icon: '⚔️',  wood: 260, clay: 240, iron: 380, time: 7200,  smithy_req: 3,  stable_req: 0 },
-  axe:        { name: 'Sekera',                icon: '🪓',  wood: 220, clay: 180, iron: 240, time: 3600,  smithy_req: 2,  stable_req: 0 },
-  archer:     { name: 'Luk',                   icon: '🏹',  wood: 260, clay: 240, iron: 380, time: 7200,  smithy_req: 5,  stable_req: 0 },
-  spy:        { name: 'Špeh',                  icon: '🕵️', wood: 200, clay: 200, iron: 100, time: 3600,  smithy_req: 3,  stable_req: 1 },
-  light_cav:  { name: 'Lehká kavalérie',       icon: '🐴',  wood: 320, clay: 260, iron: 420, time: 10800, smithy_req: 5,  stable_req: 1 },
-  archer_cav: { name: 'Lučištník na koni',     icon: '🏇',  wood: 460, clay: 400, iron: 600, time: 18000, smithy_req: 8,  stable_req: 3 },
-  heavy_cav:  { name: 'Těžká kavalérie',       icon: '🛡️', wood: 520, clay: 440, iron: 660, time: 21600, smithy_req: 10, stable_req: 5 },
-  ram:        { name: 'Beranidlo',             icon: '🔨',  wood: 460, clay: 460, iron: 560, time: 21600, smithy_req: 10, stable_req: 0 },
-  catapult:   { name: 'Katapult',              icon: '💣',  wood: 620, clay: 560, iron: 780, time: 28800, smithy_req: 12, stable_req: 0 }
+  spear:      { name: 'Kopí',              icon: '🗡️',  wood: 220,  clay: 180,  iron: 220,  time: 3600,  smithy_req: 0,  stable_req: 0,  barracks_req: 0, workshop_req: 0 },
+  sword:      { name: 'Meč',               icon: '⚔️',  wood: 260,  clay: 240,  iron: 380,  time: 7200,  smithy_req: 0,  stable_req: 0,  barracks_req: 0, workshop_req: 0 },
+  axe:        { name: 'Sekera',            icon: '🪓',  wood: 700,  clay: 840,  iron: 820,  time: 3600,  smithy_req: 2,  stable_req: 0,  barracks_req: 0, workshop_req: 0 },
+  archer:     { name: 'Lučištník',         icon: '🏹',  wood: 800,  clay: 800,  iron: 800,  time: 7200,  smithy_req: 5,  stable_req: 0,  barracks_req: 5, workshop_req: 0 },
+  spy:        { name: 'Špeh',              icon: '🕵️', wood: 560,  clay: 480,  iron: 480,  time: 3600,  smithy_req: 0,  stable_req: 1,  barracks_req: 0, workshop_req: 0 },
+  light_cav:  { name: 'Lehká kavalérie',   icon: '🐴',  wood: 2200, clay: 2400, iron: 2000, time: 10800, smithy_req: 0,  stable_req: 3,  barracks_req: 0, workshop_req: 0 },
+  archer_cav: { name: 'Lučištník na koni', icon: '🏇',  wood: 2000, clay: 2000, iron: 2000, time: 18000, smithy_req: 0,  stable_req: 5,  barracks_req: 0, workshop_req: 0 },
+  heavy_cav:  { name: 'Těžká kavalérie',   icon: '🛡️', wood: 3000, clay: 2400, iron: 2000, time: 21600, smithy_req: 15, stable_req: 10, barracks_req: 0, workshop_req: 0 },
+  ram:        { name: 'Beranidlo',         icon: '🔨',  wood: 1200, clay: 1600, iron: 800,  time: 21600, smithy_req: 0,  stable_req: 0,  barracks_req: 0, workshop_req: 1 },
+  catapult:   { name: 'Katapult',          icon: '💣',  wood: 1600, clay: 2000, iron: 1200, time: 28800, smithy_req: 12, stable_req: 0,  barracks_req: 0, workshop_req: 2 }
 };
 
 
@@ -444,7 +448,7 @@ const BUILDING_POP_PER_LEVEL = {
   wall:         [5,1,1,2,2,2,3,3,4,4,5,5,6,7,8,9,10,11,13,15],
   courtyard:    [0],
   statue:       [10],
-  manor:        [30]
+  manor:        [100]
 };
 
 function getBuildingPopCost(type, level) {
@@ -518,10 +522,12 @@ function generateBarbBuildings(points, wallLevel) {
 }
 
 function getBuildTime(level, townhallLevel) {
-  // Originál DK: base 100s, faktor 1.66, TH bonus 1.06^(-level)
-  const base = Math.round(100 * Math.pow(1.26, level - 1));
-  const thBonus = Math.pow(1.06, Math.max(1, townhallLevel || 1) - 1);
-  return Math.round(base / thBonus);
+  // Originální TW vzorec: time = base * 1.18 * factor^exponent * 1.05^(-hq)
+  // base=100, factor=1.26, exponent = level - 1 - 14/(level-1)
+  const hq = Math.max(1, townhallLevel || 1);
+  const exponent = Math.max(-13, (level - 1 - 14 / (level - 1)));
+  const baseTime = Math.round(100 * 1.18 * Math.pow(1.26, exponent));
+  return Math.max(1, Math.round(baseTime * Math.pow(1.05, -hq)));
 }
 function updateResources(villageId) {
   const village = db.prepare('SELECT v.*, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ?').get(villageId);
@@ -582,7 +588,21 @@ router.use((req, res, next) => {
     }
     
     res.locals.globalVillage = currentVillage;
-    res.locals.globalVillagePoints = currentVillage ? getVillagePoints(currentVillage.id, db) : 0;
+    if (currentVillage) {
+      const allMyVills = db.prepare("SELECT id FROM villages WHERE user_id = ? AND world_id = ?").all(req.session.userId, currentVillage.world_id);
+      let myTotalPts = 0;
+      allMyVills.forEach(v => { myTotalPts += getVillagePoints(v.id, db); });
+      res.locals.globalVillagePoints = myTotalPts;
+      const rankVillages = db.prepare("SELECT v.user_id, v.id FROM villages v WHERE v.world_id = ?").all(currentVillage.world_id);
+      const rankMap = {};
+      rankVillages.forEach(v => { const pts = getVillagePoints(v.id, db); rankMap[v.user_id] = (rankMap[v.user_id] || 0) + pts; });
+      const sorted = Object.entries(rankMap).sort((a,b) => b[1]-a[1]);
+      const rankIdx = sorted.findIndex(([uid]) => parseInt(uid) === parseInt(req.session.userId));
+      res.locals.globalPlayerRank = rankIdx >= 0 ? rankIdx + 1 : 0;
+    } else {
+      res.locals.globalVillagePoints = 0;
+      res.locals.globalPlayerRank = 0;
+    }
     const pathMatch = req.path.match(/\/village\/\d+(.*)/);
     res.locals.currentPath = pathMatch ? pathMatch[1] : '';
     res.locals.globalResources = globalResources;
@@ -776,7 +796,7 @@ router.get('/village/:id/townhall', requireLogin, (req, res) => {
   const now = Math.floor(Date.now() / 1000);
   db.prepare('UPDATE buildings SET level = level + 1, upgrade_finish = 0 WHERE village_id = ? AND upgrade_finish > 0 AND upgrade_finish <= ?').run(village.id, now);
   const resources = updateResources(village.id);
-  const buildingOrder = ['townhall','barracks','smithy','stable','workshop','manor','statue','market','wood_camp','clay_pit','iron_mine','warehouse','farm','hiding_place','wall'];
+  const buildingOrder = ['townhall','barracks','stable','workshop','smithy','manor','statue','market','wood_camp','clay_pit','iron_mine','warehouse','farm','hiding_place','wall','courtyard'];
   const allB = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(village.id);
   const buildings = buildingOrder.map(t => allB.find(b => b.type === t)).filter(Boolean);
   const isBuilding = buildings.some(b => b.upgrade_finish > now);
@@ -856,9 +876,13 @@ router.get('/world/:worldId/ranking', requireLogin, (req, res) => {
     playerMap[v.uid].totalPoints += pts;
     playerMap[v.uid].villageCount += 1;
   });
+  const tribeMembers = db.prepare("SELECT tm.user_id, t.tag, t.name as tribe_name FROM tribe_members tm JOIN tribes t ON t.id = tm.tribe_id WHERE t.world_id = ?").all(req.params.worldId);
+  const tribeLookup = {};
+  tribeMembers.forEach(tm => { tribeLookup[tm.user_id] = { tag: tm.tag, name: tm.tribe_name }; });
   const ranking = Object.values(playerMap).map(p => ({
     ...p,
-    avgPoints: Math.round(p.totalPoints / p.villageCount)
+    avgPoints: Math.round(p.totalPoints / p.villageCount),
+    tribe: tribeLookup[p.userId] || null
   })).sort((a,b) => b.totalPoints - a.totalPoints);
   const unreadCountR = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   const tribeRanking = db.prepare(`
@@ -1008,7 +1032,6 @@ router.post('/village/:id/train', requireLogin, (req, res) => {
   const placeholders2 = sameBuilding.map(()=>'?').join(',');
   const lastQueue = db.prepare('SELECT MAX(finish_time) as last FROM training_queue WHERE village_id = ? AND unit_type IN (' + placeholders2 + ')').get(village.id, ...sameBuilding);
   const startTime = Math.max(now, lastQueue?.last || 0);
-  console.log('TRAIN DEBUG:', unit_type, bldg.level, worldSpeed, getTrainTime(unit_type, bldg.level, worldSpeed));
   const trainTime = getTrainTime(unit_type, bldg.level, worldSpeed) * amt;
   const finishTime = startTime + trainTime;
   db.prepare('INSERT INTO training_queue (village_id, unit_type, amount, finish_time, given, created_at) VALUES (?, ?, ?, ?, 0, ?)').run(village.id, unit_type, amt, finishTime, now);
@@ -1562,7 +1585,13 @@ router.post('/village/:id/smithy/research', requireLogin, (req, res) => {
   const buildings = db.prepare('SELECT * FROM buildings WHERE village_id = ?').all(village.id);
   const smithyLevel = buildings.find(b => b.type === 'smithy')?.level || 0;
   const r = RESEARCH[unit_type];
-  if (smithyLevel < r.smithy_req) return res.redirect('/village/' + village.id + '/smithy');
+  if (smithyLevel < (r.smithy_req || 0)) return res.redirect('/village/' + village.id + '/smithy');
+  const barrackLevel = buildings.find(b => b.type === 'barracks')?.level || 0;
+  const stableLevel = buildings.find(b => b.type === 'stable')?.level || 0;
+  const workshopLevel = buildings.find(b => b.type === 'workshop')?.level || 0;
+  if (barrackLevel < (r.barracks_req || 0)) return res.redirect('/village/' + village.id + '/smithy');
+  if (stableLevel < (r.stable_req || 0)) return res.redirect('/village/' + village.id + '/smithy');
+  if (workshopLevel < (r.workshop_req || 0)) return res.redirect('/village/' + village.id + '/smithy');
   // Zkontroluj zda již probíhá výzkum
   const activeResearch = db.prepare('SELECT * FROM research_queue WHERE village_id = ?').get(village.id);
   if (activeResearch) return res.redirect('/village/' + village.id + '/smithy');
@@ -1954,7 +1983,7 @@ setInterval(function() {
   try {
     var MAX_BARB_LEVELS = {townhall:30,barracks:25,smithy:20,stable:20,workshop:15,market:15,wood_camp:30,clay_pit:30,iron_mine:30,warehouse:30,farm:30,hiding_place:10,wall:10};
     var MAX_POINTS = 3000;
-    var BASE_RATE = 0.05;
+    var BASE_RATE = 0.25;
     var worlds = db.prepare('SELECT * FROM worlds WHERE active = 1').all();
     worlds.forEach(function(world) {
       var barbs = db.prepare('SELECT * FROM barbarian_villages WHERE world_id = ?').all(world.id);

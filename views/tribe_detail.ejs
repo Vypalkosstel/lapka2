@@ -1,21 +1,6 @@
 <%
   pageTitle = '[' + tribe.tag + '] ' + tribe.name + ' – Divoké kmeny';
-  pageStyles = `<style>
-.member-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(139,105,20,0.15); font-family: Georgia,serif; font-size: 0.85rem; }
-.member-row:last-child { border-bottom: none; }
-.chat-msg { padding: 6px 0; border-bottom: 1px solid rgba(139,105,20,0.15); font-family: Georgia,serif; font-size: 0.82rem; }
-.chat-msg:last-child { border-bottom: none; }
-.chat-user { color: #8B4513; font-weight: bold; }
-.chat-time { color: #aaa; font-size: 0.72rem; }
-.diplo-badge { display:inline-block; padding: 2px 8px; border-radius: 3px; font-size: 0.75rem; font-family: Georgia,serif; font-weight: bold; }
-.diplo-ally { background: rgba(42,106,42,0.2); border: 1px solid #4a8a4a; color: #2a6a2a; }
-.diplo-nap  { background: rgba(200,150,30,0.2); border: 1px solid #c8961e; color: #8B4513; }
-.diplo-war  { background: rgba(139,0,0,0.15); border: 1px solid #c84040; color: #8b0000; }
-.tab-btn { padding: 7px 16px; font-family: Georgia,serif; font-size: 0.82rem; color: #5a3a1a; cursor: pointer; border: none; background: transparent; border-bottom: 2px solid transparent; margin-bottom: -2px; }
-.tab-btn.active { color: #3d1f00; border-bottom-color: #c8961e; font-weight: bold; background: rgba(200,150,30,0.1); }
-.tab-content { display: none; }
-.tab-content.active { display: block; }
-</style>`;
+  pageStyles = '<style> .member-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(139,105,20,0.15); font-family: Georgia,serif; font-size: 0.85rem; } .member-row:last-child { border-bottom: none; } .chat-msg { padding: 6px 0; border-bottom: 1px solid rgba(139,105,20,0.15); font-family: Georgia,serif; font-size: 0.82rem; } .chat-msg:last-child { border-bottom: none; } .chat-user { color: #8B4513; font-weight: bold; } .chat-time { color: #aaa; font-size: 0.72rem; } .diplo-badge { display:inline-block; padding: 2px 8px; border-radius: 3px; font-size: 0.75rem; font-family: Georgia,serif; font-weight: bold; } .diplo-ally { background: rgba(42,106,42,0.2); border: 1px solid #4a8a4a; color: #2a6a2a; } .diplo-nap  { background: rgba(200,150,30,0.2); border: 1px solid #c8961e; color: #8B4513; } .diplo-war  { background: rgba(139,0,0,0.15); border: 1px solid #c84040; color: #8b0000; } .tab-btn { padding: 7px 16px; font-family: Georgia,serif; font-size: 0.82rem; color: #5a3a1a; cursor: pointer; border: none; background: transparent; border-bottom: 2px solid transparent; margin-bottom: -2px; } .tab-btn.active { color: #3d1f00; border-bottom-color: #c8961e; font-weight: bold; background: rgba(200,150,30,0.1); } .tab-content { display: none; } .tab-content.active { display: block; } </style>';
 %>
 <%- include('header') %>
 <%- include('content_top') %>

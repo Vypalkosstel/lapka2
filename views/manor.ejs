@@ -1,14 +1,6 @@
 <%
   pageTitle = 'Panský dvůr – ' + village.name + ' – Divoké kmeny';
-  pageStyles = `<style>
-.coin-box { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: linear-gradient(180deg,#2a1f0e,#1a1208); border: 2px solid #c8961e; border-radius: 4px; margin-bottom: 12px; }
-.coin-count { font-size: 2rem; color: #ffd700; font-weight: bold; }
-.coin-info { flex: 1; font-family: Georgia,serif; color: #f5d78e; font-size: 0.85rem; }
-.cost-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
-.cost-item { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; padding: 3px 10px; border-radius: 3px; font-size: 0.82rem; color: #3d1f00; font-family: Georgia,serif; }
-.cost-item.lack { background: rgba(139,0,0,0.1); border-color: #c84040; color: #8b0000; }
-.queue-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(139,105,20,0.2); font-size: 0.85rem; font-family: Georgia,serif; }
-</style>`;
+  pageStyles = '<style> .coin-box { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: linear-gradient(180deg,#2a1f0e,#1a1208); border: 2px solid #c8961e; border-radius: 4px; margin-bottom: 12px; } .coin-count { font-size: 2rem; color: #ffd700; font-weight: bold; } .coin-info { flex: 1; font-family: Georgia,serif; color: #f5d78e; font-size: 0.85rem; } .cost-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; } .cost-item { background: rgba(139,69,19,0.1); border: 1px solid #c8961e; padding: 3px 10px; border-radius: 3px; font-size: 0.82rem; color: #3d1f00; font-family: Georgia,serif; } .cost-item.lack { background: rgba(139,0,0,0.1); border-color: #c84040; color: #8b0000; } .queue-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(139,105,20,0.2); font-size: 0.85rem; font-family: Georgia,serif; } </style>';
 %>
 <%- include('header') %>
 <%- include('content_top') %>

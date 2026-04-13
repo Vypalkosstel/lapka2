@@ -3,6 +3,10 @@
 %>
 <%- include('header') %>
 <%- include('content_top') %>
+<!-- Timery nad budovami - data pro JS -->
+<% const buildFinish = villageBuildQueue && villageBuildQueue.length > 0 ? villageBuildQueue[villageBuildQueue.length-1].finish_time : null; %>
+<% const barracksTrain = villageTrainQueue ? villageTrainQueue.filter(q => ['spear','sword','axe','archer'].includes(q.unit_type)).sort((a,b) => b.finish_time - a.finish_time)[0] : null; %>
+<% const stableTrain = villageTrainQueue ? villageTrainQueue.filter(q => ['spy','light_cav','archer_cav','heavy_cav'].includes(q.unit_type)).sort((a,b) => b.finish_time - a.finish_time)[0] : null; %>
 
 <%
   const dbToTW = {
@@ -18,7 +22,7 @@
     main:'townhall', barracks:'barracks', place:'courtyard', statue:'statue', smith:'smithy',
     wood:'building/wood_camp', stone:'building/clay_pit', iron:'building/iron_mine',
     farm:'building/farm', storage:'building/warehouse', hide:'building/hiding_place',
-    market:'building/market', stable:'barracks', garage:'barracks', wall:'building/wall', snob:'manor',
+    market:'building/market', stable:'barracks?tab=stable', garage:'barracks?tab=garage', wall:'building/wall', snob:'manor',
   };
 
   function getSprite(id, level) {
@@ -464,5 +468,96 @@ document.querySelectorAll('.widget-button').forEach(function(btn) {
 })();
 </script>
 
+<script>
+(function() {
+  function fmtTimer(s) {
+    if (s <= 0) return '0:00:00';
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var sec = s % 60;
+    return h + ':' + (m<10?'0':'')+m + ':' + (sec<10?'0':'')+sec;
+  }
+  function makeTimer(id, finish, left, top) {
+    var visual = document.querySelector('.visual');
+    if (!visual) return;
+    var el = document.createElement('div');
+    el.className = 'building-timer';
+    el.id = id;
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+    visual.appendChild(el);
+    var f = parseInt(finish, 10);
+    if (f > 1e12) f = Math.floor(f / 1000);
+    function update() {
+      var remaining = f - Math.floor(Date.now() / 1000);
+      if (remaining <= 0) {
+        el.textContent = '0:00:00';
+        setTimeout(function() { location.reload(); }, 1000);
+      } else {
+        el.textContent = fmtTimer(remaining);
+      }
+    }
+    update();
+    setInterval(update, 1000);
+  }
+  // Timer skladu - kdy se zaplní
+  (function() {
+    var res = { wood: <%= Math.floor(resources.wood) %>, clay: <%= Math.floor(resources.clay) %>, iron: <%= Math.floor(resources.iron) %> };
+    var prod = { wood: <%= production.wood %>, clay: <%= production.clay %>, iron: <%= production.iron %> };
+    var cap = <%= cap %>;
+    // Spočítej za kolik sekund se zaplní každá surovina
+    var times = [];
+    ['wood','clay','iron'].forEach(function(r) {
+      if (prod[r] > 0 && res[r] < cap) {
+        var secsToFull = Math.round((cap - res[r]) / prod[r] * 3600);
+        times.push(secsToFull);
+      }
+    });
+    if (times.length > 0) {
+      var minTime = Math.min.apply(null, times);
+      var visual = document.querySelector('.visual');
+      if (visual) {
+        var el = document.createElement('div');
+        el.className = 'building-timer';
+        el.id = 'timer-storage';
+        el.style.left = '152px';
+        el.style.top = '195px';
+        visual.appendChild(el);
+        var deadline = Math.floor(Date.now() / 1000) + minTime;
+        function updateStorage() {
+          var remaining = deadline - Math.floor(Date.now() / 1000);
+          if (remaining <= 0) {
+            el.remove();
+          } else {
+            var h = Math.floor(remaining / 3600);
+            var m = Math.floor((remaining % 3600) / 60);
+            var s = remaining % 60;
+            el.textContent = h + ':' + (m<10?'0':'')+m + ':' + (s<10?'0':'')+s;
+          }
+        }
+        updateStorage();
+        setInterval(updateStorage, 1000);
+      }
+    }
+  })();
+  <% if (buildFinish) { %>
+  makeTimer('timer-main', '<%= buildFinish %>', 343, 115);
+  <% } %>
+  <% if (barracksTrain) { %>
+  makeTimer('timer-barracks', '<%= barracksTrain.finish_time %>', 490, 285);
+  <% } %>
+  <% if (stableTrain) { %>
+  makeTimer('timer-stable', '<%= stableTrain.finish_time %>', 103, 253);
+  <% } %>
+  <% const garageTrain = villageTrainQueue ? villageTrainQueue.filter(q => ['ram','catapult'].includes(q.unit_type)).sort((a,b) => b.finish_time - a.finish_time)[0] : null; %>
+  <% const manorTrain = villageTrainQueue ? villageTrainQueue.filter(q => ['paladin','noble'].includes(q.unit_type)).sort((a,b) => b.finish_time - a.finish_time)[0] : null; %>
+  <% if (garageTrain) { %>
+  makeTimer('timer-garage', '<%= garageTrain.finish_time %>', 402, 378);
+  <% } %>
+  <% if (manorTrain) { %>
+  makeTimer('timer-manor', '<%= manorTrain.finish_time %>', 204, 108);
+  <% } %>
+})();
+</script>
 </body>
 </html>

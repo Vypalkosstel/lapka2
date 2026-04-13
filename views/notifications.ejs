@@ -1,21 +1,6 @@
 <%
   pageTitle = 'Oznámení – Divoké kmeny';
-  pageStyles = `<style>
-.rep-row { display: flex; align-items: center; gap: 0; border-bottom: 1px solid rgba(139,105,20,0.12); text-decoration: none; color: #3d1f00; cursor: pointer; position: relative; }
-.rep-row:hover { background: rgba(200,150,30,0.1); }
-.rep-row:last-child { border-bottom: none; }
-.rep-icon { width: 44px; text-align: center; font-size: 1.3rem; padding: 10px 0; flex-shrink: 0; }
-.rep-main { flex: 1; padding: 8px 10px; font-family: Georgia,serif; font-size: 0.82rem; }
-.rep-title { font-weight: bold; color: #3d1f00; margin-bottom: 2px; }
-.rep-detail { color: #5a3a1a; font-size: 0.75rem; }
-.rep-result { font-size: 0.78rem; padding: 8px 12px; text-align: right; min-width: 100px; flex-shrink: 0; font-family: Georgia,serif; }
-.rep-time { color: #888; font-size: 0.72rem; padding: 8px 12px; text-align: right; min-width: 120px; flex-shrink: 0; font-family: Georgia,serif; }
-.win { color: #2a6a2a; font-weight: bold; }
-.loss { color: #8b0000; font-weight: bold; }
-.travel-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-bottom: 1px solid rgba(139,105,20,0.12); font-size: 0.82rem; font-family: Georgia,serif; color: #3d1f00; }
-.travel-row:last-child { border-bottom: none; }
-.travel-timer { color: #8B4513; font-weight: bold; }
-</style>`;
+  pageStyles = '<style> .rep-row { display: flex; align-items: center; gap: 0; border-bottom: 1px solid rgba(139,105,20,0.12); text-decoration: none; color: #3d1f00; cursor: pointer; position: relative; } .rep-row:hover { background: rgba(200,150,30,0.1); } .rep-row:last-child { border-bottom: none; } .rep-icon { width: 44px; text-align: center; font-size: 1.3rem; padding: 10px 0; flex-shrink: 0; } .rep-main { flex: 1; padding: 8px 10px; font-family: Georgia,serif; font-size: 0.82rem; } .rep-title { font-weight: bold; color: #3d1f00; margin-bottom: 2px; } .rep-detail { color: #5a3a1a; font-size: 0.75rem; } .rep-result { font-size: 0.78rem; padding: 8px 12px; text-align: right; min-width: 100px; flex-shrink: 0; font-family: Georgia,serif; } .rep-time { color: #888; font-size: 0.72rem; padding: 8px 12px; text-align: right; min-width: 120px; flex-shrink: 0; font-family: Georgia,serif; } .win { color: #2a6a2a; font-weight: bold; } .loss { color: #8b0000; font-weight: bold; } .travel-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-bottom: 1px solid rgba(139,105,20,0.12); font-size: 0.82rem; font-family: Georgia,serif; color: #3d1f00; } .travel-row:last-child { border-bottom: none; } .travel-timer { color: #8B4513; font-weight: bold; } </style>';
 %>
 <%- include('header') %>
 <%- include('content_top') %>

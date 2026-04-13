@@ -1,12 +1,13 @@
 <div class="game-nav">
   <% const navVillageId = globalVillage ? globalVillage.id : null; %>
-  <% const navWorldId = globalVillage ? globalVillage.world_id : (typeof world !== 'undefined' ? world.id : (typeof sessionWorldId !== 'undefined' ? sessionWorldId : (typeof req !== 'undefined' && req.session ? req.session.worldId : null))); %>
-  <a href="<%= navWorldId ? '/world/' + navWorldId + '/overview' : '/game' %>" class="<%= currentPage === 'overview' ? 'active' : '' %>">👁️ Náhled</a>
+  <% const navWorldId = globalVillage ? globalVillage.world_id : (typeof world !== 'undefined' ? world.id : (typeof sessionWorldId !== 'undefined' ? sessionWorldId : null)); %>
+  <a href="<%= navWorldId ? '/world/' + navWorldId + '/overview' : '/game' %>" class="<%= currentPage === 'overview' ? 'active' : '' %>">&#128065;&#65039; N&#225;hled</a>
   <% if (navVillageId) { %>
-  <a href="/village/<%= navVillageId %>" class="<%= currentPage === 'village' || currentPage === 'townhall' || currentPage === 'building' ? 'active' : '' %>">🏘️ <%= globalVillage.name %></a>
+  <a href="/village/<%= navVillageId %>" class="<%= currentPage === 'village' || currentPage === 'townhall' || currentPage === 'building' ? 'active' : '' %>">&#127960;&#65039; <%= globalVillage.name %></a>
   <% } %>
-  <a href="<%= navWorldId ? '/world/' + navWorldId + '/map' : '/game' %>" class="<%= currentPage === 'map' ? 'active' : '' %>">🗺️ Mapa</a>
-  <a href="<%= navWorldId ? '/world/' + navWorldId + '/ranking' : '/game' %>" class="<%= currentPage === 'ranking' ? 'active' : '' %>">🏆 Žebříček</a>
-  <a href="/messages" class="<%= currentPage === 'messages' ? 'active' : '' %>">✉️ Zprávy<% if (globalUnreadCount > 0) { %> <span class="nav-badge"><%= globalUnreadCount %></span><% } %></a>
-  <a href="/notifications" class="<%= currentPage === 'notifications' ? 'active' : '' %>">🔔 Oznámení</a>
+  <a href="<%= navWorldId ? '/world/' + navWorldId + '/map' : '/game' %>" class="<%= currentPage === 'map' ? 'active' : '' %>">&#128506;&#65039; Mapa</a>
+  <a href="<%= navWorldId ? '/world/' + navWorldId + '/ranking' : '/game' %>" class="<%= currentPage === 'ranking' ? 'active' : '' %>">&#127942; Zebricek<% if(typeof globalPlayerRank !== 'undefined' && globalPlayerRank > 0){ %> (<%= globalPlayerRank %>. - <%= globalVillagePoints %> B)<% } %></a>
+  <a href="/messages" class="<%= currentPage === 'messages' ? 'active' : '' %>">&#9993;&#65039; Zpravy<% if (globalUnreadCount > 0) { %> <span class="nav-badge"><%= globalUnreadCount %></span><% } %></a>
+  <a href="/notifications" class="<%= currentPage === 'notifications' ? 'active' : '' %>">&#128276; Oznameni</a>
+<!-- DEBUG: rank=<%= typeof globalPlayerRank !== "undefined" ? globalPlayerRank : "UNDEFINED" %> pts=<%= typeof globalVillagePoints !== "undefined" ? globalVillagePoints : "UNDEFINED" %> -->
 </div>

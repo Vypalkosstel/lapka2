@@ -1,11 +1,6 @@
 <%
   pageTitle = 'Žebříček – ' + world.name + ' – Divoké kmeny';
-  pageStyles = `<style>
-.tab-btn { padding: 6px 18px; font-family: Georgia,serif; font-size: 0.85rem; color: #5a3a1a; cursor: pointer; border: none; background: transparent; border-bottom: 2px solid transparent; margin-bottom: -2px; }
-.tab-btn.active { color: #3d1f00; border-bottom-color: #c8961e; font-weight: bold; background: rgba(200,150,30,0.1); }
-.my-row td { background: rgba(200,150,30,0.2) !important; font-weight: bold; }
-.rank-medal { font-size: 1.1rem; }
-</style>`;
+  pageStyles = '<style>.tab-btn { padding: 6px 18px; font-family: Georgia,serif; font-size: 0.85rem; color: #5a3a1a; cursor: pointer; border: none; background: transparent; border-bottom: 2px solid transparent; margin-bottom: -2px; }.tab-btn.active { color: #3d1f00; border-bottom-color: #c8961e; font-weight: bold; background: rgba(200,150,30,0.1); }.my-row td { background: rgba(200,150,30,0.2) !important; font-weight: bold; }.rank-medal { font-size: 1.1rem; }</style>';
 %>
 <%- include('header') %>
 <%- include('content_top') %>
@@ -27,15 +22,16 @@
       <table class="vis nowrap" style="width:100%;">
         <tbody>
         <tr>
-          <th>#</th><th>Hráč</th><th>Vesnice</th><th>Body</th><th>Pozice</th>
+          <th>Místo</th><th>Hráč</th><th>Kmen</th><th>Body</th><th>Vesnice</th><th>Body/Vesnice</th>
         </tr>
         <% ranking.forEach(function(v,i) { %>
-        <tr class="<%= v.user_id===myUserId?'my-row':'' %>">
-          <td><% if(i===0){ %><span class="rank-medal">🥇</span><% }else if(i===1){ %><span class="rank-medal">🥈</span><% }else if(i===2){ %><span class="rank-medal">🥉</span><% }else{ %><%= i+1 %><% } %></td>
+        <tr class="<%= v.userId===myUserId?'my-row':'' %>">
+          <td><% if(i===0){ %><span class="rank-medal">🥇</span><% }else if(i===1){ %><span class="rank-medal">🥈</span><% }else if(i===2){ %><span class="rank-medal">🥉</span><% }else{ %><%= i+1 %>.<% } %></td>
           <td><a href="/profile/<%= v.userId %>" style="color:#3d1f00;font-weight:bold;"><%= v.username %></a></td>
-          <td><a href="/world/<%= world.id %>/map?cx=<%= v.x %>&cy=<%= v.y %>" style="color:#8B4513;"><%= v.name %></a></td>
+          <td><% if(v.tribe){ %><a href="/world/<%= world.id %>/tribes" style="color:#5a3a1a;">[<%= v.tribe.tag %>]</a><% }else{ %><span class="inactive">–</span><% } %></td>
           <td><strong><%= v.totalPoints %></strong></td>
-          <td>[<%= v.x %>, <%= v.y %>]</td>
+          <td><%= v.villageCount %></td>
+          <td><%= v.avgPoints %></td>
         </tr>
         <% }) %>
         </tbody>
