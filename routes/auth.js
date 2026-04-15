@@ -175,7 +175,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
 const Database = require('better-sqlite3');
-const db = new Database('/var/www/lapka2-game/game.sqlite');
+const db = new Database('./game.sqlite');
 db.exec('CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, password TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)');
 db.exec('CREATE TABLE IF NOT EXISTS worlds (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, speed INTEGER DEFAULT 1, active INTEGER DEFAULT 1)');
 db.exec('CREATE TABLE IF NOT EXISTS barbarian_attacks (id INTEGER PRIMARY KEY AUTOINCREMENT, attacker_village_id INTEGER, barb_village_id INTEGER, units_sent TEXT, arrive_time INTEGER, status TEXT DEFAULT \'traveling\', created_at INTEGER)');
@@ -199,6 +199,7 @@ db.exec('CREATE TABLE IF NOT EXISTS tribe_members (id INTEGER PRIMARY KEY AUTOIN
 db.exec('CREATE TABLE IF NOT EXISTS tribe_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, tribe_id INTEGER, user_id INTEGER, message TEXT, created_at INTEGER)');
 db.exec('CREATE TABLE IF NOT EXISTS tribe_diplomacy (id INTEGER PRIMARY KEY AUTOINCREMENT, tribe1_id INTEGER, tribe2_id INTEGER, status TEXT, created_at INTEGER)');
 db.exec('CREATE TABLE IF NOT EXISTS barbarian_villages (id INTEGER PRIMARY KEY AUTOINCREMENT, world_id INTEGER, name TEXT, x INTEGER, y INTEGER, points INTEGER DEFAULT 26, wall_level INTEGER DEFAULT 0, wood REAL DEFAULT 500, clay REAL DEFAULT 500, iron REAL DEFAULT 500, last_updated INTEGER DEFAULT 0, buildings TEXT, loyalty INTEGER DEFAULT 100)');
+db.exec('CREATE TABLE IF NOT EXISTS player_items (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id INTEGER NOT NULL, item_id TEXT NOT NULL, instance_id INTEGER DEFAULT 0, amount INTEGER DEFAULT 1, is_new INTEGER DEFAULT 1, expires_at INTEGER DEFAULT NULL, created_at INTEGER DEFAULT (strftime(\'%s\',\'now\')), FOREIGN KEY (player_id) REFERENCES users(id))');
 const world = db.prepare('SELECT id FROM worlds WHERE slug = ?').get('s1');
 if (!world) { db.prepare('INSERT INTO worlds (name, slug, speed) VALUES (?, ?, ?)').run('Svět 1', 's1', 1); }
 function initVillage(villageId) {
@@ -681,7 +682,7 @@ router.get('/game', requireLogin, (req, res) => {
   const unreadCountG = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   res.render('game', { username: req.session.username, villages: villagesWithPoints, unreadCount: unreadCountG });
 });
-router.get('/village/:id', requireLogin, (req, res) => {
+router.get('/village/:id', requireLogin, async (req, res) => {
   const village = db.prepare('SELECT v.*, w.name as world_name, w.speed as world_speed FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
   if (!village) return res.redirect('/game');
   initVillage(village.id);
@@ -718,7 +719,9 @@ router.get('/village/:id', requireLogin, (req, res) => {
   const villageBuildQueue = db.prepare('SELECT * FROM build_queue WHERE village_id = ? ORDER BY finish_time').all(village.id);
   const villageOutgoingSupport = db.prepare("SELECT s.*, COALESCE(v.name, bv.name, 'Neznámá vesnice') as target_name FROM support s LEFT JOIN villages v ON (s.to_village_id > 0 AND s.to_village_id = v.id) LEFT JOIN barbarian_villages bv ON (s.to_barb_village_id > 0 AND s.to_barb_village_id = bv.id) WHERE s.from_village_id = ? AND s.status IN ('traveling','active') ORDER BY s.arrive_time").all(village.id);
   const villageTrainQueue = db.prepare('SELECT * FROM training_queue WHERE village_id = ? ORDER BY finish_time').all(village.id);
-  res.render('village', { village, resources, buildings, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, villagePoints, unreadCount, farmCap, usedPop, playerWorlds, units, villageOutgoing, villageOutgoingBarb, villageIncoming, villageReturning, villageReturningBarb, incomingSupport: villageIncomingSupport, villageBuildQueue, villageTrainQueue, villageOutgoingSupport });
+  const { getPlayerItems, CATEGORIES } = require('./inventoryRoutes');
+  const inventoryItems = getPlayerItems(req.session.userId, db);
+  res.render('village', { village, resources, buildings, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, villagePoints, unreadCount, farmCap, usedPop, playerWorlds, units, villageOutgoing, villageOutgoingBarb, villageIncoming, villageReturning, villageReturningBarb, incomingSupport: villageIncomingSupport, villageBuildQueue, villageTrainQueue, villageOutgoingSupport, inventoryItems, inventoryCategories: CATEGORIES });
 });
 router.post('/village/:id/upgrade', requireLogin, (req, res) => {
   const { building_type } = req.body;

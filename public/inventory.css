@@ -1,0 +1,371 @@
+/* ============================================================
+   inventory.css  —  Tribal Wars Clone Inventory Popup
+   ============================================================ */
+
+/* ── Trigger button (questlog_placeholder area) ─────────────── */
+#inventory-trigger {
+  display: inline-block;
+  cursor: pointer;
+  padding: 1px 4px;
+  font-size: 12px;
+  color: #5d3b1e;
+  text-decoration: none;
+}
+#inventory-trigger:hover { color: #a0522d; }
+#inventory-badge {
+  display: inline-block;
+  background: #8b1a1a;
+  color: #f4e4bc;
+  font-size: 10px;
+  font-weight: bold;
+  border-radius: 8px;
+  padding: 0 5px;
+  margin-left: 2px;
+  vertical-align: top;
+  line-height: 15px;
+  min-width: 14px;
+  text-align: center;
+}
+
+/* ── Overlay backdrop ────────────────────────────────────────── */
+#inventory-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 13900;
+}
+#inventory-backdrop.visible { display: block; }
+
+/* ── Main popup ──────────────────────────────────────────────── */
+.inventory-popup {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 840px;
+  max-width: 98vw;
+  max-height: 90vh;
+  background: url('https://dsen.innogamescdn.com/asset/7a4e5b5/graphic/parchment_top.png') top center no-repeat,
+              url('https://dsen.innogamescdn.com/asset/7a4e5b5/graphic/parchment_bot.png') bottom center no-repeat,
+              #f4e4bc;
+  border: 2px solid #7d510f;
+  box-shadow: 0 6px 32px rgba(0,0,0,.5);
+  z-index: 14000;
+  flex-direction: column;
+  border-radius: 2px;
+  font-family: 'Verdana', 'Geneva', sans-serif;
+  font-size: 12px;
+  color: #3b1f00;
+}
+.inventory-popup.visible { display: flex; }
+
+/* ── Header ──────────────────────────────────────────────────── */
+.inv-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px 5px;
+  border-bottom: 1px solid #c8a86a;
+  background: linear-gradient(180deg, #d4a654 0%, #b8842e 100%);
+  flex-shrink: 0;
+}
+.inv-title {
+  font-size: 14px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 1px 1px 2px rgba(0,0,0,.5);
+  margin: 0;
+  letter-spacing: .5px;
+}
+.inv-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.inv-search,
+.inv-cat-filter {
+  height: 22px;
+  font-size: 11px;
+  padding: 1px 4px;
+  border: 1px solid #7d510f;
+  background: #fff9ee;
+  color: #3b1f00;
+  border-radius: 2px;
+  outline: none;
+}
+.inv-search        { width: 140px; }
+.inv-cat-filter    { width: 130px; }
+.inv-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: #7d3000;
+  color: #f4e4bc;
+  border-radius: 2px;
+  font-size: 14px;
+  text-decoration: none;
+  line-height: 1;
+  border: 1px solid #5a2000;
+}
+.inv-close-btn:hover { background: #a04000; }
+
+/* ── Body split ──────────────────────────────────────────────── */
+.inv-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ── Left: item grid ─────────────────────────────────────────── */
+.inv-grid-wrap {
+  display: flex;
+  flex-direction: column;
+  width: 68%;
+  border-right: 1px solid #c8a86a;
+  padding: 8px;
+  overflow: hidden;
+}
+.inv-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-content: flex-start;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding-bottom: 4px;
+}
+.inv-empty-msg {
+  color: #8b6914;
+  font-style: italic;
+  padding: 20px;
+  width: 100%;
+  text-align: center;
+}
+
+/* ── Item slot ───────────────────────────────────────────────── */
+.inv-slot {
+  width: 62px;
+  height: 62px;
+  border: 1px solid #c8a86a;
+  background: #fffaec;
+  cursor: pointer;
+  position: relative;
+  border-radius: 2px;
+  box-sizing: border-box;
+  transition: border-color .15s, box-shadow .15s;
+  flex-shrink: 0;
+}
+.inv-slot:hover {
+  border-color: #8b1a1a;
+  box-shadow: 0 0 4px rgba(139,26,26,.4);
+}
+.inv-slot.selected {
+  border-color: #8b1a1a;
+  background: #fff0cc;
+  box-shadow: 0 0 0 2px rgba(139,26,26,.35);
+}
+.inv-slot img {
+  width: 48px;
+  height: 48px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+}
+.inv-slot-count {
+  position: absolute;
+  bottom: 2px;
+  right: 3px;
+  font-size: 10px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+  line-height: 1;
+}
+.inv-slot-new {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  background: #8b1a1a;
+  color: #f4e4bc;
+  font-size: 9px;
+  font-weight: bold;
+  border-radius: 2px;
+  padding: 0 3px;
+  line-height: 14px;
+}
+
+/* Rarity glow */
+.inv-slot.rarity-1 { border-color: #9acd32; }
+.inv-slot.rarity-2 { border-color: #1e90ff; }
+.inv-slot.rarity-3 { border-color: #9400d3; }
+.inv-slot.rarity-4 { border-color: #ffd700; box-shadow: 0 0 6px rgba(255,215,0,.5); }
+
+/* ── Pagination ──────────────────────────────────────────────── */
+.inv-pagination {
+  flex-shrink: 0;
+  padding: 5px 0 2px;
+  text-align: center;
+  font-size: 11px;
+  color: #5d3b1e;
+}
+.inv-pagination a {
+  display: inline-block;
+  padding: 1px 6px;
+  margin: 0 1px;
+  border: 1px solid #c8a86a;
+  background: #fff9ee;
+  color: #5d3b1e;
+  text-decoration: none;
+  border-radius: 2px;
+}
+.inv-pagination a:hover { background: #f4e4bc; }
+.inv-pagination strong {
+  display: inline-block;
+  padding: 1px 6px;
+  margin: 0 1px;
+  background: #7d510f;
+  color: #f4e4bc;
+  border-radius: 2px;
+}
+
+/* ── Right: detail panel ─────────────────────────────────────── */
+.inv-detail {
+  width: 32%;
+  padding: 10px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: rgba(255,250,230,.4);
+}
+.inv-detail-placeholder {
+  text-align: center;
+  color: #8b6914;
+  font-style: italic;
+  padding: 30px 10px;
+}
+.inv-detail-placeholder img {
+  display: block;
+  margin: 0 auto 10px;
+  width: 64px;
+  height: 64px;
+  opacity: .4;
+}
+
+/* Detail head */
+.inv-detail-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #c8a86a;
+}
+.inv-detail-head img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border: 1px solid #c8a86a;
+  background: #fffaec;
+  padding: 2px;
+  border-radius: 2px;
+}
+.inv-detail-meta { flex: 1; min-width: 0; }
+.inv-detail-name {
+  font-weight: bold;
+  font-size: 12px;
+  color: #3b1f00;
+  line-height: 1.3;
+  margin-bottom: 2px;
+}
+.inv-detail-type { font-size: 10px; color: #6b4226; }
+.inv-detail-cat  { font-size: 10px; color: #6b4226; }
+.inv-detail-count {
+  font-size: 11px;
+  color: #5d3b1e;
+  margin-top: 3px;
+  font-weight: bold;
+}
+
+/* Rarity badge */
+.rarity-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: bold;
+  padding: 0 5px;
+  border-radius: 3px;
+  margin-top: 3px;
+  line-height: 16px;
+}
+.rarity-1 .rarity-badge { background:#e8ffc8; color:#4a7000; border:1px solid #9acd32; }
+.rarity-2 .rarity-badge { background:#d0eaff; color:#004a9a; border:1px solid #1e90ff; }
+.rarity-3 .rarity-badge { background:#f0d0ff; color:#5a009a; border:1px solid #9400d3; }
+.rarity-4 .rarity-badge { background:#fff8cc; color:#806000; border:1px solid #ffd700; }
+
+/* Detail descriptions */
+.inv-detail-desc {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #3b1f00;
+  margin-bottom: 8px;
+  flex: 1;
+}
+.inv-detail-desc p { margin: 0 0 5px; }
+
+/* Amount selector */
+.inv-amount-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 7px;
+  font-size: 11px;
+}
+.inv-amount-row select {
+  height: 22px;
+  font-size: 11px;
+  border: 1px solid #7d510f;
+  background: #fff9ee;
+  padding: 0 4px;
+  border-radius: 2px;
+}
+
+/* Action buttons */
+.inv-detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.inv-btn {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  border: 1px solid #7d510f;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #deb86e 0%, #c89040 100%);
+  color: #3b1f00;
+  text-decoration: none;
+  box-sizing: border-box;
+  transition: filter .15s;
+}
+.inv-btn:hover   { filter: brightness(1.1); }
+.inv-btn.danger  { background: linear-gradient(180deg, #e07070 0%, #b03030 100%); color: #fff; border-color: #8b1a1a; }
+.inv-btn:disabled { opacity: .5; cursor: default; }
+
+/* ── Loading spinner ─────────────────────────────────────────── */
+.inv-loading {
+  text-align: center;
+  padding: 30px;
+  color: #8b6914;
+}

@@ -25,6 +25,9 @@
   <link rel="shortcut icon" href="https://dscs.innogamescdn.com/asset/7d1f39b6/graphic/favicon-32x32.webp">
   <link rel="stylesheet" type="text/css" href="/game.css">
   <link rel="stylesheet" type="text/css" href="/overview.css">
+  <link rel="stylesheet" href="/inventory.css">
+  <link rel="stylesheet" href="/quests.css">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <%- _pageStyles %>
 </head>
 <body id="ds_body" class="desktop" dir="ltr">
@@ -32,7 +35,10 @@
 <div class="top_bar"><div class="bg_left"></div><div class="bg_right"></div></div>
 <div class="top_shadow"></div>
 <div class="top_background"></div>
-<div class="questlog_placeholder">&nbsp;</div>
+<div class="questlog_placeholder"></div>
+<a href="#" id="inventory-trigger" title="Inventář" style="position:fixed; top:8px; right:10px; z-index:9999; background:#7d510f; color:#f4e4bc; padding:3px 8px; border-radius:3px; font-size:12px; text-decoration:none;">
+  🎒 Inventář <span id="inventory-badge" style="display:none; background:#8b1a1a; color:#fff; border-radius:8px; padding:0 5px; margin-left:2px;">0</span>
+</a>
 
 <table id="main_layout" cellspacing="0">
   <tbody>

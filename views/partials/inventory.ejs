@@ -1,0 +1,57 @@
+<%
+const _items = typeof inventoryItems !== 'undefined' ? inventoryItems : [];
+const _cats  = typeof inventoryCategories !== 'undefined' ? inventoryCategories : {};
+%>
+
+<div id="inventory_popup" class="inventory-popup hidden">
+  <div class="inv-header">
+    <h3 class="inv-title">Inventář</h3>
+    <div class="inv-header-actions">
+      <input type="text"  id="inv-search"    class="inv-search"    placeholder="Hledat předměty…" />
+      <select             id="inv-cat-filter" class="inv-cat-filter">
+        <option value="">Všechny kategorie</option>
+        <% Object.entries(_cats).forEach(([id, name]) => { %>
+          <option value="<%= id %>"><%= name %></option>
+        <% }); %>
+      </select>
+      <a href="#" id="inv-close" class="inv-close-btn" title="Zavřít">✕</a>
+    </div>
+  </div>
+
+  <div class="inv-body">
+    <!-- Left: item grid -->
+    <div class="inv-grid-wrap">
+      <div class="inv-grid" id="inv-grid">
+        <div class="inv-empty-msg" id="inv-empty-msg">Inventář je prázdný.</div>
+      </div>
+      <div class="inv-pagination" id="inv-pagination"></div>
+    </div>
+
+    <!-- Right: detail panel -->
+    <div class="inv-detail" id="inv-detail">
+      <div class="inv-detail-placeholder">
+        <img src="https://dsen.innogamescdn.com/asset/7a4e5b5/graphic/inventory/placeholder.png" alt="" onerror="this.style.display='none'">
+        <p>Vyberte předmět pro zobrazení detailů.</p>
+      </div>
+      <div class="inv-detail-content" id="inv-detail-content" style="display:none">
+        <div class="inv-detail-head">
+          <img id="inv-detail-img" src="" alt="" />
+          <div class="inv-detail-meta">
+            <div class="inv-detail-name"  id="inv-detail-name"></div>
+            <div class="inv-detail-type"  id="inv-detail-type"></div>
+            <div class="inv-detail-cat"   id="inv-detail-cat"></div>
+            <div class="inv-detail-count" id="inv-detail-count"></div>
+          </div>
+        </div>
+        <div class="inv-detail-desc" id="inv-detail-desc"></div>
+        <div class="inv-detail-actions" id="inv-detail-actions"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Seed inventory data from server -->
+<script>
+window.__INV_DATA__ = <%- JSON.stringify(_items) %>;
+window.__INV_CATS__ = <%- JSON.stringify(_cats) %>;
+</script>

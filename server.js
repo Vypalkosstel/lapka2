@@ -17,6 +17,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(session({ store: new SQLiteStore({ db: 'sessions.sqlite', dir: './' }), secret: 'divokekmeny2024', resave: false, saveUninitialized: false, cookie: { maxAge: 604800000, secure: false } }));
 const authRoutes = require('./routes/auth');
 app.use('/', authRoutes);
+app.use('/api/inventory', require('./routes/inventoryRoutes'));
+app.use('/api/quest', require('./routes/questRoutes'));
 
 app.use(function(err, req, res, next) {
   console.error('EJS ERROR in:', err.message);
