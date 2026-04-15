@@ -5,9 +5,16 @@ const path = require('path');
 const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+app.set('trust proxy', 1);
+app.use((req, res, next) => {
+  if (req.headers['x-forwarded-proto'] === 'http') {
+    return res.redirect(301, 'https://' + req.headers.host + req.url);
+  }
+  next();
+});
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
-app.use(session({ store: new SQLiteStore({ db: 'sessions.sqlite', dir: './' }), secret: 'divokekmeny2024', resave: false, saveUninitialized: false, cookie: { maxAge: 604800000 } }));
+app.use(session({ store: new SQLiteStore({ db: 'sessions.sqlite', dir: './' }), secret: 'divokekmeny2024', resave: false, saveUninitialized: false, cookie: { maxAge: 604800000, secure: false } }));
 const authRoutes = require('./routes/auth');
 app.use('/', authRoutes);
 

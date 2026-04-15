@@ -21,9 +21,23 @@
                 <table class="box menu nowrap">
                   <tbody><tr id="menu_row2">
                     <td style="white-space:nowrap;" id="menu_row2_village" class="firstcell box-item icon-box nowrap">
+                      <%
+                        const _wv = typeof globalWorldVillages !== 'undefined' ? globalWorldVillages : [];
+                        const _vi = _wv.findIndex(v => v.id === (_ct_village ? _ct_village.id : -1));
+                        const _prevV = _vi > 0 ? _wv[_vi - 1] : (_wv.length > 1 ? _wv[_wv.length - 1] : null);
+                        const _nextV = _vi < _wv.length - 1 ? _wv[_vi + 1] : (_wv.length > 1 ? _wv[0] : null);
+                        const _curPath = typeof currentPath !== 'undefined' ? currentPath : '';
+                        const _isMap = typeof currentPage !== 'undefined' && currentPage === 'map';
+                        const _navPath = function(v) {
+                          if (_isMap) return '/world/' + (_ct_village ? _ct_village.world_id : '') + '/map?cx=' + v.x + '&cy=' + v.y + '&vid=' + v.id;
+                          return '/village/' + v.id + _curPath;
+                        };
+                      %>
+                      <% if(_prevV){ %><a href="<%= _navPath(_prevV) %>" title="<%= _prevV.name %>" style="color:#000;font-size:1.1rem;margin-right:3px;font-weight:bold;">◀</a><% } %>
                       <a class="nowrap" href="/village/<%= _ct_village ? _ct_village.id : '#' %>">
                         <span class="icon header village"></span><%= _ct_village ? _ct_village.name : '' %>
                       </a>
+                      <% if(_nextV){ %><a href="<%= _navPath(_nextV) %>" title="<%= _nextV.name %>" style="color:#000;font-size:1.1rem;margin-left:3px;font-weight:bold;">▶</a><% } %>
                     </td>
                     <td class="box-item" style="padding-right:6px;">
                       <b class="nowrap">(<%= _ct_village ? _ct_village.x : '' %>|<%= _ct_village ? _ct_village.y : '' %>)</b>

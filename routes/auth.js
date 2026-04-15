@@ -611,6 +611,12 @@ router.use((req, res, next) => {
     res.locals.globalFarmCap = globalFarmCap;
     res.locals.globalUsedPop = globalUsedPop;
     res.locals.globalPlayerWorlds = playerWorlds;
+    if (currentVillage) {
+      const worldVillages = db.prepare('SELECT id, name, x, y FROM villages WHERE user_id = ? AND world_id = ? ORDER BY id').all(userId, currentVillage.world_id);
+      res.locals.globalWorldVillages = worldVillages;
+    } else {
+      res.locals.globalWorldVillages = [];
+    }
     res.locals.globalUnreadCount = unreadCount;
     const unreadNotif = db.prepare('SELECT COUNT(*) as c FROM battle_reports WHERE (defender_user_id = ? OR attacker_user_id = ?) AND read = 0').get(userId, userId).c;
     res.locals.globalUnreadNotif = unreadNotif;
@@ -1257,7 +1263,7 @@ router.get('/village/:id/reports', requireLogin, (req, res) => {
 router.get('/village/:id/reports/:reportId', requireLogin, (req, res) => {
   const village = db.prepare('SELECT v.*, w.name as world_name FROM villages v JOIN worlds w ON v.world_id = w.id WHERE v.id = ? AND v.user_id = ?').get(req.params.id, req.session.userId);
   if (!village) return res.redirect('/game');
-  const report = db.prepare("SELECT r.*, COALESCE(av.name, bav.name, 'Barbarská vesnice') as attacker_village_name, COALESCE(dv.name, bdv.name, 'Barbarská vesnice') as defender_village_name, COALESCE(au.username,'Barbaři') as attacker_name, COALESCE(du.username,'Barbaři') as defender_name FROM battle_reports r LEFT JOIN villages av ON r.attacker_village_id = av.id LEFT JOIN barbarian_villages bav ON r.attacker_village_id = bav.id LEFT JOIN villages dv ON r.defender_village_id = dv.id LEFT JOIN barbarian_villages bdv ON r.defender_village_id = bdv.id LEFT JOIN users au ON r.attacker_user_id = au.id LEFT JOIN users du ON r.defender_user_id = du.id WHERE r.id = ? AND (r.attacker_user_id = ? OR r.defender_user_id = ?)").get(req.params.reportId, req.session.userId, req.session.userId);
+  const report = db.prepare("SELECT r.*, COALESCE(av.name, bav.name, 'Barbarská vesnice') as attacker_village_name, COALESCE(dv.name, bdv.name, 'Barbarská vesnice') as defender_village_name, COALESCE(au.username,'Barbaři') as attacker_name, COALESCE(du.username,'Barbaři') as defender_name, COALESCE(av.x, bav.x, 0) as attacker_village_x, COALESCE(av.y, bav.y, 0) as attacker_village_y, COALESCE(dv.x, bdv.x, 0) as defender_village_x, COALESCE(dv.y, bdv.y, 0) as defender_village_y FROM battle_reports r LEFT JOIN villages av ON r.attacker_village_id = av.id LEFT JOIN barbarian_villages bav ON r.attacker_village_id = bav.id LEFT JOIN villages dv ON r.defender_village_id = dv.id LEFT JOIN barbarian_villages bdv ON r.defender_village_id = bdv.id LEFT JOIN users au ON r.attacker_user_id = au.id LEFT JOIN users du ON r.defender_user_id = du.id WHERE r.id = ? AND (r.attacker_user_id = ? OR r.defender_user_id = ?)").get(req.params.reportId, req.session.userId, req.session.userId);
   if (!report) return res.redirect('/village/' + village.id + '/reports');
   const unreadCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   req.session.worldId = village.world_id;
