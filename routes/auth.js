@@ -353,28 +353,30 @@ function processBuildQueue(villageId) {
 
 
 const BUILDING_COSTS = {
-  townhall:  { wood: 90,  clay: 80,  iron: 70,  factor: 1.249 },
-  wood_camp: { wood: 50,  clay: 60,  iron: 40,  factor: 1.163 },
-  clay_pit:  { wood: 65,  clay: 50,  iron: 40,  factor: 1.163 },
-  iron_mine: { wood: 75,  clay: 65,  iron: 70,  factor: 1.163 },
-  farm:      { wood: 45,  clay: 40,  iron: 30,  factor: 1.2865 },
-  warehouse: { wood: 60,  clay: 50,  iron: 40,  factor: 1.232 },
-  market:    { wood: 100, clay: 100, iron: 100, factor: 1.26  },
-  barracks:  { wood: 200, clay: 170, iron: 90,  factor: 1.26  },
-  smithy:    { wood: 220, clay: 180, iron: 240, factor: 1.26  },
-  stable:    { wood: 270, clay: 240, iron: 260, factor: 1.26  },
-  workshop:  { wood: 300, clay: 240, iron: 260, factor: 1.26  },
-  statue:    { wood: 220, clay: 220, iron: 220, factor: 1.26  },
-  manor:     { wood: 15000, clay: 25000, iron: 18000, factor: 1.26 },
-  wall:      { wood: 50,  clay: 100, iron: 20,  factor: 1.26  }
+  townhall:  { wood: 90,  clay: 80,  iron: 70,  wf: 1.26,  cf: 1.275, If: 1.26  },
+  wood_camp: { wood: 50,  clay: 60,  iron: 40,  wf: 1.25,  cf: 1.275, If: 1.245 },
+  clay_pit:  { wood: 65,  clay: 50,  iron: 40,  wf: 1.27,  cf: 1.265, If: 1.24  },
+  iron_mine: { wood: 75,  clay: 65,  iron: 70,  wf: 1.252, cf: 1.275, If: 1.24  },
+  farm:      { wood: 45,  clay: 40,  iron: 30,  wf: 1.3,   cf: 1.32,  If: 1.29  },
+  warehouse: { wood: 60,  clay: 50,  iron: 40,  wf: 1.265, cf: 1.27,  If: 1.245 },
+  market:    { wood: 100, clay: 100, iron: 100, wf: 1.26,  cf: 1.275, If: 1.26  },
+  barracks:  { wood: 200, clay: 170, iron: 90,  wf: 1.26,  cf: 1.28,  If: 1.26  },
+  smithy:    { wood: 220, clay: 180, iron: 240, wf: 1.26,  cf: 1.275, If: 1.26  },
+  stable:    { wood: 270, clay: 240, iron: 260, wf: 1.26,  cf: 1.275, If: 1.26  },
+  workshop:  { wood: 300, clay: 240, iron: 260, wf: 1.26,  cf: 1.275, If: 1.26  },
+  statue:    { wood: 220, clay: 220, iron: 220, wf: 1.26,  cf: 1.275, If: 1.26  },
+  courtyard: { wood: 10,  clay: 40,  iron: 30,  wf: 1.26,  cf: 1.275, If: 1.26  },
+  hiding_place:{ wood: 50, clay: 60, iron: 50,  wf: 1.25,  cf: 1.25,  If: 1.25  },
+  manor:     { wood: 15000, clay: 25000, iron: 18000, wf: 1.26, cf: 1.275, If: 1.26 },
+  wall:      { wood: 50,  clay: 100, iron: 20,  wf: 1.26,  cf: 1.275, If: 1.26  }
 };
 
 function getBuildingCost(type, level) {
-  const c = BUILDING_COSTS[type] || { wood: 50, clay: 50, iron: 30, factor: 1.26 };
+  const c = BUILDING_COSTS[type] || { wood: 50, clay: 50, iron: 30, wf: 1.26, cf: 1.26, If: 1.26 };
   return {
-    wood:  Math.round(c.wood  * Math.pow(c.factor, level - 1)),
-    clay:  Math.round(c.clay  * Math.pow(c.factor, level - 1)),
-    iron:  Math.round(c.iron  * Math.pow(c.factor, level - 1))
+    wood:  Math.round(c.wood  * Math.pow(c.wf || 1.26, level - 1)),
+    clay:  Math.round(c.clay  * Math.pow(c.cf || 1.26, level - 1)),
+    iron:  Math.round(c.iron  * Math.pow(c.If || 1.26, level - 1)),
   };
 }
 
@@ -412,8 +414,7 @@ function getHidingCapacity(level) {
 
 
 const RESEARCH = {
-  spear:      { name: 'Kopí',              icon: '🗡️',  wood: 220,  clay: 180,  iron: 220,  time: 3600,  smithy_req: 0,  stable_req: 0,  barracks_req: 0, workshop_req: 0 },
-  sword:      { name: 'Meč',               icon: '⚔️',  wood: 260,  clay: 240,  iron: 380,  time: 7200,  smithy_req: 0,  stable_req: 0,  barracks_req: 0, workshop_req: 0 },
+  // spear a sword nejsou v RESEARCH - jsou dostupné od začátku bez výzkumu
   axe:        { name: 'Sekera',            icon: '🪓',  wood: 700,  clay: 840,  iron: 820,  time: 3600,  smithy_req: 2,  stable_req: 0,  barracks_req: 0, workshop_req: 0 },
   archer:     { name: 'Lučištník',         icon: '🏹',  wood: 800,  clay: 800,  iron: 800,  time: 7200,  smithy_req: 5,  stable_req: 0,  barracks_req: 5, workshop_req: 0 },
   spy:        { name: 'Špeh',              icon: '🕵️', wood: 560,  clay: 480,  iron: 480,  time: 3600,  smithy_req: 0,  stable_req: 1,  barracks_req: 0, workshop_req: 0 },

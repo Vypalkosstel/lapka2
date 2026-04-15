@@ -3,27 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/jpeg" href="/favicon.png">
-<title>Divoké kmeny</title>
+<title>Klidné kmeny</title>
 <link rel="stylesheet" href="/styles.css">
 <style>
-.overview-wrap { max-width: 600px; margin: 90px auto 0; padding: 16px; }
-.world-section { margin-bottom: 24px; }
-.world-title { color: #f5d78e; font-size: 0.9rem; text-shadow: 1px 1px 2px #000; margin-bottom: 10px; border-bottom: 1px solid #8B6914; padding-bottom: 6px; }
-.village-row { display: flex; align-items: center; gap: 12px; background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 1px solid #8B6914; border-radius: 4px; padding: 10px 14px; margin-bottom: 8px; text-decoration: none; color: #3d1f00; transition: border-color 0.15s; }
-.village-row:hover { border-color: #c8961e; }
-.village-row-icon { font-size: 1.6rem; }
-.village-row-info { flex: 1; }
-.village-row-info h3 { font-size: 0.9rem; color: #3d1f00; margin-bottom: 2px; }
-.village-row-info p { font-size: 0.75rem; color: #5a3a1a; }
-.village-row-points { font-size: 0.85rem; color: #8B4513; font-weight: bold; text-align: right; }
-.village-row-pos { font-size: 0.75rem; color: #888; text-align: right; }
-.btn-add-world { display: block; text-align: center; background: linear-gradient(180deg,#a0622a,#6b3a10); border: 1px solid #c8961e; color: #f5d78e; padding: 8px; border-radius: 4px; text-decoration: none; font-family: Georgia,serif; font-size: 0.82rem; margin-top: 8px; }
+.world-select-wrap { max-width: 480px; margin: 120px auto 0; padding: 24px; text-align: center; }
+.world-select-wrap h1 { color: #fff8dc; font-size: 2.2rem; text-shadow: 2px 2px 6px #000, 0 0 20px #c8961e; margin-bottom: 12px; font-family: Georgia,serif; letter-spacing: 2px; }
+.world-select-wrap p { color: #ffd700; font-size: 1.1rem; margin-bottom: 32px; text-shadow: 1px 1px 3px #000; }
+.world-btn { display: block; background: linear-gradient(180deg,#f4e4bc,#e8d5a0); border: 2px solid #8B6914; border-radius: 4px; padding: 14px 20px; margin-bottom: 12px; text-decoration: none; color: #3d1f00; font-family: Georgia,serif; font-size: 1rem; font-weight: bold; transition: border-color 0.15s, background 0.15s; }
+.world-btn:hover { border-color: #c8961e; background: linear-gradient(180deg,#fdf0cc,#f0e0b0); }
+.world-btn span { font-size: 0.78rem; font-weight: normal; color: #8B4513; display: block; margin-top: 3px; }
+.btn-add-world { display: block; text-align: center; background: linear-gradient(180deg,#a0622a,#6b3a10); border: 1px solid #c8961e; color: #f5d78e; padding: 10px; border-radius: 4px; text-decoration: none; font-family: Georgia,serif; font-size: 0.85rem; margin-top: 20px; }
 .btn-add-world:hover { background: linear-gradient(180deg,#c07a35,#8b4a15); }
 </style>
 </head>
 <body>
-<%- include('header') %>
-<div class="overview-wrap">
+<div class="world-select-wrap">
+  <h1>⚔️ Klidné kmeny</h1>
+  <p>Vyber si svět do kterého chceš vstoupit</p>
   <%
   const worldMap = {};
   villages.forEach(v => {
@@ -32,37 +28,15 @@
   });
   %>
   <% if (villages.length === 0) { %>
-  <div style="text-align:center;color:#f5d78e;padding:40px">
-    <p style="font-size:1.1rem;margin-bottom:16px">Nejsi v žádném světě.</p>
-    <a href="/join" class="btn-add-world" style="max-width:200px;margin:0 auto">⚔️ Vstoupit do světa</a>
-  </div>
+    <a href="/join" class="btn-add-world">⚔️ Vstoupit do světa</a>
   <% } %>
-
   <% Object.values(worldMap).forEach(world => { %>
-  <div class="world-section">
-    <div class="world-title">
+    <a href="/village/<%= world.villages[0].id %>" class="world-btn">
       🌍 <%= world.name %>
-      &nbsp;·&nbsp;
-      <a href="/world/<%= world.id %>/map" style="color:#c8961e;font-size:0.78rem">🗺️ Mapa</a>
-      &nbsp;·&nbsp;
-      <a href="/world/<%= world.id %>/ranking" style="color:#c8961e;font-size:0.78rem">🏆 Žebříček</a>
-    </div>
-    <% world.villages.forEach(v => { %>
-    <a href="/village/<%= v.id %>" class="village-row">
-      <div class="village-row-icon">🏘️</div>
-      <div class="village-row-info">
-        <h3><%= v.name %></h3>
-        <p>Svět: <%= v.world_name %></p>
-      </div>
-      <div>
-        <div class="village-row-points"><%= v.points %> bodů</div>
-        <div class="village-row-pos">[<%= v.x %>, <%= v.y %>]</div>
-      </div>
+      <span><%= world.villages.length %> vesnic</span>
     </a>
-    <% }) %>
-  </div>
   <% }) %>
-
   <a href="/join" class="btn-add-world">+ Připojit se do dalšího světa</a>
 </div>
-</body></html>
+</body>
+</html>
