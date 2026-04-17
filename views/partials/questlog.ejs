@@ -3,11 +3,17 @@ const _qs = (typeof questState !== 'undefined' && questState) ? questState : [];
 const _cr = (typeof claimableRewards !== 'undefined' && claimableRewards) ? claimableRewards : [];
 const _totalRewards = _cr.length;
 const QUESTLINE_IMAGES = {
-  construction: 'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_1.png',
-  looting:      'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_2.png',
-  paladin_training: 'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_3.png',
-  diplomacy:    'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_4.png',
-  tribe:        'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_6.png',
+  construction:    'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_1.png',
+  looting:         'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_2.png',
+  paladin_training:'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_3.png',
+  paladin_revival: 'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_3.png',
+  another_paladin: 'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_3.png',
+  resources:       'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_4.png',
+  diplomacy:       'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_4.png',
+  tribe:           'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_6.png',
+  village_conquest:'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_2.png',
+  recruitment:     'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_5.png',
+  cavalry:         'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_5.png',
 };
 %>
 
@@ -129,23 +135,70 @@ const QUESTLINE_IMAGES = {
               <div class="quest-popup-content full-width">
                 <header class="quest-title"><h1>Odměny</h1></header>
                 <div class="reward-descriptions">
-                  <p>Za každou novou dosaženou úroveň u budovy získáš určité procento surovin vynaložených na tuto výstavbu.</p>
+                  <p style="margin-top:0;">Za každou novou dosaženou úroveň u budovy získáš určité procento surovin vynaložených na tuto výstavbu.</p>
+                  <p>Suroviny se udělují pouze jednou na výstavbu a za dosažení dalších úrovní prostřednictvím přebírání vesnic.</p>
+                  <p style="margin-bottom:0;">Suroviny budou poskytnuty pro aktuálně zvolenou vesnici.</p>
                 </div>
                 <div class="reward-tab-content">
-                  <% if(_cr.length > 0){ %>
+                  <%
+                    const BIMG_BASE = 'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/buildings/mid/';
+                    const BNAME = {
+                      wood:'Dřevorubec', stone:'Lom na těžbu hlíny', iron:'Železný důl',
+                      main:'Hlavní budova', barracks:'Kasárna', stable:'Stáj',
+                      market:'Tržiště', smith:'Kovárna', wall:'Hradby',
+                      storage:'Skladiště', farm:'Selský dvůr', hide:'Skrýš',
+                      snob:'Panský dvůr', garage:'Dílna', statue:'Socha'
+                    };
+                    const BIMG = {
+                      wood:'wood1', stone:'stone1', iron:'iron1', main:'main1',
+                      barracks:'barracks1', stable:'stable1', market:'market1',
+                      smith:'smith1', wall:'wall1', storage:'storage1',
+                      farm:'farm1', hide:'hide1', snob:'snob1', garage:'garage1'
+                    };
+                    // Group rewards by building
+                    const grouped = {};
+                    _cr.forEach(function(r) {
+                      if (!grouped[r.building]) grouped[r.building] = [];
+                      grouped[r.building].push(r);
+                    });
+                    const groupedEntries = Object.entries(grouped);
+                  %>
+                  <% if(groupedEntries.length > 0){ %>
                   <table class="vis" id="claimable-rewards">
                     <thead><tr>
-                      <th>Budovy</th><th>Stupeň</th><th colspan="3">Odměny</th><th></th>
+                      <th>Budovy</th>
+                      <th>Stupeň</th>
+                      <th colspan="3">Odměny</th>
+                      <th class="btn-col"></th>
+                      <th class="btn-col"></th>
                     </tr></thead>
-                    <tbody>
-                      <% _cr.forEach(function(r){ %>
+                    <tbody id="reward-system-rewards">
+                      <% groupedEntries.forEach(function(entry) {
+                          var bkey = entry[0];
+                          var rewards = entry[1];
+                          var bname = BNAME[bkey] || bkey;
+                          var bimg  = BIMG[bkey] ? BIMG_BASE + BIMG[bkey] + '.webp' : '';
+                          // Show only first (lowest level) unclaimed reward per building
+                          var r = rewards[0];
+                          var hasMultiple = rewards.length > 1;
+                      %>
                       <tr data-rid="<%= r.id %>">
-                        <td><strong><%= r.building %></strong></td>
+                        <td class="building-info" data-title="<%= bname %>">
+                          <% if(bimg){ %><img src="<%= bimg %>" class="bmain_list_img"><% } %>
+                          <a class="building-name"><%= bname %></a>
+                        </td>
                         <td><strong><%= r.level %></strong></td>
                         <td><span class="icon header wood"></span><%= r.reward ? r.reward.wood : 0 %></td>
                         <td><span class="icon header stone"></span><%= r.reward ? r.reward.stone : 0 %></td>
                         <td><span class="icon header iron"></span><%= r.reward ? r.reward.iron : 0 %></td>
                         <td><a href="#" class="btn btn-confirm-yes ql-claim-btn" data-rid="<%= r.id %>">Převzít</a></td>
+                        <td>
+                          <% if(hasMultiple){ %>
+                          <a href="#" class="btn btn-confirm-yes ql-claim-all-btn" data-building="<%= bkey %>">Převzít vše</a>
+                          <% } else { %>
+                          <a href="#" class="btn btn-confirm-yes" disabled="">Převzít vše</a>
+                          <% } %>
+                        </td>
                       </tr>
                       <% }); %>
                     </tbody>

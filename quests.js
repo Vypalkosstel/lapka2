@@ -232,7 +232,7 @@ function computeQuestState(progress={}, gameState={}) {
       const available = unlocked && prevCompleted;
       const goals = quest.goals.map(g => ({ ...g, done: alreadyDone || checkGoal(g, gameState) }));
       const allDone = goals.every(g => g.done);
-      const completed = alreadyDone || (available && allDone);
+      const completed = alreadyDone; 
       prevCompleted = completed;
       return { id:quest.id, title:quest.title, description:quest.description, available, completed, goals, rewards:quest.rewards };
     });
@@ -248,20 +248,33 @@ function computeQuestState(progress={}, gameState={}) {
   return state;
 }
 
+function genRewards(maxLevel) {
+  const t = {};
+  for (let lvl = 1; lvl <= maxLevel; lvl++) {
+    let mult;
+    if (lvl <= 10)     mult = 1;
+    else if (lvl < 20) mult = Math.pow(1.15, lvl - 10);
+    else               mult = Math.pow(1.15, 9) * Math.pow(1.25, lvl - 19);
+    t[lvl] = { wood: Math.round(150 * mult), stone: Math.round(150 * mult), iron: Math.round(100 * mult) };
+  }
+  return t;
+}
+
 const BUILDING_REWARD_TABLE = {
-  main:     {2:{wood:80,stone:80,iron:30},3:{wood:150,stone:120,iron:60},5:{wood:400,stone:350,iron:180},7:{wood:900,stone:700,iron:350},10:{wood:2000,stone:1500,iron:800},12:{wood:3500,stone:2800,iron:1400},15:{wood:6000,stone:5000,iron:2500},20:{wood:15000,stone:12000,iron:6000}},
-  barracks: {1:{wood:80,stone:60,iron:40},2:{wood:150,stone:100,iron:70},3:{wood:280,stone:180,iron:110},5:{wood:700,stone:500,iron:280}},
-  wood:     {1:{wood:50,stone:0,iron:0},2:{wood:100,stone:0,iron:0},3:{wood:170,stone:0,iron:0},4:{wood:260,stone:0,iron:0},5:{wood:380,stone:0,iron:0},10:{wood:1100,stone:0,iron:0},16:{wood:3800,stone:0,iron:0},20:{wood:7500,stone:0,iron:0}},
-  stone:    {1:{wood:0,stone:50,iron:0},2:{wood:0,stone:100,iron:0},3:{wood:0,stone:170,iron:0},4:{wood:0,stone:260,iron:0},5:{wood:0,stone:380,iron:0},10:{wood:0,stone:1100,iron:0},16:{wood:0,stone:3800,iron:0},20:{wood:0,stone:7500,iron:0}},
-  iron:     {1:{wood:0,stone:0,iron:50},3:{wood:0,stone:0,iron:170},8:{wood:0,stone:0,iron:750},15:{wood:0,stone:0,iron:2800},20:{wood:0,stone:0,iron:6500}},
-  farm:     {1:{wood:40,stone:30,iron:0},2:{wood:80,stone:60,iron:0}},
-  storage:  {1:{wood:60,stone:60,iron:20},2:{wood:120,stone:120,iron:40}},
-  wall:     {1:{wood:0,stone:100,iron:80},5:{wood:0,stone:500,iron:300},10:{wood:0,stone:2000,iron:1200},20:{wood:0,stone:8000,iron:5000}},
-  smith:    {1:{wood:100,stone:80,iron:60},5:{wood:600,stone:500,iron:300},10:{wood:2000,stone:1600,iron:1000},15:{wood:5000,stone:4000,iron:2500}},
-  stable:   {1:{wood:200,stone:150,iron:100}},
-  market:   {1:{wood:100,stone:100,iron:50},5:{wood:600,stone:600,iron:300}},
-  statue:   {1:{wood:150,stone:100,iron:80}},
-  snob:     {1:{wood:1000,stone:800,iron:600}}
+  main:     genRewards(20),
+  barracks: genRewards(25),
+  wood:     genRewards(30),
+  stone:    genRewards(30),
+  iron:     genRewards(30),
+  farm:     genRewards(30),
+  storage:  genRewards(30),
+  wall:     genRewards(20),
+  smith:    genRewards(20),
+  stable:   genRewards(20),
+  market:   genRewards(25),
+  statue:   genRewards(10),
+  hide:     genRewards(10),
+  snob:     {1:{wood:3000,stone:2800,iron:2500}}
 };
 
 function getClaimableRewards(buildings={}, claimedIds=[]) {

@@ -1,226 +1,142 @@
-/**
- * routes/questRoutes.js
- *
- * Mount this in your Express app:
- *   const questRoutes = require('./routes/questRoutes');
- *   app.use('/api/quest', questRoutes);
- *
- * Requires:
- *   - req.user.id  (set by your auth middleware)
- *   - DB models: Player, Village, PlayerQuest, QuestReward  (see schema below)
- *     OR fall back to in-memory / localStorage-only mode (no DB calls fail gracefully)
- */
-
-'use strict';
-
 const express = require('express');
 const router  = express.Router();
+const { BUILDING_REWARD_TABLE } = require('../quests');
 
-// Try to load DB models — if they don't exist yet the routes still respond 200
-// so the client doesn't break. Wire these up once you add the tables.
-let db;
-try { db = require('../models'); } catch (e) { db = null; }
+const DB_BUILDING_MAP = {
+  wood:'wood_camp', stone:'clay_pit', iron:'iron_mine',
+  main:'townhall', hide:'hiding_place', place:'courtyard',
+  barracks:'barracks', stable:'stable', market:'market',
+  smith:'smithy', wall:'wall', storage:'warehouse',
+  farm:'farm', snob:'manor', garage:'workshop', statue:'statue'
+};
 
-const { QUEST_MAP, QUESTLINES } = require('../quests');
-
-/* ── helper: ensure authenticated ────────────────────────────── */
-function mustAuth(req, res, next) {
-  if (!req.user || !req.user.id) return res.status(401).json({ error: 'Not logged in' });
+function requireLogin(req, res, next) {
+  if (!req.session?.userId) return res.status(401).json({ error: 'Not logged in' });
   next();
 }
 
-/* ══════════════════════════════════════════════════════════════
-   POST /api/quest/complete   { questId }
-   Marks a quest as completed for the current player.
-   ══════════════════════════════════════════════════════════════ */
-router.post('/complete', mustAuth, async (req, res) => {
+// POST /api/quest/complete
+router.post('/complete', requireLogin, (req, res) => {
   const { questId } = req.body;
-  if (!questId || !QUEST_MAP[questId]) {
-    return res.status(400).json({ error: 'Unknown quest' });
-  }
-
-  const playerId = req.user.id;
-  const quest    = QUEST_MAP[questId];
-
+  if (!questId) return res.status(400).json({ error: 'Missing questId' });
+  const db = req.app.locals.db;
+  if (!db) return res.json({ ok: true });
   try {
-    if (db && db.PlayerQuest) {
-      await db.PlayerQuest.upsert({
-        player_id:  playerId,
-        quest_id:   questId,
-        completed:  true,
-        completed_at: new Date(),
-      });
+    // Check not already completed
+    const already = db.prepare('SELECT id FROM quest_progress WHERE user_id = ? AND quest_id = ?')
+      .get(req.session.userId, questId);
+    if (already) return res.json({ ok: true, alreadyClaimed: true });
+
+    // Find quest rewards from QUESTLINES
+    const { QUESTLINES } = require('../quests');
+    let questRewards = [];
+    for (const ql of QUESTLINES) {
+      const q = ql.quests.find(q => q.id === questId);
+      if (q) { questRewards = q.rewards || []; break; }
     }
 
-    // Grant unit rewards if any
-    if (quest.rewards && db && db.Village) {
-      for (const r of quest.rewards) {
-        if (r.type === 'units') {
-          // Add units to player's home village
-          // Adjust column name to match your units table
-          await db.sequelize.query(
-            `UPDATE units SET ${r.unit} = ${r.unit} + :amount
-               WHERE village_id = (SELECT id FROM villages WHERE player_id = :pid LIMIT 1)`,
-            { replacements: { amount: r.amount, pid: playerId } }
-          ).catch(() => {});
+    const villageId = req.session.villageId;
+
+    // Give unit rewards
+    if (villageId && questRewards.length > 0) {
+      for (const reward of questRewards) {
+        if (reward.type === 'units' && reward.unit && reward.amount) {
+          // Ensure units row exists
+          db.prepare('INSERT OR IGNORE INTO units (village_id) VALUES (?)').run(villageId);
+          db.prepare(`UPDATE units SET ${reward.unit} = ${reward.unit} + ? WHERE village_id = ?`)
+            .run(reward.amount, villageId);
         }
       }
     }
 
-    res.json({ ok: true, questId });
+    // Mark quest complete
+    db.prepare('INSERT OR IGNORE INTO quest_progress (user_id, quest_id, completed_at) VALUES (?, ?, ?)')
+      .run(req.session.userId, questId, Math.floor(Date.now()/1000));
+
+    res.json({ ok: true, rewards: questRewards });
   } catch (err) {
-    console.error('quest/complete error:', err);
-    // Still return ok so client doesn't break
-    res.json({ ok: true, questId });
+    console.error('[Quest] /complete error:', err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
-/* ══════════════════════════════════════════════════════════════
-   POST /api/quest/claim   { rewardId }
-   Claims a construction reward and adds resources to the village.
-   ══════════════════════════════════════════════════════════════ */
-router.post('/claim', mustAuth, async (req, res) => {
-  const { rewardId } = req.body;   // e.g. "main_2"
+// POST /api/quest/claim — claim a single building reward
+router.post('/claim', requireLogin, (req, res) => {
+  const { rewardId } = req.body;
   if (!rewardId) return res.status(400).json({ error: 'Missing rewardId' });
-
-  const playerId = req.user.id;
-
+  const db = req.app.locals.db;
+  if (!db) return res.json({ ok: true });
   try {
-    // Parse building + level from rewardId
-    const [building, lvlStr] = rewardId.split('_');
-    const level = parseInt(lvlStr, 10);
+    // rewardId format: "wood_1", "main_2", etc.
+    const parts    = rewardId.split('_');
+    const level    = parseInt(parts.pop());
+    const building = parts.join('_');
+    const reward   = BUILDING_REWARD_TABLE[building]?.[level];
+    if (!reward) return res.json({ error: 'Reward not found: ' + rewardId });
 
-    // Look up reward amounts from the table
-    const { BUILDING_REWARD_TABLE } = require('../quests');
-    const table = BUILDING_REWARD_TABLE[building] || [];
-    const row   = table.find(r => r.level === level);
+    const already = db.prepare('SELECT id FROM quest_rewards_claimed WHERE user_id = ? AND reward_id = ?')
+      .get(req.session.userId, rewardId);
+    if (already) return res.json({ error: 'Already claimed' });
 
-    if (!row) return res.status(404).json({ error: 'Reward not found' });
+    const villageId = req.session.villageId;
+    if (!villageId) return res.json({ error: 'No village selected' });
 
-    let updatedResources = null;
+    db.prepare('UPDATE resources SET wood = wood + ?, clay = clay + ?, iron = iron + ? WHERE village_id = ?')
+      .run(reward.wood || 0, reward.stone || 0, reward.iron || 0, villageId);
+    db.prepare('INSERT INTO quest_rewards_claimed (user_id, reward_id, claimed_at) VALUES (?, ?, ?)')
+      .run(req.session.userId, rewardId, Math.floor(Date.now()/1000));
 
-    if (db && db.Village) {
-      // Mark as claimed
-      await db.QuestReward?.upsert({
-        player_id:  playerId,
-        reward_id:  rewardId,
-        claimed_at: new Date(),
-      }).catch(() => {});
-
-      // Add resources to the player's selected / first village
-      const result = await db.sequelize.query(
-        `UPDATE villages
-            SET wood = LEAST(wood + :wood, storage_cap),
-                clay = LEAST(clay + :clay, storage_cap),
-                iron = LEAST(iron + :iron, storage_cap)
-          WHERE player_id = :pid
-          ORDER BY id LIMIT 1`,
-        { replacements: { wood: row.wood, clay: row.stone, iron: row.iron, pid: playerId } }
-      ).catch(() => null);
-
-      // Return fresh resources so client can update header
-      const [rows] = await db.sequelize.query(
-        'SELECT wood, clay, iron FROM villages WHERE player_id = :pid ORDER BY id LIMIT 1',
-        { replacements: { pid: playerId } }
-      ).catch(() => [[]]);
-
-      if (rows && rows[0]) updatedResources = rows[0];
-    }
-
-    res.json({ ok: true, rewardId, resources: updatedResources });
+    const resources = db.prepare('SELECT * FROM resources WHERE village_id = ?').get(villageId);
+    res.json({ ok: true, resources: { wood: resources.wood, stone: resources.clay, iron: resources.iron } });
   } catch (err) {
-    console.error('quest/claim error:', err);
-    res.json({ ok: true, rewardId });
+    console.error('[Quest] /claim error:', err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
-/* ══════════════════════════════════════════════════════════════
-   POST /api/quest/claim-ql   { questlineId }
-   Claims the questline completion reward (item / special).
-   In this implementation we just record the claim; extend to
-   grant actual items once you have an inventory system.
-   ══════════════════════════════════════════════════════════════ */
-router.post('/claim-ql', mustAuth, async (req, res) => {
-  const { questlineId } = req.body;
-  const ql = QUESTLINES.find(q => q.id == questlineId);
-  if (!ql) return res.status(400).json({ error: 'Unknown questline' });
-
-  const playerId = req.user.id;
-
+// POST /api/quest/claim-all — claim all unclaimed rewards for a building
+router.post('/claim-all', requireLogin, (req, res) => {
+  const { building } = req.body;
+  if (!building) return res.status(400).json({ error: 'Missing building' });
+  const db = req.app.locals.db;
+  if (!db) return res.json({ ok: true });
   try {
-    if (db && db.PlayerQuestlineReward) {
-      await db.PlayerQuestlineReward.upsert({
-        player_id:     playerId,
-        questline_id:  questlineId,
-        claimed_at:    new Date(),
-      }).catch(() => {});
+    const villageId = req.session.villageId;
+    if (!villageId) return res.json({ error: 'No village selected' });
+
+    const levels = BUILDING_REWARD_TABLE[building];
+    if (!levels) return res.json({ error: 'No rewards for building: ' + building });
+
+    // Get current building level using DB column name
+    const dbType = DB_BUILDING_MAP[building] || building;
+    const bRow = db.prepare('SELECT level FROM buildings WHERE village_id = ? AND type = ?')
+      .get(villageId, dbType);
+    const curLevel = bRow ? bRow.level : 0;
+
+    let totalWood = 0, totalClay = 0, totalIron = 0;
+    for (const [lvlStr, reward] of Object.entries(levels)) {
+      const level    = parseInt(lvlStr);
+      const rewardId = building + '_' + level;
+      if (level > curLevel) continue;
+      const already = db.prepare('SELECT id FROM quest_rewards_claimed WHERE user_id = ? AND reward_id = ?')
+        .get(req.session.userId, rewardId);
+      if (already) continue;
+      totalWood += reward.wood  || 0;
+      totalClay += reward.stone || 0;
+      totalIron += reward.iron  || 0;
+      db.prepare('INSERT INTO quest_rewards_claimed (user_id, reward_id, claimed_at) VALUES (?, ?, ?)')
+        .run(req.session.userId, rewardId, Math.floor(Date.now()/1000));
     }
-    // TODO: grant ql.rewardItem to player inventory
-    res.json({ ok: true, questlineId, rewardItem: ql.rewardItem });
+
+    if (totalWood + totalClay + totalIron > 0) {
+      db.prepare('UPDATE resources SET wood = wood + ?, clay = clay + ?, iron = iron + ? WHERE village_id = ?')
+        .run(totalWood, totalClay, totalIron, villageId);
+    }
+
+    const resources = db.prepare('SELECT * FROM resources WHERE village_id = ?').get(villageId);
+    res.json({ ok: true, resources: { wood: resources.wood, stone: resources.clay, iron: resources.iron } });
   } catch (err) {
-    console.error('quest/claim-ql error:', err);
-    res.json({ ok: true, questlineId });
-  }
-});
-
-/* ══════════════════════════════════════════════════════════════
-   GET /api/quest/state
-   Returns full quest state JSON for the current player.
-   Useful for SPA refresh without full page reload.
-   ══════════════════════════════════════════════════════════════ */
-router.get('/state', mustAuth, async (req, res) => {
-  const playerId = req.user.id;
-  try {
-    // Build player state from DB (adjust to your schema)
-    const state = { buildings: {}, units: {}, attacks: 0, tribe: false, claimedRewards: 0 };
-
-    if (db) {
-      // Buildings
-      const [bldgs] = await db.sequelize.query(
-        'SELECT type, level FROM buildings WHERE village_id = (SELECT id FROM villages WHERE player_id = :pid LIMIT 1)',
-        { replacements: { pid: playerId } }
-      ).catch(() => [[]]);
-      const dbToTW = { townhall:'main', wood_camp:'wood', clay_pit:'stone', iron_mine:'iron',
-                       warehouse:'storage', hiding_place:'hide', barracks:'barracks',
-                       smithy:'smith', stable:'stable', workshop:'garage',
-                       market:'market', farm:'farm', wall:'wall' };
-      (bldgs || []).forEach(b => { state.buildings[dbToTW[b.type] || b.type] = b.level; });
-
-      // Units
-      const [[unitRow]] = await db.sequelize.query(
-        'SELECT * FROM units WHERE village_id = (SELECT id FROM villages WHERE player_id = :pid LIMIT 1)',
-        { replacements: { pid: playerId } }
-      ).catch(() => [[]]);
-      if (unitRow) Object.assign(state.units, unitRow);
-
-      // Tribe membership
-      const [[tribeRow]] = await db.sequelize.query(
-        'SELECT tribe_id FROM players WHERE id = :pid',
-        { replacements: { pid: playerId } }
-      ).catch(() => [[]]);
-      state.tribe = !!(tribeRow && tribeRow.tribe_id);
-
-      // Claimed reward count
-      const [[rewRow]] = await db.sequelize.query(
-        'SELECT COUNT(*) as n FROM quest_rewards WHERE player_id = :pid',
-        { replacements: { pid: playerId } }
-      ).catch(() => [[{ n: 0 }]]);
-      state.claimedRewards = rewRow ? rewRow.n : 0;
-    }
-
-    const { computeQuestState } = require('../quests');
-    const progress = { completedQuests: [], claimedQuestlineRewards: [] };
-    if (db && db.PlayerQuest) {
-      const [rows] = await db.sequelize.query(
-        'SELECT quest_id FROM player_quests WHERE player_id = :pid AND completed = 1',
-        { replacements: { pid: playerId } }
-      ).catch(() => [[]]);
-      progress.completedQuests = (rows || []).map(r => r.quest_id);
-    }
-
-    res.json({ ok: true, questState: computeQuestState(progress, state) });
-  } catch (err) {
-    console.error('quest/state error:', err);
+    console.error('[Quest] /claim-all error:', err);
     res.status(500).json({ error: 'Server error' });
   }
 });

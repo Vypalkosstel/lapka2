@@ -329,7 +329,6 @@
 
 <%- include('content_bottom') %>
 
-<script src="/game.js"></script>
 <script>
 // Inject server state
 (function() {
@@ -380,7 +379,7 @@
   } catch(e) {}
   localStorage.setItem('tw_clone_v3', JSON.stringify(serverState));
 })();
-
+window.__VILLAGE_STATE__ = { wood:<%= Math.floor(resources.wood) %>, clay:<%= Math.floor(resources.clay) %>, iron:<%= Math.floor(resources.iron) %>, cap:<%= cap %> };
 // Server clock
 function updateClock() {
   var now=new Date();

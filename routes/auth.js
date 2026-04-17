@@ -202,6 +202,8 @@ db.exec('CREATE TABLE IF NOT EXISTS tribe_chat (id INTEGER PRIMARY KEY AUTOINCRE
 db.exec('CREATE TABLE IF NOT EXISTS tribe_diplomacy (id INTEGER PRIMARY KEY AUTOINCREMENT, tribe1_id INTEGER, tribe2_id INTEGER, status TEXT, created_at INTEGER)');
 db.exec('CREATE TABLE IF NOT EXISTS barbarian_villages (id INTEGER PRIMARY KEY AUTOINCREMENT, world_id INTEGER, name TEXT, x INTEGER, y INTEGER, points INTEGER DEFAULT 26, wall_level INTEGER DEFAULT 0, wood REAL DEFAULT 500, clay REAL DEFAULT 500, iron REAL DEFAULT 500, last_updated INTEGER DEFAULT 0, buildings TEXT, loyalty INTEGER DEFAULT 100)');
 db.exec('CREATE TABLE IF NOT EXISTS player_items (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id INTEGER NOT NULL, item_id TEXT NOT NULL, instance_id INTEGER DEFAULT 0, amount INTEGER DEFAULT 1, is_new INTEGER DEFAULT 1, expires_at INTEGER DEFAULT NULL, created_at INTEGER DEFAULT (strftime(\'%s\',\'now\')), FOREIGN KEY (player_id) REFERENCES users(id))');
+db.exec('CREATE TABLE IF NOT EXISTS quest_progress (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, quest_id TEXT NOT NULL, completed_at INTEGER, UNIQUE(user_id, quest_id))');
+db.exec('CREATE TABLE IF NOT EXISTS quest_rewards_claimed (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, reward_id TEXT NOT NULL, claimed_at INTEGER, UNIQUE(user_id, reward_id))');
 const world = db.prepare('SELECT id FROM worlds WHERE slug = ?').get('s1');
 if (!world) { db.prepare('INSERT INTO worlds (name, slug, speed) VALUES (?, ?, ?)').run('Svět 1', 's1', 1); }
 function initVillage(villageId) {
@@ -725,18 +727,35 @@ router.get('/village/:id', requireLogin, async (req, res) => {
   const inventoryItems = getPlayerItems(req.session.userId, db);
   const DB_TO_QUEST = {
     wood_camp: 'wood', clay_pit: 'stone', iron_mine: 'iron',
-    townhall: 'main', hiding_place: 'hide', courtyard: 'place'
+    townhall: 'main', hiding_place: 'hide', courtyard: 'place',
+    warehouse: 'storage', smithy: 'smith'
   };
   const buildingsObj = {};
   buildings.forEach(b => {
     const key = DB_TO_QUEST[b.type] || b.type;
     buildingsObj[key] = b.level;
   });
-  buildings.forEach(b => { buildingsObj[b.type] = b.level; });
-  const questProgress = {}; // TODO: load from DB later
-  const questState = Object.values(computeQuestState(questProgress, { buildings: buildingsObj }));
-  const claimableRewards = getClaimableRewards(buildingsObj, []);
-  const gameStateForClient = { buildings: buildingsObj };
+  // Count total units ever in village (current + trained)
+  const unitsRow = db.prepare('SELECT * FROM units WHERE village_id = ?').get(village.id);
+  const totalUnits = unitsRow ? (unitsRow.spear||0)+(unitsRow.sword||0)+(unitsRow.axe||0)+(unitsRow.archer||0)+(unitsRow.spy||0)+(unitsRow.light_cav||0)+(unitsRow.archer_cav||0)+(unitsRow.heavy_cav||0)+(unitsRow.ram||0)+(unitsRow.catapult||0)+(unitsRow.paladin||0)+(unitsRow.noble||0) : 0;
+  const totalCavalry = unitsRow ? (unitsRow.light_cav||0)+(unitsRow.archer_cav||0)+(unitsRow.heavy_cav||0) : 0;
+  const gameStateForClient = { 
+    buildings: buildingsObj, 
+    units_ever_recruited: totalUnits, 
+    cavalry_recruited: totalCavalry,
+    population: totalUnits
+  };
+  const questGameState = {
+    buildings: buildingsObj,
+    units_ever_recruited: totalUnits,
+    cavalry_recruited: totalCavalry,
+    paladins_recruited: unitsRow ? (unitsRow.paladin||0) : 0,
+    population: totalUnits
+  };
+  const claimedRewardIds = db.prepare('SELECT reward_id FROM quest_rewards_claimed WHERE user_id = ?').all(req.session.userId).map(r => r.reward_id);
+  const questProgress = db.prepare('SELECT quest_id FROM quest_progress WHERE user_id = ?').all(req.session.userId).reduce((acc, r) => { acc[r.quest_id] = { completed: true }; return acc; }, {});
+  const questState = Object.values(computeQuestState(questProgress, questGameState));
+  const claimableRewards = getClaimableRewards(buildingsObj, claimedRewardIds);
   res.render('village', { village, resources, buildings, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, villagePoints, unreadCount, farmCap, usedPop, playerWorlds, units, villageOutgoing, villageOutgoingBarb, villageIncoming, villageReturning, villageReturningBarb, incomingSupport: villageIncomingSupport, villageBuildQueue, villageTrainQueue, villageOutgoingSupport, inventoryItems, inventoryCategories: CATEGORIES, questState, claimableRewards, gameState: gameStateForClient });
 });
 router.post('/village/:id/upgrade', requireLogin, (req, res) => {
@@ -2397,3 +2416,4 @@ router.post('/village/:id/rename', requireLogin, function(req, res) {
 
 router.processBuildQueueAll = processBuildQueueAll;
 module.exports = router;
+module.exports.db = db;

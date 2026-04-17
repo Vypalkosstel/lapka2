@@ -103,3 +103,11 @@ a { font-weight:700; text-decoration:none; color:#603000; } td { padding:0; marg
 
 /* Claim button row */
 .ql-claim-btn { white-space: nowrap; }
+#claimable-rewards td {
+  text-align: center;
+  vertical-align: middle;
+}
+
+#claimable-rewards th {
+  text-align: center;
+}

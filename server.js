@@ -13,9 +13,15 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(session({ store: new SQLiteStore({ db: 'sessions.sqlite', dir: './' }), secret: 'divokekmeny2024', resave: false, saveUninitialized: false, cookie: { maxAge: 604800000, secure: false } }));
+app.use('/api/quest', require('./routes/questRoutes'));
+app.use('/api/inventory', require('./routes/inventoryRoutes'));
 const authRoutes = require('./routes/auth');
+app.locals.db = require('./routes/auth').db;
+const { db } = require('./routes/auth');
+app.locals.db = db;
 app.use('/', authRoutes);
 app.use('/api/inventory', require('./routes/inventoryRoutes'));
 app.use('/api/quest', require('./routes/questRoutes'));
