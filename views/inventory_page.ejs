@@ -1,0 +1,153 @@
+<%- include('header') %>
+<%- include('content_top') %>
+
+<table align="center" id="contentContainer" width="100%">
+  <tbody><tr><td>
+    <table class="content-border" width="100%" cellspacing="0">
+      <tbody><tr><td id="inner-border">
+        <table class="main" align="left">
+          <tbody><tr><td id="content_value">
+
+            <h2>Inventář</h2>
+
+            <table class="vis modemenu">
+              <tbody><tr>
+                <td style="min-width:80px"><a href="/profile/<%= typeof globalUserId !== 'undefined' ? globalUserId : '' %>"><%= username %></a></td>
+                <td class="selected" style="min-width:80px"><a href="/inventory">Inventář</a></td>
+              </tr></tbody>
+            </table>
+            <br>
+
+            <div class="inventory_search_container">
+              <div class="inventory_search">
+                <select id="inventory_category" class="input-nicer">
+                  <option value="">Všechny položky</option>
+                  <% Object.entries(inventoryCategories).forEach(([id, name]) => { %>
+                    <% const count = inventoryItems.filter(i => String(i.category) === String(id)).reduce((s,i) => s + (i.amount||1), 0); %>
+                    <% if (count > 0) { %>
+                      <option value="<%= id %>"><%= name %> (<%= count %>)</option>
+                    <% } %>
+                  <% }); %>
+                </select>
+                <input type="text" class="input-nicer" style="width:154px" id="inventory_search" placeholder="Začněte psát k hledání...">
+              </div>
+            </div>
+
+            <div id="inventory_container">
+              <div class="inventory-wrapper float_left">
+                <div class="inventory_items" style="width:500px;">
+                  <% for(let i = 0; i < 20; i++) { %>
+                    <div class="item_container">
+                        <% if (inventoryItems[i]) { %>
+                        <div class="item" data-title="<%= inventoryItems[i].name %>" data-id="<%= inventoryItems[i].item_id %>" style="cursor:pointer" onclick="showItemDetail(this)">
+                            <img src="<%= inventoryItems[i].image || '/graphic/inventory/unknown.png' %>" alt="<%= inventoryItems[i].name %>" onerror="this.src='/graphic/inventory/unknown.png'">
+                            <% if ((inventoryItems[i].amount||1) > 1) { %><span class="inv-slot-count"><%= inventoryItems[i].amount %></span><% } %>
+                            <% if (inventoryItems[i].is_new) { %><span class="inv-slot-new">Nový</span><% } %>
+                        </div>
+                        <% } %>
+                    </div>
+                    <% } %>
+                </div>
+              </div>
+
+              <div class="inventory_detail" id="inv-detail-panel" style="display:none; width:313px; float:left; margin-left:10px;">
+                <div class="detail_head detail_section">
+                  <img id="inv-detail-img" src="" alt="" style="width:48px;height:48px;">
+                  <div style="word-wrap:break-word; overflow:hidden; display:inline-block; vertical-align:top; margin-left:8px;">
+                    <span class="name" id="inv-detail-name" style="font-weight:bold; display:block;"></span>
+                    <span class="line line1" id="inv-detail-type" style="display:block; font-size:10px; color:#6b4226;"></span>
+                  </div>
+                </div>
+                <div class="detail_descriptions detail_section" id="inv-detail-desc"></div>
+                <div class="detail_actions detail_section" id="inv-detail-actions"></div>
+              </div>
+            </div>
+
+          </td></tr></tbody>
+        </table>
+      </td></tr></tbody>
+    </table>
+  </td></tr></tbody>
+</table>
+
+<script>
+var INV_DATA = <%- JSON.stringify(inventoryItems) %>;
+var INV_CATS = <%- JSON.stringify(inventoryCategories) %>;
+var TYPES    = {1:'Vlastnost',2:'Použitelné',3:'Pasivní',4:'Aktivovatelné'};
+
+function showItemDetail(el) {
+  var id   = el.getAttribute('data-id');
+  var item = INV_DATA.find(function(i){ return i.item_id === id; });
+  if (!item) return;
+  document.getElementById('inv-detail-img').src  = item.image || '/graphic/inventory/unknown.png';
+  document.getElementById('inv-detail-name').textContent = item.name;
+  document.getElementById('inv-detail-type').textContent = TYPES[item.type] || '';
+  var desc = document.getElementById('inv-detail-desc');
+  desc.innerHTML = '';
+  if (item.descriptions && item.descriptions.length) {
+    item.descriptions.forEach(function(d){
+      var p = document.createElement('p');
+      p.innerHTML = d.text || d;
+      if (d.color) p.style.color = d.color;
+      desc.appendChild(p);
+    });
+  }
+  var actions = document.getElementById('inv-detail-actions');
+  actions.innerHTML = '';
+  if (item.actions && item.actions.length) {
+    item.actions.forEach(function(a){
+      var btn = document.createElement('a');
+      btn.href = '#';
+      btn.className = 'inv-btn';
+      btn.textContent = a.name;
+      btn.onclick = function(e){
+        e.preventDefault();
+        if (confirm(item.name + ' — ' + a.name + '?')) {
+          fetch('/api/inventory/consume', {
+            method:'POST',
+            headers:{'Content-Type':'application/x-www-form-urlencoded'},
+            body:'item_key=' + item.item_id + '_0&amount=1'
+          }).then(function(){ location.reload(); });
+        }
+      };
+      actions.appendChild(btn);
+    });
+  }
+  var destroy = document.createElement('a');
+  destroy.href = '#'; destroy.className = 'inv-btn danger';
+  destroy.textContent = 'Zničit předmět';
+  destroy.style.marginTop = '4px';
+  destroy.onclick = function(e){
+    e.preventDefault();
+    if (confirm('Zničit ' + item.name + '?')) {
+      fetch('/api/inventory/destroy', {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body:'item_key=' + item.item_id + '_0'
+      }).then(function(){ location.reload(); });
+    }
+  };
+  actions.appendChild(destroy);
+  document.getElementById('inv-detail-panel').style.display = 'block';
+
+  // Search/filter
+  document.getElementById('inventory_search').addEventListener('input', function(){
+    var q = this.value.toLowerCase();
+    document.querySelectorAll('.item_container .item').forEach(function(el){
+      var title = (el.getAttribute('data-title')||'').toLowerCase();
+      el.closest('.item_container').style.display = title.includes(q) ? '' : 'none';
+    });
+  });
+  document.getElementById('inventory_category').addEventListener('change', function(){
+    var cat = this.value;
+    document.querySelectorAll('.item_container .item').forEach(function(el){
+      var id2  = el.getAttribute('data-id');
+      var item2 = INV_DATA.find(function(i){ return i.item_id === id2; });
+      var show = !cat || (item2 && String(item2.category) === cat);
+      el.closest('.item_container').style.display = show ? '' : 'none';
+    });
+  });
+}
+</script>
+
+<%- include('content_bottom') %>

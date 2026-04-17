@@ -170,12 +170,14 @@ function calculateBattle(attackerUnits, defenderUnits, defenderBuildings) {
     stolenResources: { _capacity: carryCapacity }
   };
 }
-
+const { computeQuestState, getClaimableRewards } = require('../quests');
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
 const Database = require('better-sqlite3');
 const db = new Database('./game.sqlite');
+db.pragma('journal_mode = WAL');
+db.pragma('synchronous = NORMAL');
 db.exec('CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, password TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)');
 db.exec('CREATE TABLE IF NOT EXISTS worlds (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, speed INTEGER DEFAULT 1, active INTEGER DEFAULT 1)');
 db.exec('CREATE TABLE IF NOT EXISTS barbarian_attacks (id INTEGER PRIMARY KEY AUTOINCREMENT, attacker_village_id INTEGER, barb_village_id INTEGER, units_sent TEXT, arrive_time INTEGER, status TEXT DEFAULT \'traveling\', created_at INTEGER)');
@@ -721,7 +723,21 @@ router.get('/village/:id', requireLogin, async (req, res) => {
   const villageTrainQueue = db.prepare('SELECT * FROM training_queue WHERE village_id = ? ORDER BY finish_time').all(village.id);
   const { getPlayerItems, CATEGORIES } = require('./inventoryRoutes');
   const inventoryItems = getPlayerItems(req.session.userId, db);
-  res.render('village', { village, resources, buildings, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, villagePoints, unreadCount, farmCap, usedPop, playerWorlds, units, villageOutgoing, villageOutgoingBarb, villageIncoming, villageReturning, villageReturningBarb, incomingSupport: villageIncomingSupport, villageBuildQueue, villageTrainQueue, villageOutgoingSupport, inventoryItems, inventoryCategories: CATEGORIES });
+  const DB_TO_QUEST = {
+    wood_camp: 'wood', clay_pit: 'stone', iron_mine: 'iron',
+    townhall: 'main', hiding_place: 'hide', courtyard: 'place'
+  };
+  const buildingsObj = {};
+  buildings.forEach(b => {
+    const key = DB_TO_QUEST[b.type] || b.type;
+    buildingsObj[key] = b.level;
+  });
+  buildings.forEach(b => { buildingsObj[b.type] = b.level; });
+  const questProgress = {}; // TODO: load from DB later
+  const questState = Object.values(computeQuestState(questProgress, { buildings: buildingsObj }));
+  const claimableRewards = getClaimableRewards(buildingsObj, []);
+  const gameStateForClient = { buildings: buildingsObj };
+  res.render('village', { village, resources, buildings, production, cap, now, username: req.session.username, isBuilding, getBuildTime, getProduction, getCapacity, villagePoints, unreadCount, farmCap, usedPop, playerWorlds, units, villageOutgoing, villageOutgoingBarb, villageIncoming, villageReturning, villageReturningBarb, incomingSupport: villageIncomingSupport, villageBuildQueue, villageTrainQueue, villageOutgoingSupport, inventoryItems, inventoryCategories: CATEGORIES, questState, claimableRewards, gameState: gameStateForClient });
 });
 router.post('/village/:id/upgrade', requireLogin, (req, res) => {
   const { building_type } = req.body;
@@ -968,6 +984,17 @@ router.get('/notifications', requireLogin, (req, res) => {
   }
   const totalPages = Math.ceil(totalReports / perPage);
   res.render("notifications", { username: req.session.username, unreadCount, currentPage: "notifications", sessionWorldId: worldId, village, reports, outgoing, incoming, page, totalPages, currentUserId: req.session.userId });
+});
+
+router.get('/inventory', requireLogin, (req, res) => {
+  const { getPlayerItems, CATEGORIES } = require('./inventoryRoutes');
+  const inventoryItems = getPlayerItems(req.session.userId, db);
+  res.render('inventory_page', {
+    inventoryItems,
+    inventoryCategories: CATEGORIES,
+    username: req.session.username,
+    pageTitle: 'Inventář'
+  });
 });
 
 

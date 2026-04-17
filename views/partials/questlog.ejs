@@ -1,231 +1,171 @@
 <%
-/*
-  questlog.ejs  –  Quest popup partial
-  Include this ONCE at the bottom of any page that loads game.js.
-  Expected locals:
-    questState  – output of computeQuestState() from quests.js
-    claimableRewards – output of getClaimableRewards()
-    buildingNames – optional map twKey->displayName (falls back to built-in)
-*/
-
-const _ql_names = {
-  main:'Headquarters', barracks:'Barracks', stable:'Stable', garage:'Workshop',
-  smith:'Smithy', market:'Market', wood:'Lumber Camp', stone:'Clay Pit',
-  iron:'Iron Mine', farm:'Farm', storage:'Warehouse', hide:'Hiding Place',
-  wall:'Wall', snob:'Manor', place:'Rally Point', statue:'Statue',
-};
-const _bName = (k) => (typeof buildingNames !== 'undefined' && buildingNames[k]) || _ql_names[k] || k;
-
 const _qs = (typeof questState !== 'undefined' && questState) ? questState : [];
 const _cr = (typeof claimableRewards !== 'undefined' && claimableRewards) ? claimableRewards : [];
 const _totalRewards = _cr.length;
+const QUESTLINE_IMAGES = {
+  construction: 'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_1.png',
+  looting:      'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_2.png',
+  paladin_training: 'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_3.png',
+  diplomacy:    'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_4.png',
+  tribe:        'https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/questline_6.png',
+};
 %>
 
-<!-- ═══════════════════════════════════════════════════════════════
-     QUEST LOG BUTTON  (renders in .questlog_placeholder)
-     ═══════════════════════════════════════════════════════════════ -->
+<!-- Quest trigger button injected into .questlog_placeholder -->
 <script>
 (function(){
   var ph = document.querySelector('.questlog_placeholder');
   if (!ph) return;
   ph.innerHTML =
-    '<a id="questlog-btn" href="#" title="Quests">' +
-      '<img src="https://dscs.innogamescdn.com/asset/7a2845af/graphic/questlog/questlog_button.webp" ' +
-           'onerror="this.style.display=\'none\'" alt="">' +
-      '<span id="questlog-badge" class="badge" style="display:none"></span>' +
-    '</a>';
+    '<div class="questlog" id="questlog_new">' +
+      '<div class="quest" id="new_quest" id="questlog-btn" title="Questy">' +
+        '<% if (_totalRewards > 0) { %><div class="quest_new cz">Nové</div><% } %>' +
+      '</div>' +
+    '</div>';
+  // bind click
+  ph.querySelector('#new_quest').addEventListener('click', function(e){
+    e.preventDefault();
+    document.getElementById('questlog-popup').style.display = 'block';
+    document.getElementById('questlog-overlay').style.display = 'block';
+  });
 })();
 </script>
 
-<!-- ═══════════════════════════════════════════════════════════════
-     QUEST POPUP MARKUP
-     ═══════════════════════════════════════════════════════════════ -->
-<div id="questlog-overlay" class="ql-overlay" style="display:none;" aria-hidden="true"></div>
+<!-- Overlay -->
+<div id="questlog-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:12000;"></div>
 
-<div id="questlog-popup" class="ql-popup" style="display:none;" role="dialog" aria-modal="true" aria-label="Quest Log">
+<!-- Popup — uses original TW quest CSS classes from game.css -->
+<div id="questlog-popup" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:13002; width:800px; max-width:98vw;">
+  <div class="popup_box_container" style="position:relative; display:block; left:auto; top:auto; width:auto; height:auto;">
+    <div class="popup_box slim show" style="width:800px; border:9px solid #804000; -moz-border-image:url('https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/popup/border_slim.webp') 9 9 9 9 repeat; -webkit-border-image:url('https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/popup/border_slim.webp') 9 9 9 9 repeat; border-image:url('https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/popup/border_slim.webp') 9 9 9 9 repeat;">
+      <a class="popup_box_close" href="#" id="questlog-close" title="Zavřít">&nbsp;</a>
+      <div class="popup_box_content" style="padding:0; max-height:85vh; overflow:hidden;">
+        <div class="quest-popup-container">
 
-  <a class="ql-close" id="questlog-close" href="#" title="Close (Esc)">&nbsp;</a>
-
-  <div class="ql-content">
-
-    <!-- ── TAB NAV ── -->
-    <div class="ql-navbar">
-      <ul>
-        <li class="ql-tab-item" data-tab="main-tab">
-          <a class="ql-tab-link" href="#">Main Quests</a>
-        </li>
-        <li class="ql-tab-item" data-tab="reward-tab">
-          <a class="ql-tab-link" href="#">
-            Rewards
-            <% if(_totalRewards > 0){ %>
-            <span class="badge" id="ql-reward-badge"> (<%= _totalRewards %>)</span>
-            <% } %>
-          </a>
-        </li>
-      </ul>
-    </div>
-
-    <!-- ════════════════════════════════════════
-         MAIN QUESTS TAB
-         ════════════════════════════════════════ -->
-    <div class="ql-tab-body active-tab" id="main-tab">
-
-      <!-- Left sidebar: questline list -->
-      <div class="ql-leftbar">
-        <ul class="ql-questline-list">
-          <% _qs.forEach(function(ql, qli){ %>
-          <li class="ql-questline-item" data-qlid="<%= ql.id %>">
-            <a href="#" class="ql-questline-header <%= qli===0?'ql-header-open':'' %>"
-               style="background-image:url(<%= ql.icon %>)">
-              <div class="ql-questline-title"><%= ql.name %></div>
-              <% if(ql.allQuestsFinished && !ql.rewardClaimed){ %>
-              <span class="ql-reward-ready" title="Questline reward ready!">★</span>
-              <% } %>
-            </a>
-            <ul class="ql-quests <%= qli===0?'ql-open':'' %>">
-              <% ql.quests.forEach(function(q){ %>
-              <li class="ql-quest-item ql-state-<%= q.state %>" data-qid="<%= q.id %>">
-                <a class="ql-quest-link" href="#"><%= q.title %></a>
-              </li>
-              <% }); %>
-            </ul>
-          </li>
-          <% }); %>
-        </ul>
-      </div>
-
-      <!-- Right detail panel -->
-      <div class="ql-detail-panel" id="ql-detail">
-        <header class="ql-detail-header">
-          <h1 id="ql-detail-qlname"></h1>
-          <p id="ql-detail-qtitle"></p>
-          <div class="ql-questline-reward-img" id="ql-detail-ql-reward"></div>
-        </header>
-        <div class="ql-detail-body">
-          <p class="ql-objective" id="ql-detail-objective"></p>
-          <div class="ql-goals-wrap" id="ql-detail-goals"></div>
-
-          <!-- Reward summary (shown when quest can be completed) -->
-          <section class="ql-reward-summary hidden" id="ql-reward-summary">
-            <div class="ql-reward-image" id="ql-reward-img"></div>
-            <div class="ql-reward-text">
-              <p class="ql-reward-title">Quest Reward</p>
-              <p class="ql-reward-desc" id="ql-reward-desc"></p>
+          <!-- Header banner + tabs -->
+          <div class="quest-popup-header">
+            <div class="quest-popup-navbar">
+              <ul>
+                <li class="qline-tab selected-tab" data-tab="main-tab">
+                  <a class="tab-link" data-tab="main-tab">Hlavní úkoly</a>
+                </li>
+                <li class="qline-tab" data-tab="reward-tab">
+                  <a class="tab-link" data-tab="reward-tab">Odměny
+                    <% if(_totalRewards > 0){ %><span class="badge"> (<%= _totalRewards %>)</span><% } %>
+                  </a>
+                </li>
+              </ul>
             </div>
-          </section>
-
-          <div class="ql-action-row" id="ql-action-row">
-            <a href="#" class="btn btn-confirm-yes ql-complete-btn hidden" id="ql-complete-btn">Complete Quest</a>
-            <a href="#" class="btn ql-skip-btn hidden" id="ql-skip-btn">Skip Quest</a>
-            <span class="ql-skip-note hidden" id="ql-skip-note"><i>You still receive the reward if you skip.</i></span>
           </div>
-        </div>
-        <footer class="ql-detail-footer">
-          <div class="ql-paladin"></div>
-        </footer>
-      </div>
-      <!-- placeholder when nothing selected -->
-      <div class="ql-detail-empty" id="ql-detail-empty">
-        <p>Select a quest from the list on the left.</p>
-      </div>
 
-    </div><!-- #main-tab -->
+          <!-- Body -->
+          <div class="quest-popup-body">
 
-    <!-- ════════════════════════════════════════
-         REWARDS TAB
-         ════════════════════════════════════════ -->
-    <div class="ql-tab-body" id="reward-tab">
-      <div class="ql-reward-tab-content">
+            <!-- MAIN TAB -->
+            <div class="tab active-tab" id="main-tab">
+              <div class="quest-popup-leftbar">
+                <ul class="questline-list">
+                  <% _qs.forEach(function(ql, qli){ %>
+                    <% if (!ql.unlocked) return; %>
+                    <li>
+                      <a href="#" class="questline-header <%= qli===0 ? 'header-opened' : '' %>"
+                         style="background-image:url(<%= QUESTLINE_IMAGES[ql.id] || QUESTLINE_IMAGES.construction %>)"
+                         data-qlid="<%= ql.id %>">
+                        <div class="questline-title"><%= ql.name %></div>
+                      </a>
+                      <%
+                        const activeQuest = ql.quests.find(q => q.available && !q.completed);
+                      %>
+                      <ul class="quests <%= qli===0 ? 'opened' : '' %>">
+                        <% if (activeQuest) { %>
+                          <li class="quest-state quest-state-<%= activeQuest.goals && activeQuest.goals.some(g=>g.done) ? 'progress' : 'new' %>">
+                            <a class="quest-link" data-questline-id="<%= ql.id %>" data-quest-id="<%= activeQuest.id %>"><%= activeQuest.title %></a>
+                          </li>
+                        <% } else if (ql.completed) { %>
+                          <li class="quest-state quest-state-finished completed">
+                            <a class="quest-link" data-questline-id="<%= ql.id %>" data-quest-id="">Úkolová řada dokončena</a>
+                          </li>
+                        <% } %>
+                      </ul>
+                    </li>
+                  <% }); %>
+                </ul>
+              </div>
 
-        <header class="ql-detail-header">
-          <h1>Construction Rewards</h1>
-        </header>
-        <div class="ql-reward-descriptions">
-          <p>For every new building level reached you earn a percentage of the construction cost as resources.</p>
-          <p>Resources are awarded once per construction and only for the currently selected village.</p>
-        </div>
+              <!-- Quest detail panel -->
+              <div class="quest-popup-content invisible" id="ql-detail-panel">
+                <header class="quest-title">
+                  <h1 id="ql-qlname"></h1>
+                  <p id="ql-qtitle"></p>
+                  <div class="reward" id="ql-ql-reward"></div>
+                </header>
+                <div class="quest-body">
+                  <p class="quest-description" id="ql-objective"></p>
+                  <div class="quest-goals-container">
+                    <div class="quest-goals" id="ql-goals"></div>
+                    <section class="quest-reward-summary hidden" id="ql-reward-summary">
+                      <div class="quest-reward-image" id="ql-reward-img"></div>
+                      <div class="quest-reward-text">
+                        <p class="quest-reward-title">Odměna za úkol</p>
+                        <p class="quest-reward-description" id="ql-reward-desc"></p>
+                      </div>
+                    </section>
+                    <br>
+                    <div class="complete-btn-container">
+                      <div class="btn btn-confirm-yes status-btn hidden" id="ql-complete-btn">Dokončit úkol</div>
+                      <div class="skip-btn hidden" id="ql-skip-btn">Přeskočit úkol</div>
+                      <div class="skip-help hidden" id="ql-skip-note"><i>Odměnu získáš i když tuto úlohu přeskočíš.</i></div>
+                    </div>
+                  </div>
+                </div>
+                <footer class="quest-footer">
+                  <div class="quest-paladin" style="background: no-repeat url('/graphic/paladin_new.png');"></div>
+                </footer>
+              </div>
+            </div><!-- #main-tab -->
 
-        <% if(_cr.length > 0){ %>
-        <table class="vis" id="ql-claimable-table">
-          <thead>
-            <tr>
-              <th>Building</th>
-              <th>Level</th>
-              <th colspan="3">Rewards</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <% _cr.forEach(function(r){ %>
-            <tr class="ql-reward-row" data-rid="<%= r.id %>">
-              <td><strong><%= _bName(r.building) %></strong></td>
-              <td><strong><%= r.buildingLevel %></strong></td>
-              <td><span class="icon header wood"></span><%= r.wood %></td>
-              <td><span class="icon header stone"></span><%= r.stone %></td>
-              <td><span class="icon header iron"></span><%= r.iron %></td>
-              <td>
-                <a href="#" class="btn btn-confirm-yes ql-claim-btn" data-rid="<%= r.id %>"
-                   data-wood="<%= r.wood %>" data-stone="<%= r.stone %>" data-iron="<%= r.iron %>">
-                  Claim
-                </a>
-              </td>
-            </tr>
-            <% }); %>
-          </tbody>
-        </table>
-        <% } else { %>
-        <p class="ql-no-rewards">No rewards available right now. Upgrade buildings to unlock new rewards!</p>
-        <% } %>
+            <!-- REWARDS TAB -->
+            <div class="tab" id="reward-tab">
+              <div class="quest-popup-content full-width">
+                <header class="quest-title"><h1>Odměny</h1></header>
+                <div class="reward-descriptions">
+                  <p>Za každou novou dosaženou úroveň u budovy získáš určité procento surovin vynaložených na tuto výstavbu.</p>
+                </div>
+                <div class="reward-tab-content">
+                  <% if(_cr.length > 0){ %>
+                  <table class="vis" id="claimable-rewards">
+                    <thead><tr>
+                      <th>Budovy</th><th>Stupeň</th><th colspan="3">Odměny</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                      <% _cr.forEach(function(r){ %>
+                      <tr data-rid="<%= r.id %>">
+                        <td><strong><%= r.building %></strong></td>
+                        <td><strong><%= r.level %></strong></td>
+                        <td><span class="icon header wood"></span><%= r.reward ? r.reward.wood : 0 %></td>
+                        <td><span class="icon header stone"></span><%= r.reward ? r.reward.stone : 0 %></td>
+                        <td><span class="icon header iron"></span><%= r.reward ? r.reward.iron : 0 %></td>
+                        <td><a href="#" class="btn btn-confirm-yes ql-claim-btn" data-rid="<%= r.id %>">Převzít</a></td>
+                      </tr>
+                      <% }); %>
+                    </tbody>
+                  </table>
+                  <% } else { %>
+                  <p style="color:#8a6a40; font-style:italic; padding:10px;">Momentálně nejsou k dispozici žádné odměny. Vylepšuj budovy pro odemčení nových odměn!</p>
+                  <% } %>
+                </div>
+              </div>
+            </div><!-- #reward-tab -->
 
-        <!-- Questline rewards -->
-        <header class="ql-detail-header" style="margin-top:16px;">
-          <h1>Questline Rewards</h1>
-        </header>
-        <table class="vis" id="ql-questline-rewards-table">
-          <thead>
-            <tr>
-              <th>Questline</th>
-              <th>Reward</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <% _qs.forEach(function(ql){ %>
-            <tr class="ql-qlreward-row" data-qlid="<%= ql.id %>">
-              <td><strong><%= ql.name %></strong></td>
-              <td>
-                <img src="<%= ql.rewardItem.image %>" style="width:24px;height:24px;vertical-align:middle;"
-                     title="<%= ql.rewardItem.name %>">
-                <%= ql.rewardItem.name %>
-              </td>
-              <td>
-                <% if(ql.rewardClaimed){ %>
-                  <span style="color:#2a6a2a">✅ Claimed</span>
-                <% } else if(ql.allQuestsFinished){ %>
-                  <span style="color:#a06000">★ Ready to claim</span>
-                <% } else { %>
-                  <span style="color:#888">In progress</span>
-                <% } %>
-              </td>
-              <td>
-                <% if(ql.allQuestsFinished && !ql.rewardClaimed){ %>
-                <a href="#" class="btn btn-confirm-yes ql-claim-ql-btn" data-qlid="<%= ql.id %>">Claim</a>
-                <% } %>
-              </td>
-            </tr>
-            <% }); %>
-          </tbody>
-        </table>
-
-      </div>
-    </div><!-- #reward-tab -->
-
-  </div><!-- .ql-content -->
+          </div><!-- .quest-popup-body -->
+        </div><!-- .quest-popup-container -->
+      </div><!-- .popup_box_content -->
+    </div><!-- .popup_box -->
+  </div>
 </div><!-- #questlog-popup -->
 
-<!-- Embed quest data for client-side JS -->
 <script>
-window.__QUEST_STATE__ = <%- JSON.stringify(_qs) %>;
-window.__CLAIMABLE_REWARDS__ = <%- JSON.stringify(_cr) %>;
+window.__QUEST_STATE__      = <%- JSON.stringify(_qs) %>;
+window.__CLAIMABLE_REWARDS__= <%- JSON.stringify(_cr) %>;
+window.__GAME_STATE__ = <%- JSON.stringify(gameState) %>;
 </script>

@@ -1,0 +1,43 @@
+/* ================================================================
+   quests.css  — Quest Log supplemental styles
+   The main quest popup styling comes from game.css (TW classes).
+   This file only adds what's missing.
+   ================================================================ */
+
+/* Quest button positioning inside .questlog_placeholder */
+.questlog_placeholder {
+  position: fixed;
+  left: 2px;
+  top: 50px;
+  z-index: 9999;
+  width: 50px;
+  height: 50px;
+}
+.questlog {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+}
+#new_quest {
+  width: 40px !important;
+  height: 40px !important;
+  margin: 0 !important;
+  background-image: url(https://dscs.innogamescdn.com/asset/fc2e44c1/graphic/quests_new/quest_icon.webp) !important;
+  background-size: contain !important;
+}
+
+/* Tab switching */
+.tab { display: none; width: 100%; }
+.tab.active-tab { display: block; }
+.qline-tab { cursor: pointer; }
+
+/* Quests list open/close */
+.quests { height: 0 !important; display: none; }
+.quests.opened { height: auto !important; display: block; }
+
+/* Detail panel visibility */
+.quest-popup-content.invisible { visibility: hidden; }
+.quest-popup-content { visibility: visible; }
+
+/* Claim button row */
+.ql-claim-btn { white-space: nowrap; }

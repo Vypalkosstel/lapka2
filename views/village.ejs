@@ -565,5 +565,23 @@ document.querySelectorAll('.widget-button').forEach(function(btn) {
 <%- include('partials/questlog') %>
 <script src="/inventoryEngine.js"></script>
 <script src="/questEngine.js"></script>
+<script>
+$(document).on('click', '#questlog-btn', function(e) {
+  e.preventDefault();
+  $('#questlog-popup').show();
+  $('#questlog-overlay').show();
+});
+$(document).on('click', '#questlog-close, #questlog-overlay', function(e) {
+  e.preventDefault();
+  $('#questlog-popup').hide();
+  $('#questlog-overlay').hide();
+});
+$(document).on('keydown', function(e) {
+  if (e.key === 'Escape') {
+    $('#questlog-popup').hide();
+    $('#questlog-overlay').hide();
+  }
+});
+</script>
 </body>
 </html>
