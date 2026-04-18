@@ -351,6 +351,12 @@
 </form>
 </div>
 <%- include('content_bottom') %>
+<%- include('partials/questlog') %>
+<script src="/inventoryEngine.js"></script>
+<script src="/questEngine.js"></script>
+<script>
+window.__VILLAGE_STATE__ = { wood:<%= Math.floor(resources.wood) %>, clay:<%= Math.floor(resources.clay) %>, iron:<%= Math.floor(resources.iron) %>, cap:<%= cap %> };
+</script>
 
 <script>
 var twToDb = <%- JSON.stringify((() => { const r = {}; Object.entries(dbToTW).forEach(([k,v]) => r[v]=k); return r; })()) %>;

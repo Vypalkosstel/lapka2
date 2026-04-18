@@ -860,7 +860,23 @@ router.get('/village/:id/townhall', requireLogin, (req, res) => {
   const unreadCountTH = db.prepare('SELECT COUNT(*) as c FROM messages WHERE to_user_id = ? AND read = 0').get(req.session.userId).c;
   const queuedLevels = {};
   buildQueue.forEach(q => { queuedLevels[q.building_type] = q.target_level; });
-  res.render('townhall', { village, resources, buildings, buildQueue, production, cap, now, username: req.session.username, isBuilding, getBuildTime, meetsRequirements, unreadCount: unreadCountTH, queuedLevels, farmCap: farmCapTH, usedPop: usedPopTH, playerWorlds: playerWorldsTH, query: req.query });
+  const DB_TO_QUEST_TH = {
+    wood_camp:'wood', clay_pit:'stone', iron_mine:'iron',
+    townhall:'main', hiding_place:'hide', courtyard:'place',
+    warehouse:'storage', smithy:'smith'
+  };
+  const buildingsObjTH = {};
+  buildings.forEach(b => { buildingsObjTH[DB_TO_QUEST_TH[b.type] || b.type] = b.level; });
+  const unitsRowTH = db.prepare('SELECT * FROM units WHERE village_id = ?').get(village.id);
+  const totalUnitsTH = unitsRowTH ? (unitsRowTH.spear||0)+(unitsRowTH.sword||0)+(unitsRowTH.axe||0)+(unitsRowTH.archer||0)+(unitsRowTH.spy||0)+(unitsRowTH.light_cav||0)+(unitsRowTH.archer_cav||0)+(unitsRowTH.heavy_cav||0)+(unitsRowTH.ram||0)+(unitsRowTH.catapult||0)+(unitsRowTH.paladin||0)+(unitsRowTH.noble||0) : 0;
+  const totalCavalryTH = unitsRowTH ? (unitsRowTH.light_cav||0)+(unitsRowTH.archer_cav||0)+(unitsRowTH.heavy_cav||0) : 0;
+  const claimedRewardIdsTH = db.prepare('SELECT reward_id FROM quest_rewards_claimed WHERE user_id = ?').all(req.session.userId).map(r => r.reward_id);
+  const questProgressTH = db.prepare('SELECT quest_id FROM quest_progress WHERE user_id = ?').all(req.session.userId).reduce((acc, r) => { acc[r.quest_id] = { completed: true }; return acc; }, {});
+  const questGameStateTH = { buildings: buildingsObjTH, units_ever_recruited: totalUnitsTH, cavalry_recruited: totalCavalryTH, paladins_recruited: unitsRowTH ? (unitsRowTH.paladin||0) : 0, population: totalUnitsTH };
+  const questStateTH = Object.values(computeQuestState(questProgressTH, questGameStateTH));
+  const claimableRewardsTH = getClaimableRewards(buildingsObjTH, claimedRewardIdsTH);
+  const gameStateTH = { buildings: buildingsObjTH, units_ever_recruited: totalUnitsTH, cavalry_recruited: totalCavalryTH, population: totalUnitsTH };
+  res.render('townhall', { village, resources, buildings, buildQueue, production, cap, now, username: req.session.username, isBuilding, getBuildTime, meetsRequirements, unreadCount: unreadCountTH, queuedLevels, farmCap: farmCapTH, usedPop: usedPopTH, playerWorlds: playerWorldsTH, query: req.query, questState: questStateTH, claimableRewards: claimableRewardsTH, gameState: gameStateTH });
 });
 
 router.get('/world/:worldId/map', requireLogin, (req, res) => {
